@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 test.use({ serviceWorkers: 'block' });
 
 test('un lien externe ouvre une seule fenêtre sans faire quitter l’application', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/menu');
   await expect(page.getByRole('button', { name: /continuer avec google/i })).toBeVisible();
   // Exécuter le véritable helper client dans Chromium, sans identité ni
   // service externe. Le script de test reste uniquement dans ce navigateur.
@@ -18,6 +18,6 @@ test('un lien externe ouvre une seule fenêtre sans faire quitter l’applicatio
   const popup = await opened;
   await popup.waitForURL('**/manifest.json');
   expect(await popup.evaluate(() => window.opener)).toBeNull();
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/menu');
   await popup.close();
 });

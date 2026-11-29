@@ -1,3 +1,10 @@
+## SW v47.09 — L'application s'ouvre sur le menu, le Marché devient une famille du menu
+
+- Beaucoup de visiteurs s'arrêtaient au Marché (page d'accueil) sans ouvrir le menu : l'accueil `/` redirige désormais vers `/menu` (redirection 307 dans `next.config.mjs`) et le Marché vit sur `/marche` (`app/marche/page.tsx`).
+- Nouvelle famille « Marché » en tête du menu : Marché Mystique (`/marche`), Ma Boutique, Demandes (`lib/modulesCatalog.tsx`, page `/menu/marche`). Plus de flèche « Retour au Marché » dans l'en-tête du menu.
+- Anciens liens conservés : `/?item=` et `/?shop=` (liens courts `/s`, notifications, favoris) renvoient au Marché avec leurs paramètres ; les nouveaux liens et notifications pointent directement vers `/marche`.
+- Bouton retour Android : le menu est l'écran racine (sortie), le Marché revient au menu. Les boutons « Retour » des modules mènent au menu. La bannière AdMob reste sur le Marché (surface `home`).
+
 ## Android 8.3.7 — Adaptateur ironSource Ads dans la médiation AdMob
 
 - Adaptateur `com.google.ads.mediation:ironsource:9.6.0.1` : ironSource était configuré dans les groupes de médiation AdMob mais l'adaptateur manquait dans l'APK (Ad Inspector : « Adapter : Failed: Not found »), donc cette source n'enchérissait jamais.

@@ -36,15 +36,18 @@ test('les styles du marché restent isolés après navigation', async ({ page, l
   const panel = page.locator('.glass-panel');
   const appearance = () => panel.evaluate((node) => { const s = getComputedStyle(node); return { padding: s.padding, border: s.border, background: s.backgroundColor }; });
   const initial = await appearance();
+  // Carré 4 → Hatims → menu (accueil), puis le Marché depuis sa famille du menu.
   await page.getByRole('link', { name: /Retour/ }).click();
   await page.getByRole('link', { name: /Retour/ }).click();
-  await page.getByRole('link', { name: /Retour/ }).click();
+  await expect(page).toHaveURL(/\/menu$/);
+  await page.getByRole('link', { name: /^Marché/ }).first().click();
+  await page.getByRole('link', { name: /Marché Mystique/ }).click();
   await expect(page.locator('.market-page')).toBeVisible();
   await page.getByRole('link', { name: 'Ouvrir le menu', exact: true }).click();
   await page.getByRole('link', { name: /Ressources/ }).click();
   await page.getByRole('link', { name: /Biblioth/ }).click();
   await page.getByRole('link', { name: /Retour/ }).click();
-  await page.getByRole('link', { name: 'Ouvrir le menu', exact: true }).click();
+  await expect(page).toHaveURL(/\/menu$/);
   await page.getByRole('link', { name: /Sciences traditionnelles/ }).click();
   await page.getByRole('link', { name: /Hatims/ }).click();
   await page.getByRole('link', { name: 'Carré 4 × 4, 16 cases', exact: true }).click();
@@ -153,7 +156,7 @@ for (const kind of ['product', 'secret']) {
       ? route.fulfill({ status: 503, json: { error: 'Panne simulée' } }) : route.fallback());
     let input;
     if (kind === 'product') {
-      await page.goto('/'); await page.getByRole('button', { name: 'Produit De Test', exact: true }).click();
+      await page.goto('/marche'); await page.getByRole('button', { name: 'Produit De Test', exact: true }).click();
       const dialog = page.getByRole('dialog'); await dialog.getByRole('button', { name: 'Commentaires', exact: true }).click();
       input = dialog.getByRole('textbox', { name: 'Écrire un commentaire', exact: true });
     } else if (kind === 'secret') {

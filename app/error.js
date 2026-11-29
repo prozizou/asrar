@@ -29,7 +29,7 @@ export default function GlobalError({ error, reset }) {
           </button>
           {/* Rechargement complet nécessaire pour sortir d'un arbre React en erreur. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/" className="back-btn">
+          <a href="/menu" className="back-btn">
             <ArrowLeft size={18} aria-hidden="true" /> Accueil
           </a>
         </div>

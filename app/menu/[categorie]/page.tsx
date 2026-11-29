@@ -5,7 +5,7 @@
 // l'accueil.
 //
 // Composant SERVEUR : le catalogue est statique (lib/modulesCatalog.tsx) et
-// les quatre routes sont pré-rendues (generateStaticParams). Seule la grille
+// les cinq routes sont pré-rendues (generateStaticParams). Seule la grille
 // est cliente, pour l'état des favoris (CategoryGrid.js).
 import Link from 'next/link';
 import { notFound } from 'next/navigation';

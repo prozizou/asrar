@@ -24,7 +24,7 @@ async function manyProducts(page: any, count: number) {
 test('site (ordinateur) : un encart toutes les 6 cartes du Marché, jamais en fin de liste', async ({ page, login }) => {
   await login('free');
   await manyProducts(page, 12);
-  await page.goto('/');
+  await page.goto('/marche');
   await expect(page.locator('.prod-card')).toHaveCount(12);
   const ads = page.locator('.prod-list > aside.in-feed-ad');
   // 12 cartes affichées : encart après la 6e, pas après la 12e (fin de liste).
@@ -45,7 +45,7 @@ test('application Android : aucune publicité Adsterra, AdMob seulement', async 
   page.on('request', (request: any) => { if (/bicea\.org/.test(request.url())) adsterra.push(request.url()); });
   await login('free');
   await manyProducts(page, 12);
-  await page.goto('/');
+  await page.goto('/marche');
   await expect(page.locator('.prod-card')).toHaveCount(12);
   await page.goto('/menu/ressources');
   await page.waitForLoadState('networkidle');
@@ -56,7 +56,7 @@ test('application Android : aucune publicité Adsterra, AdMob seulement', async 
 test('compte abonné : aucun encart', async ({ page, login }) => {
   await login('basic');
   await manyProducts(page, 12);
-  await page.goto('/');
+  await page.goto('/marche');
   await expect(page.locator('.prod-card')).toHaveCount(12);
   await expect(page.locator('aside.in-feed-ad')).toHaveCount(0);
 });

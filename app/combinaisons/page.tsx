@@ -296,7 +296,7 @@ export default function CombinaisonsPage() {
   return (
     <div className="cc-page">
       <div className="container" style={{ maxWidth: 900 }}>
-        <Link href="/" className="back-btn">
+        <Link href="/menu" className="back-btn">
           <ArrowLeft size={18} aria-hidden="true" /> Retour
         </Link>
 

@@ -10,7 +10,7 @@ test('le lien de boutique affiche un aperçu public sans données privées et m�
   const html = await res.text();
   expect(html).toContain('<meta property="og:title" content="Boutique de test — ASRAR PRO">');
   expect(html).toContain('Boutique du Marché ASRAR PRO');
-  expect(html).toContain('"/?shop=' + sellerKey + '"');
+  expect(html).toContain('"/marche?shop=' + sellerKey + '"');
   expect(html).not.toContain(accounts.seller.email);
   expect(html).not.toContain('00000000');
   const unknown = await (await page.request.get('/s?k=shop&i=v_inconnue')).text();
@@ -44,7 +44,7 @@ test('un visiteur ouvre la boutique partagée et peut la repartager', async ({ p
   await login('premium'); await page.goto('/?shop=' + sellerKey);
   await expect(page.getByRole('button', { name: 'Partager cette boutique', exact: true })).toBeVisible();
   await expect(page.locator('.prod-grid')).toContainText(/Produit de test/i);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/marche$/); // /?shop= (anciens liens) redirige vers le Marché
   await page.screenshot({ path: test.info().outputPath('marche-shop-360.png') });
   await page.getByRole('button', { name: 'Partager cette boutique', exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as any).__shared.at(-1)?.url || '')).toContain('k=shop&i=' + sellerKey);

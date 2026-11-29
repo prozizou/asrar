@@ -11,7 +11,7 @@ export default function NotFound() {
           <h1>404</h1>
           <p style={{ color: 'var(--text-muted)', marginTop: 4 }}>Cette page n'existe pas ou plus.</p>
         </div>
-        <Link href="/" className="back-btn">
+        <Link href="/menu" className="back-btn">
           <ArrowLeft size={18} aria-hidden="true" /> Accueil
         </Link>
         <SponsoredLink label="En attendant, découvrir une offre partenaire" />

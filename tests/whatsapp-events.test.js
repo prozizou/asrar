@@ -20,7 +20,7 @@ describe('Boutique : likes, commentaires et avis', () => {
     const list = jobs(db);
     expect(list).toHaveLength(1);
     expect(list[0].audience.uids).toEqual(['owner']);
-    expect(list[0].notification).toMatchObject({ type: 'social', title: 'Awa aime votre produit « Bague de protection »', targetUrl: '/?item=p1' });
+    expect(list[0].notification).toMatchObject({ type: 'social', title: 'Awa aime votre produit « Bague de protection »', targetUrl: '/marche?item=p1' });
   });
 
   it('prévient la boutique d’un commentaire ou d’un avis, jamais de ses propres actions', async () => {

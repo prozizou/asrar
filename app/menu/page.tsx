@@ -4,7 +4,7 @@
 // en grille plate, soit en accordéons — plus une rangée « Accès rapide » qui
 // REPRENAIT quatre modules déjà listés plus bas. Désormais c'est un tableau
 // de bord : en-tête compact + recherche, la zone personnelle (Continuer /
-// Favoris), puis seulement les quatre FAMILLES — chacune ouvrant sa propre
+// Favoris), puis seulement les cinq FAMILLES (Marché en tête) — chacune ouvrant sa propre
 // page (app/menu/[categorie]). Un module n'apparaît donc plus qu'à un seul
 // endroit, sauf s'il a été épinglé/ouvert par l'utilisateur lui-même.
 // (Hadith du jour et heure planétaire retirés de cette page à la demande —
@@ -30,7 +30,7 @@ export default function MenuPage() {
   return (
     <div className="container menu-home">
       <MenuSupportGate />
-      {/* Le retour au Marché est dans la barre d'en-tête (UserBar). */}
+      {/* Accueil de l'application ; le Marché est la première famille ci-dessous. */}
       <UserBar />
       <MenuSearch items={SEARCH_ITEMS} />
 

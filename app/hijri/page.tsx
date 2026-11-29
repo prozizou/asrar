@@ -42,7 +42,7 @@ export default function HijriPage() {
 
   return (
     <div className="container hijri-page">
-      <Link href="/" className="back-btn"><ArrowLeft size={18} aria-hidden="true" /> Retour</Link>
+      <Link href="/menu" className="back-btn"><ArrowLeft size={18} aria-hidden="true" /> Retour</Link>
       <h1 className="hijri-title">Date du jour</h1>
 
       {loading && <p className="hijri-state">Chargement…</p>}

@@ -228,7 +228,7 @@ export default async function handler(req, res) {
       if (isNew && announce) {
         await publishAndNotify(db, "det_produits/" + key, record, {
           ...newProductNotification({ vendorName: shopName, productName: nom }),
-          senderName: shopName, targetUrl: "/?item=" + key,
+          senderName: shopName, targetUrl: "/marche?item=" + key,
           meta: { key, tagSuffix: key },
         }, { eventId: "product:" + key });
       } else await db.ref("det_produits/" + key).update(record);

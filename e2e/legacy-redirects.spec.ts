@@ -10,9 +10,10 @@
 import { test, expect } from '@playwright/test';
 
 const CASES: Array<[string, string]> = [
-  ['/index.html', '/'],
-  ['/marche/marche.html', '/'],
-  ['/marche', '/'], // ancienne route (avant que le Marché devienne l'accueil)
+  ['/', '/menu'], // l'application s'ouvre sur le menu (app/page.tsx)
+  ['/index.html', '/menu'],
+  ['/?item=p1', '/marche'], // anciens liens produit (avant que le Marché quitte l'accueil)
+  ['/marche/marche.html', '/marche'],
   ['/asrar/asrar.html', '/asrar'],
   ['/abajad/abajad.html', '/menu/outils'],
   ['/abajad', '/menu/outils'],

@@ -191,7 +191,7 @@ export default function BoutiquePage() {
 
   return (
     <div className="container boutique-page">
-      <Link href="/" className="back-btn" aria-label="Retour au marché">
+      <Link href="/marche" className="back-btn" aria-label="Retour au marché">
         <ArrowLeft size={18} aria-hidden="true" /> Marché
       </Link>
 

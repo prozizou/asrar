@@ -790,7 +790,7 @@ export default function AlQalamPage() {
 
       <div className="app-container">
         <header className="alq-appbar">
-          <Link href="/" className="alq-icon-btn" aria-label="Retour à l’accueil"><ArrowLeft size={22} aria-hidden="true" /></Link>
+          <Link href="/menu" className="alq-icon-btn" aria-label="Retour à l’accueil"><ArrowLeft size={22} aria-hidden="true" /></Link>
           <h1>Écriture spirituelle</h1>
           {writingMode !== null && (
             <div className="alq-menu" ref={menuRef}>

@@ -13,12 +13,12 @@ boutiques en ligne.
 
 ## Fonctionnalités
 
-L'accueil (`/`) est le **Marché**. Le tableau de bord `/menu` regroupe les
-modules par famille.
+L'application s'ouvre sur le **menu** (`/` → `/menu`), qui regroupe les
+modules par famille ; le **Marché** (`/marche`) en est la première famille.
 
 | Famille | Module | Route |
 |---|---|---|
-| Marché | Marché (produits, boutiques, avis, partage, demande WhatsApp) | `/` |
+| Marché | Marché (produits, boutiques, avis, partage, demande WhatsApp) | `/marche` |
 | | Ma Boutique (espace vendeur, produits, statistiques, partage) | `/boutique` |
 | | Demandes et commandes | `/commandes` |
 | Spiritualité | Zikr collectif (groupes, compteur, discussion, avertissements) | `/zikr` |

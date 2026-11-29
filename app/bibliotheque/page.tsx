@@ -243,7 +243,7 @@ export default function BibliothequePage() {
 
   return (
     <div className="container library-page">
-      <Link href="/" className="back-btn">
+      <Link href="/menu" className="back-btn">
         <ArrowLeft size={18} aria-hidden="true" /> Retour
       </Link>
 
