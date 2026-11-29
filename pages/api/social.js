@@ -198,7 +198,7 @@ async function notifyOwner(db, cat, key, user, template, extra, eventId) {
     } else {
       uids = await findShopOwnerUids(db, key);
       itemLabel = "votre boutique";
-      targetUrl = "/?shop=" + encodeURIComponent(key);
+      targetUrl = "/marche?shop=" + encodeURIComponent(key);
     }
     uids = uids.filter((uid) => uid && uid !== user.uid);
     if (!uids.length) return;

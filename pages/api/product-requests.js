@@ -84,7 +84,7 @@ export default async function handler(req, res) {
       await publishAndNotify(db, base + "/" + id, record, {
         ...productRequestNotification({ requesterName, preview: text }),
         senderName: requesterName,
-        targetUrl: "/?shop=" + encodeURIComponent(vendorId),
+        targetUrl: "/marche?shop=" + encodeURIComponent(vendorId),
         meta: { vendorId, tagSuffix: "req-" + vendorId },
       }, { uids: ownerUids.filter((uid) => uid !== user.uid), eventId: "product-request:" + vendorId + ":" + id });
       return res.status(200).json({ ok: true, item: publicRequest(id, record, false) });
@@ -115,7 +115,7 @@ export default async function handler(req, res) {
         await publishAndNotify(db, base + "/" + id, { reply }, {
           ...productRequestReplyNotification({ shopName, preview: text }),
           senderName: shopName || "Boutique",
-          targetUrl: "/?shop=" + encodeURIComponent(vendorId),
+          targetUrl: "/marche?shop=" + encodeURIComponent(vendorId),
           meta: { vendorId, tagSuffix: "req-reply-" + id },
         }, { uids: [cur.uid], eventId: "product-request-reply:" + vendorId + ":" + id + ":" + reply.at });
       } else {

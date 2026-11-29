@@ -10,7 +10,7 @@ test('le lien de boutique affiche un aperçu public sans données privées et m�
   const html = await res.text();
   expect(html).toContain('<meta property="og:title" content="Boutique de test — ASRAR PRO">');
   expect(html).toContain('Boutique du Marché ASRAR PRO');
-  expect(html).toContain('"/?shop=' + sellerKey + '"');
+  expect(html).toContain('"/marche?shop=' + sellerKey + '"');
   expect(html).not.toContain(accounts.seller.email);
   expect(html).not.toContain('00000000');
   const unknown = await (await page.request.get('/s?k=shop&i=v_inconnue')).text();
