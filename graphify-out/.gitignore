@@ -1,0 +1,6 @@
+graph.html
+.graphify_python
+.graphify_*.json
+!.graphify_labels.json
+.graphify_*.txt
+.needs_update
