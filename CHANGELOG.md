@@ -1,3 +1,8 @@
+## SW v47.10 — Le Marché s'ouvre directement depuis le menu
+
+- La famille « Marché » du menu ouvre directement le Marché (plus de page de sous-menu ; `/menu/marche` redirige vers `/marche`).
+- En-tête du Marché : flèche « Retour au menu » à gauche, accès « Boutique » (Ma boutique) et « Commandes » à droite. Le grand bouton « Menu » fixé en bas est supprimé.
+
 ## SW v47.09 — L'application s'ouvre sur le menu, le Marché devient une famille du menu
 
 - Beaucoup de visiteurs s'arrêtaient au Marché (page d'accueil) sans ouvrir le menu : l'accueil `/` redirige désormais vers `/menu` (redirection 307 dans `next.config.mjs`) et le Marché vit sur `/marche` (`app/marche/page.tsx`).

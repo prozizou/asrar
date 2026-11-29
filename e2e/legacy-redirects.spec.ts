@@ -14,6 +14,7 @@ const CASES: Array<[string, string]> = [
   ['/index.html', '/menu'],
   ['/?item=p1', '/marche'], // anciens liens produit (avant que le Marché quitte l'accueil)
   ['/marche/marche.html', '/marche'],
+  ['/menu/marche', '/marche'],
   ['/asrar/asrar.html', '/asrar'],
   ['/abajad/abajad.html', '/menu/outils'],
   ['/abajad', '/menu/outils'],

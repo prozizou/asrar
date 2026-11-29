@@ -39,6 +39,9 @@ export interface ModuleCategory {
   /** Palier d'abonnement requis, affiché en badge explicite (revue design :
    *  « 1 An » seul n'était pas compréhensible). */
   badge?: string;
+  /** Famille qui ouvre directement un module au lieu de sa page de sous-menu
+   *  (Marché : Ma boutique et Commandes sont dans l'en-tête du Marché). */
+  href?: string;
   items: ModuleTile[];
 }
 
@@ -52,6 +55,7 @@ const RAW_CATEGORIES: ModuleCategory[] = [
   {
     slug: 'marche',
     title: 'Marché',
+    href: '/marche',
     icon: <Store {...CAT_ICON} />,
     items: [
       { icon: <Store {...ICON} />, label: 'Marché Mystique', desc: 'Produits et boutiques', href: '/marche', keywords: ['marche', 'acheter', 'produits', 'boutiques', 'vendeurs', 'commander'] },

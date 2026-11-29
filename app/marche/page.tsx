@@ -26,7 +26,7 @@
 import './marche.css';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Search, Package, Heart, MessageCircle, Crown, Menu as MenuIcon, Store, ImageOff, BadgeCheck } from 'lucide-react';
+import { Search, Package, Heart, MessageCircle, Crown, Store, ImageOff, BadgeCheck, ArrowLeft, ShoppingBag } from 'lucide-react';
 import { auth } from '@/lib/firebase';
 import { apiPost } from '@/lib/api';
 import { readCatalog } from '@/lib/catalogRequest';
@@ -406,17 +406,27 @@ export default function Home() {
         />
       ) : (
         <div className="glass-panel">
-          {/* En-tête : titre + sous-titre, et l'icône colis (« Mes commandes »)
-              à droite — seul accès aux commandes depuis cet écran. */}
+          {/* En-tête : retour au menu (l'accueil de l'app), titre, puis les accès
+              « Ma boutique » et « Commandes » — le Marché s'ouvre directement
+              depuis le menu, sans page de sous-menu. */}
           <header className="market-header">
+            <Link href="/menu" className="market-back" aria-label="Retour au menu" title="Retour au menu">
+              <ArrowLeft size={20} strokeWidth={2.4} aria-hidden="true" />
+            </Link>
             <div className="market-heading">
               <h1 className="market-title">Marché ASRAR PRO</h1>
               <p className="market-subtitle">Produits spirituels et boutiques de confiance</p>
             </div>
-            <Link href="/commandes" className="market-orders-icon" aria-label="Mes commandes" title="Mes commandes">
-              <Package size={20} strokeWidth={2} aria-hidden="true" />
-              <span className="market-orders-label">Commandes</span>
-            </Link>
+            <div className="market-actions">
+              <Link href="/boutique" className="market-orders-icon" aria-label="Ma boutique" title="Ma boutique">
+                <ShoppingBag size={20} strokeWidth={2} aria-hidden="true" />
+                <span className="market-orders-label">Boutique</span>
+              </Link>
+              <Link href="/commandes" className="market-orders-icon" aria-label="Mes commandes" title="Mes commandes">
+                <Package size={20} strokeWidth={2} aria-hidden="true" />
+                <span className="market-orders-label">Commandes</span>
+              </Link>
+            </div>
           </header>
 
           {/* Recherche + catégories — purement client (matchesSearch, CHAINS). */}
@@ -651,15 +661,6 @@ export default function Home() {
             </div>
           </section>
 
-          {/* Seul appel à l'action en bas de page : un grand bouton qui mène au
-              menu principal (autres modules, compte, thème…). Pas de barre de
-              navigation basse. */}
-          <div className="market-cta">
-            <Link href="/menu" className="market-cta-btn" aria-label="Ouvrir le menu">
-              <MenuIcon size={20} strokeWidth={2.2} aria-hidden="true" />
-              Menu
-            </Link>
-          </div>
         </div>
       )}
 

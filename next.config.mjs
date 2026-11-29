@@ -27,6 +27,7 @@ const LEGACY = [
   ['/accueil/accueil.html', '/'],
   ['/asrar/asrar.html', '/asrar'],
   ['/marche/marche.html', '/marche'],
+  ['/menu/marche', '/marche'], // la famille Marché ouvre directement le Marché
   ['/boutique/boutique.html', '/boutique'],
   ['/bibliotheque/bibliotheque.html', '/bibliotheque'],
   ['/don/don.html', '/don'],
