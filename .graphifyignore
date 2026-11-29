@@ -1,0 +1,8 @@
+# Exclus du graphe graphify (coût : un sous-agent par image)
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.mp3
+*.mp4
