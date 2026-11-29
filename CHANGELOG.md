@@ -1,3 +1,9 @@
+## SW v47.11 — Corrections issues des diagnostics du 29/11
+
+- Marché : un seul chargement de fiche produit à la fois (des appuis répétés sur un réseau lent lançaient autant de requêtes, jusqu'au délai dépassé).
+- Après un déploiement, un ancien fichier JS du site introuvable (`/_next/static/…`) recharge la page une fois (au plus une fois par minute) au lieu de laisser l'écran cassé (`lib/chunkRecovery.js`).
+- Diagnostics : les erreurs réseau d'une requête interrompue pendant que l'application est en arrière-plan ne sont plus remontées ; le rendu de l'aperçu d'impression Android après un export PDF (Al Qalam) n'est plus compté comme un blocage.
+
 ## SW v47.10 — Le Marché s'ouvre directement depuis le menu
 
 - La famille « Marché » du menu ouvre directement le Marché (plus de page de sous-menu ; `/menu/marche` redirige vers `/marche`).

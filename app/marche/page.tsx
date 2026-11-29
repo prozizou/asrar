@@ -179,17 +179,24 @@ export default function Home() {
     }
   }, []);
 
+  // Une seule fiche en cours de chargement : sur un réseau lent, des appuis
+  // répétés lançaient autant de requêtes get-content en parallèle (diagnostics
+  // du 29/11 : 5 appuis, 14 s puis délai dépassé à 15 s).
+  const openingProduct = useRef(false);
   const gatedOpenProduct = useCallback(
     async (key: string, products?: Product[]) => {
       const list = products || allProducts;
       const meta = list.find((p) => p._key === key);
-      if (!meta) return;
+      if (!meta || openingProduct.current) return;
+      openingProduct.current = true;
       try {
         // Fiche complète (description + contacts vendeur). Auth seule.
         const { item } = await apiPost('get-content', { kind: 'product', key });
         setModalProduct({ ...meta, ...item, _key: key });
       } catch (e: any) {
         notify('Erreur : ' + (e.message || e));
+      } finally {
+        openingProduct.current = false;
       }
     },
     [allProducts, notify]

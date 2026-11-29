@@ -261,3 +261,22 @@ describe('Fenêtres natives', () => {
     expect(win.confirm).toBe(confirm);
   });
 });
+
+describe('Requêtes interrompues en arrière-plan', () => {
+  it('une erreur réseau pendant que l’application est masquée n’est pas remontée', async () => {
+    const fetch = vi.fn(async () => ({ status: 204 }));
+    const doc = { visibilityState: 'hidden', addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    const monitor = runtime(database(), { globals: {
+      window: { location: { pathname: '/marche' }, addEventListener: vi.fn(), removeEventListener: vi.fn() },
+      navigator: { onLine: true }, document: doc, performance: { now: () => 0 },
+      setInterval: () => 1, clearInterval: vi.fn(), fetch,
+    } })('lib/diagnostics.js');
+    monitor.reportDiagnostic({ kind: 'api', name: 'NetworkError', endpoint: 'social', durationMs: 8000 });
+    await monitor.flushDiagnostics();
+    expect(fetch).not.toHaveBeenCalled();
+    doc.visibilityState = 'visible';
+    monitor.reportDiagnostic({ kind: 'api', name: 'NetworkError', endpoint: 'social', durationMs: 8000 });
+    await monitor.flushDiagnostics();
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+});
