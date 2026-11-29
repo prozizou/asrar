@@ -166,7 +166,9 @@ html[data-theme="light"] {
      injecte 0 : pas de double marge. */
   --mk-safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --mk-safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
-  --mk-cta-bar: calc(var(--mk-cta-h) + 2 * var(--mk-s1) + var(--mk-safe-bottom) + 1px);
+  /* Plus de barre « Menu » en bas (retour au menu dans l'en-tête) : seule la
+     zone de sécurité du bas est réservée. */
+  --mk-cta-bar: var(--mk-safe-bottom);
   max-width: 1100px;
   /* Haut : dégage la barre de statut / encoche (viewport-fit=cover, cf.
      app/layout.js). Bas : réserve EXACTEMENT la barre « Commencer » fixée
@@ -207,9 +209,8 @@ html[data-theme="light"] .container.market-page {
   --mk-price: #15803d;
   --mk-fade: #f4f4f5;
 }
-html[data-theme="light"] :where(.market-page) .market-cta { background: rgba(244, 244, 245, 0.94); background: color-mix(in srgb, var(--mk-fade) 86%, transparent); }
 
-/* En-tête : titre + sous-titre à gauche, icône colis à droite. */
+/* En-tête : retour au menu, titre + sous-titre, puis Boutique et Commandes. */
 :where(.market-page) .market-header {
   display: flex;
   align-items: center;
@@ -217,7 +218,24 @@ html[data-theme="light"] :where(.market-page) .market-cta { background: rgba(244
   gap: var(--mk-s2);
   margin: 0 0 var(--mk-s2);
 }
-:where(.market-page) .market-heading { min-width: 0; }
+:where(.market-page) .market-heading { min-width: 0; flex: 1; }
+:where(.market-page) .market-actions { flex-shrink: 0; display: flex; gap: 6px; }
+:where(.market-page) .market-back {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--mk-violet);
+  background: var(--mk-card);
+  border: 1px solid var(--mk-card-line);
+  text-decoration: none;
+  transition: transform 0.12s, border-color 0.2s;
+}
+:where(.market-page) .market-back:active { transform: scale(0.95); }
+@media (hover: hover) { :where(.market-page) .market-back:hover { border-color: var(--mk-violet); } }
 :where(.market-page) .market-title {
   font-family: var(--font-display);
   font-size: 1.22rem;
@@ -226,9 +244,9 @@ html[data-theme="light"] :where(.market-page) .market-cta { background: rgba(244
   letter-spacing: -0.01em;
   margin: 0;
   color: var(--mk-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* Peut passer sur deux lignes : l'en-tête porte aussi retour, Boutique et
+     Commandes, et un titre tronqué sur 360 px était illisible. */
+  overflow-wrap: anywhere;
 }
 :where(.market-page) .market-subtitle {
   margin: 2px 0 0;
@@ -675,47 +693,6 @@ html[data-theme="light"] :where(.market-page) .market-cta { background: rgba(244
 :where(.market-page) .prod-fav:hover { transform: none; box-shadow: none; }
 :where(.market-page) .prod-fav:active { transform: scale(0.9); }
 :where(.market-page) .prod-fav.liked { color: #fb7185; }
-
-/* Accès au menu : barre fine (bouton « Menu »), fixée en bas de
-   l'écran (le padding bas de la page réserve sa hauteur). Le voile dégradé
-   ne capte pas les touchers (pointer-events) : seul le bouton est actif. */
-:where(.market-page) .market-cta {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 60; /* sous .pm-overlay (100) : une fiche ouverte reste au-dessus */
-  padding: var(--mk-s1) var(--mk-gutter) calc(var(--mk-s1) + var(--mk-safe-bottom));
-  /* Repli opaque d'abord : color-mix() n'existe qu'à partir de Chrome 111
-     (WebView Android anciennes) — sans lui la barre devenait transparente. */
-  background: rgba(13, 8, 25, 0.94);
-  background: color-mix(in srgb, var(--mk-fade) 86%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-  backdrop-filter: blur(14px) saturate(1.2);
-  border-top: 1px solid var(--mk-card-line);
-}
-:where(.market-page) .market-cta-btn {
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  max-width: 520px;
-  height: var(--mk-cta-h);
-  margin: 0 auto;
-  border-radius: 999px;
-  background: var(--mk-violet);
-  color: var(--button-ink);
-  font-size: 0.98rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  text-decoration: none;
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--mk-violet) 32%, transparent);
-  transition: transform 0.12s, filter 0.2s;
-}
-:where(.market-page) .market-cta-btn:active { transform: scale(0.98); }
-@media (hover: hover) { :where(.market-page) .market-cta-btn:hover { filter: brightness(1.08); } }
 
 /* La barre de notification globale (.toast) reste au-dessus du bouton. */
 .market-page .toast { bottom: calc(var(--mk-cta-bar) + var(--mk-s1)); }

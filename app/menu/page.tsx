@@ -45,7 +45,7 @@ export default function MenuPage() {
         <h2 className="group-title">Explorer</h2>
         <div className="family-list">
           {CATEGORIES.map((cat) => (
-            <Link key={cat.slug} href={`/menu/${cat.slug}`} className="family-row">
+            <Link key={cat.slug} href={cat.href || `/menu/${cat.slug}`} className="family-row">
               <span className="family-icon" aria-hidden="true">{cat.icon}</span>
               <span className="menu-sep" aria-hidden="true" />
               <span className="family-id">

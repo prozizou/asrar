@@ -5,7 +5,7 @@
 // l'accueil.
 //
 // Composant SERVEUR : le catalogue est statique (lib/modulesCatalog.tsx) et
-// les cinq routes sont pré-rendues (generateStaticParams). Seule la grille
+// les routes des familles sans lien direct sont pré-rendues (generateStaticParams). Seule la grille
 // est cliente, pour l'état des favoris (CategoryGrid.js).
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -14,7 +14,9 @@ import CategoryGrid from '../CategoryGrid';
 import { CATEGORIES, findCategory } from '@/lib/modulesCatalog';
 
 export function generateStaticParams() {
-  return CATEGORIES.map((c) => ({ categorie: c.slug }));
+  // Une famille à lien direct (Marché) n'a pas de page : /menu/marche redirige
+  // vers /marche (next.config.mjs).
+  return CATEGORIES.filter((c) => !c.href).map((c) => ({ categorie: c.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ categorie: string }> }) {

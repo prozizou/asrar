@@ -41,9 +41,8 @@ test('les styles du marché restent isolés après navigation', async ({ page, l
   await page.getByRole('link', { name: /Retour/ }).click();
   await expect(page).toHaveURL(/\/menu$/);
   await page.getByRole('link', { name: /^Marché/ }).first().click();
-  await page.getByRole('link', { name: /Marché Mystique/ }).click();
   await expect(page.locator('.market-page')).toBeVisible();
-  await page.getByRole('link', { name: 'Ouvrir le menu', exact: true }).click();
+  await page.getByRole('link', { name: 'Retour au menu', exact: true }).click();
   await page.getByRole('link', { name: /Ressources/ }).click();
   await page.getByRole('link', { name: /Biblioth/ }).click();
   await page.getByRole('link', { name: /Retour/ }).click();
