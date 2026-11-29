@@ -133,7 +133,7 @@ export default function ParrainagePage() {
 
   return (
     <div className="container" style={{ maxWidth: 620 }}>
-      <Link href="/" className="back-btn">
+      <Link href="/menu" className="back-btn">
         <ArrowLeft size={18} aria-hidden="true" /> Retour
       </Link>
 

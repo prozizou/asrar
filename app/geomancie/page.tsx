@@ -323,7 +323,7 @@ export default function GeomanciePage() {
             <ArrowLeft size={18} aria-hidden="true" /> Les 4 Mères
           </button>
         ) : (
-          <Link href="/" className="geo-back">
+          <Link href="/menu" className="geo-back">
             <ArrowLeft size={18} aria-hidden="true" /> Retour
           </Link>
         )}

@@ -194,7 +194,7 @@ async function notifyOwner(db, cat, key, user, template, extra, eventId) {
       if (!owner || !owner.uid) return;
       uids = [owner.uid];
       itemLabel = owner.name ? `votre produit « ${owner.name} »` : "votre produit";
-      targetUrl = "/?item=" + encodeURIComponent(key);
+      targetUrl = "/marche?item=" + encodeURIComponent(key);
     } else {
       uids = await findShopOwnerUids(db, key);
       itemLabel = "votre boutique";

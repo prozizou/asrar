@@ -16,6 +16,7 @@ import { FREE_FOR_ALL } from './plans';
 import {
   Scroll, Globe, Sparkles, Users, Wand2, BookOpen, Gift,
   Feather, Grid3x3, Hash, Moon, Layers, Calendar, Video, MessagesSquare,
+  Store, ShoppingBag, ClipboardList,
 } from 'lucide-react';
 
 export interface ModuleTile {
@@ -45,6 +46,19 @@ const ICON = { size: 26, strokeWidth: 1.75 };
 const CAT_ICON = { size: 22, strokeWidth: 1.75 };
 
 const RAW_CATEGORIES: ModuleCategory[] = [
+  // Le Marché a été la page d'accueil ; l'application s'ouvre désormais sur le
+  // menu (app/page.tsx) et le Marché en est la première famille, pour que les
+  // visiteurs découvrent aussi les autres modules.
+  {
+    slug: 'marche',
+    title: 'Marché',
+    icon: <Store {...CAT_ICON} />,
+    items: [
+      { icon: <Store {...ICON} />, label: 'Marché Mystique', desc: 'Produits et boutiques', href: '/marche', keywords: ['marche', 'acheter', 'produits', 'boutiques', 'vendeurs', 'commander'] },
+      { icon: <ShoppingBag {...ICON} />, label: 'Ma Boutique', desc: 'Vendre sur le Marché', href: '/boutique', keywords: ['vendre', 'vendeur', 'boutique', 'produits', 'statistiques'] },
+      { icon: <ClipboardList {...ICON} />, label: 'Demandes', desc: 'Demandes et commandes', href: '/commandes', keywords: ['commandes', 'demandes', 'achats', 'suivi'] },
+    ],
+  },
   {
     slug: 'spiritualite',
     title: 'Spiritualité',

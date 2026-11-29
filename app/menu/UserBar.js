@@ -1,5 +1,5 @@
 'use client';
-// En-tête compact du tableau de bord : retour — logo | « Asrar Pro » —
+// En-tête compact du tableau de bord : logo | « Asrar Pro » —
 // cloche | profil. Revue design : « header chargé : logo + Menu + avatar + hamburger
 // + déconnexion → garder logo + titre + profil, déplacer déconnexion et
 // options secondaires dans le menu profil ». L'avatar EST donc le bouton
@@ -8,8 +8,6 @@
 // s'ajoute comme SEULE exception à « une cible à droite » : le badge non-lu
 // doit rester visible en permanence, ce qu'un compteur enfoui dans le
 // panneau profil ne permettrait pas.
-import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import AppDrawer from '@/components/AppDrawer';
 import SmartImage from '@/components/SmartImage';
@@ -21,11 +19,8 @@ export default function UserBar() {
 
   return (
     <div className="menu-appbar">
-      {/* Retour au Marché, intégré à la barre (maquette 2026-11) : remplace
-          le bouton « ← Retour » qui occupait sa propre ligne au-dessus. */}
-      <Link href="/" className="menu-appbar-back" aria-label="Retour au Marché" title="Retour au Marché">
-        <ArrowLeft size={20} strokeWidth={2.4} aria-hidden="true" />
-      </Link>
+      {/* Plus de flèche retour : le menu est l'écran d'accueil (app/page.tsx)
+          et le Marché en est la première famille. */}
       <span className="menu-appbar-logo" aria-hidden="true">
         <SmartImage src="/assets/logo-mark.png" alt="" width={34} height={34} priority />
       </span>

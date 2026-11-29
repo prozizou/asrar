@@ -345,7 +345,7 @@ export default function PlanetePage() {
   return (
     <div className="planete-page pm">
       <div className="pm-container">
-        <Link href="/" className="back-btn"><ArrowLeft size={18} aria-hidden="true" /> Retour</Link>
+        <Link href="/menu" className="back-btn"><ArrowLeft size={18} aria-hidden="true" /> Retour</Link>
 
         <header className="pm-head">
           <h1 className="pm-eyebrow">Temporalité mystique</h1>

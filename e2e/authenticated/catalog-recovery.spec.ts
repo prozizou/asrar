@@ -9,7 +9,7 @@ test('accueil : un échec réseau bref est repris sans erreur persistante', asyn
     if (route.request().postDataJSON()?.kind === 'product' && ++products === 1) return route.abort('connectionreset');
     return route.continue();
   });
-  await page.goto('/');
+  await page.goto('/marche');
   await expect(page.getByRole('heading', { name: /^Produit de test$/i }).first()).toBeVisible();
   expect(products).toBe(2);
   await expect(page.getByRole('button', { name: 'Réessayer le chargement' })).toHaveCount(0);
@@ -24,7 +24,7 @@ test('accueil : échec persistant borné puis reprise manuelle', async ({ page, 
     if (route.request().postDataJSON()?.kind === 'product') { products++; if (failed) return route.abort('connectionreset'); }
     return route.continue();
   });
-  await page.goto('/');
+  await page.goto('/marche');
   const retry = page.getByRole('button', { name: 'Réessayer le chargement' });
   await expect(retry).toBeVisible(); expect(products).toBe(2);
   failed = false;
@@ -42,7 +42,7 @@ test('accueil : le retour du réseau recharge sans rechargement de la page', asy
     if (route.request().postDataJSON()?.kind === 'product' && failed) return route.abort('connectionreset');
     return route.continue();
   });
-  await page.goto('/');
+  await page.goto('/marche');
   await expect(page.getByRole('button', { name: 'Réessayer le chargement' })).toBeVisible();
   await page.evaluate(() => { (window as any).catalogPageIdentity = 'same-document'; });
   await context.setOffline(true); failed = false; await context.setOffline(false);
@@ -59,7 +59,7 @@ test('accueil : une indisponibilité des boutiques conserve les produits et repr
     if (route.request().postDataJSON()?.kind === 'shop') { shops++; if (failed) return route.abort('connectionreset'); }
     return route.continue();
   });
-  await page.goto('/');
+  await page.goto('/marche');
   await expect(page.getByRole('heading', { name: /^Produit de test$/i }).first()).toBeVisible();
   expect(shops).toBe(2);
   await context.setOffline(true); failed = false; await context.setOffline(false);

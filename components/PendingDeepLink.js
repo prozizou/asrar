@@ -30,10 +30,11 @@ export default function PendingDeepLink() {
 
   useEffect(() => {
     if (!isStandalone()) return;
-    if (window.location.pathname !== '/' || window.location.search) return;
+    // L'accueil / redirige vers /menu : le lancement arrive donc sur /menu.
+    if (!['/', '/menu'].includes(window.location.pathname) || window.location.search) return;
 
     const path = consumePendingLink();
-    if (path && path !== '/') router.replace(path);
+    if (path && path !== '/' && path !== '/menu') router.replace(path);
   }, [router]);
 
   return null;

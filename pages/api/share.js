@@ -27,20 +27,20 @@ const { vendorKey } = require("../../lib/market");
 const SHARE_SHOW_TITLES = true;
 
 // Types partageables → page cible (doit rester aligné avec lib/share.js).
-// product → "/" : le Marché Mystique est désormais la page d'accueil.
+// product/shop → "/marche" (le Marché n'est plus l'accueil : / mène au menu).
 // zikr : PAS dans SOURCES (server/sources.js) — ce n'est pas un nœud de
 // contenu payant, mais un zikr collectif (pages/api/zikr.js) ; son titre est
 // donc lu directement plus bas (readZikrTitle), pas via SOURCES[kind].
 const TARGETS = {
   secret:  { page: "/asrar",                 rubrique: "Secrets Mystiques" },
   book:    { page: "/bibliotheque",   rubrique: "Bibliothèque Almaqtab" },
-  product: { page: "/",                     rubrique: "Marché Mystique" },
+  product: { page: "/marche",               rubrique: "Marché Mystique" },
   zikr:    { page: "/zikr",                 rubrique: "Zikr collectif" },
   // shop : boutique d'un vendeur du Marché, identifiée par sa vendorKey
   // (lib/market.js). Pas de SOURCES[kind] : le nom et le logo sont lus dans la
   // fiche boutique (profile_clients) ou l'abonnement vendeur (sellers) — voir
-  // readShop. Ouvre le Marché sur cette boutique (?shop=, app/page.tsx).
-  shop:    { page: "/",                     rubrique: "Boutiques du Marché" }
+  // readShop. Ouvre le Marché sur cette boutique (?shop=, app/marche/page.tsx).
+  shop:    { page: "/marche",               rubrique: "Boutiques du Marché" }
 };
 
 const TITLE_FIELDS = ["faida", "title", "titre", "text", "produit", "name"];

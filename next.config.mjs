@@ -14,9 +14,7 @@ if (!appVersion) throw new Error('Version du service worker introuvable.');
 // fonctionner.
 
 // Anciennes pages statiques → nouvelles routes SPA.
-// Le Marché Mystique est désormais la page d'accueil (/) : l'ancienne route
-// /marche n'existe plus, d'où les deux entrées qui pointent vers / (au lieu
-// de /marche) — pour les favoris/liens déjà partagés avant ce changement.
+// Le Marché vit sur /marche (l'accueil / renvoie au menu, app/page.tsx).
 const LEGACY = [
   ['/abajad', '/menu/outils'],
   ['/abjad', '/menu/outils'],
@@ -28,8 +26,7 @@ const LEGACY = [
   ['/auth/auth.html', '/'],
   ['/accueil/accueil.html', '/'],
   ['/asrar/asrar.html', '/asrar'],
-  ['/marche/marche.html', '/'],
-  ['/marche', '/'],
+  ['/marche/marche.html', '/marche'],
   ['/boutique/boutique.html', '/boutique'],
   ['/bibliotheque/bibliotheque.html', '/bibliotheque'],
   ['/don/don.html', '/don'],
@@ -144,7 +141,16 @@ const nextConfig = {
     ];
   },
   async redirects() {
-    return LEGACY.map(([source, destination]) => ({ source, destination, permanent: false }));
+    return [
+      // L'application s'ouvre sur le menu ; les anciens liens produit/boutique
+      // (/?item=, /?shop=) vont au Marché. Next conserve la chaîne de requête.
+      // Fait ici (307 côté serveur) plutôt que dans app/page.tsx, dont la
+      // redirection n'arrive qu'après le rendu en flux (réponse 200).
+      { source: '/', has: [{ type: 'query', key: 'item' }], destination: '/marche', permanent: false },
+      { source: '/', has: [{ type: 'query', key: 'shop' }], destination: '/marche', permanent: false },
+      { source: '/', destination: '/menu', permanent: false },
+      ...LEGACY.map(([source, destination]) => ({ source, destination, permanent: false })),
+    ];
   },
 };
 

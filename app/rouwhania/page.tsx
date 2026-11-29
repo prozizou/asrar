@@ -142,7 +142,7 @@ export default function RouwhaniaPage() {
   return (
     <div className="rw-page">
       <div style={{ maxWidth: 1160, margin: '0 auto', padding: '12px 10px 40px' }}>
-        <Link href="/" className="back-btn" style={{ direction: 'ltr' }}>
+        <Link href="/menu" className="back-btn" style={{ direction: 'ltr' }}>
           <ArrowLeft size={18} aria-hidden="true" /> Retour
         </Link>
 
