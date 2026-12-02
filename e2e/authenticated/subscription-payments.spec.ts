@@ -61,7 +61,7 @@ test('le dialogue mobile propose une seule durée et trois choix de paiement, sa
 test('les trois formules ouvrent les liens Wave exacts sans activer un abonnement', async ({ page, login, postAs }) => {
   await login('free'); await openPlans(page);
   await page.context().route('https://pay.wave.com/**', (route) => route.fulfill({ contentType: 'text/html', body: '<title>Wave test</title>' }));
-  for (const [planId, amount] of [['sub_3m', '15000'], ['sub_6m', '25000'], ['sub_1y', '45000']]) {
+  for (const [planId, amount] of [['sub_3m', '15150'], ['sub_6m', '25250'], ['sub_1y', '45450']]) {
     await page.getByRole('combobox', { name: 'Durée et prix' }).selectOption(planId);
     const popup = page.waitForEvent('popup');
     await confirmMethod(page, 'Wave');
@@ -105,7 +105,7 @@ test('Android ouvre Wave par navigation externe sans demander le plugin Billing'
   const popups: string[] = []; page.on('popup', (p) => popups.push(p.url()));
   await page.getByRole('combobox', { name: 'Durée et prix' }).selectOption('sub_1y');
   await confirmMethod(page, 'Wave');
-  await page.waitForURL('https://pay.wave.com/m/M_sn_6W-tuxFYYkZa/c/sn/?amount=45000');
+  await page.waitForURL('https://pay.wave.com/m/M_sn_6W-tuxFYYkZa/c/sn/?amount=45450');
   expect(popups).toEqual([]);
 });
 
@@ -236,7 +236,7 @@ test('Ma Boutique : formule unique à 5 000 FCFA par mois, payable par Wave, PI-
 
   let popup = page.waitForEvent('popup');
   await confirmMethod(page, 'Wave');
-  let tab = await popup; await tab.waitForURL('https://pay.wave.com/m/M_sn_6W-tuxFYYkZa/c/sn/?amount=5000');
+  let tab = await popup; await tab.waitForURL('https://pay.wave.com/m/M_sn_6W-tuxFYYkZa/c/sn/?amount=5050');
   await tab.close();
 
   await page.getByRole('radio', { name: 'PI-SPI', exact: true }).check();

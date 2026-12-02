@@ -6,6 +6,8 @@ les publicités, avec les droits, échéances et commandes d’activation exista
 Formules : 3 mois / 15 000 FCFA, 6 mois / 25 000 FCFA, 1 an / 45 000 FCFA.
 Le bénéficiaire Wave est celui des liens fournis par le propriétaire :
 `https://pay.wave.com/m/M_sn_6W-tuxFYYkZa/c/sn/`.
+Montants inscrits dans les liens Wave (prix + 1 %) : 15 150, 25 250 et
+45 450 FCFA ; boutique 5 050 FCFA (`waveAmount` dans `lib/plans.js`).
 Les montants sont construits uniquement depuis les formules connues, sans
 ponctuation finale. Il s’agit de liens marchands publics, pas de clés API.
 
