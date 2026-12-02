@@ -7,6 +7,8 @@ import { reserveExternalWindow } from '@/lib/externalWindow';
 import { openAccess } from '@/lib/whatsapp';
 import { useAuth } from './AuthProvider';
 
+const fcfa = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
 // plans : formules proposées (abonnements par défaut). Une seule formule →
 // prix fixe affiché, sans choix. section : rubrique du message WhatsApp.
 export default function SubscriptionPlans({ plans = SUB_PLANS, section = undefined, noAds = !ADS_PAUSED }) {
@@ -80,6 +82,10 @@ export default function SubscriptionPlans({ plans = SUB_PLANS, section = undefin
         {method === id && <span className="subscription-method-check" aria-hidden="true"><Check size={12} strokeWidth={3} /></span>}
       </label>)}
     </div>
+    {method === 'wave' && plan.waveAmount && <p className="subscription-pispi-amount subscription-wave-amount">
+      Montant Wave <strong>{fcfa(plan.waveAmount)} FCFA</strong>
+      <span className="subscription-wave-fees">{plan.price} FCFA + 1 % de frais Wave</span>
+    </p>}
     {isPiSpi && <section className="subscription-pispi" aria-label="Paiement par PI-SPI">
       <p className="subscription-pispi-amount">Montant à envoyer <strong>{plan.price} FCFA</strong></p>
       <label htmlFor={`${selectId}-alias`}>Alias du bénéficiaire</label>

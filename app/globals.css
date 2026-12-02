@@ -2177,6 +2177,8 @@ html[data-theme="light"] {
 .subscription-simple .subscription-pispi p { margin: 0; color: var(--text-dim); font-size: .8rem; line-height: 1.5; }
 .subscription-simple .subscription-pispi-amount { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
 .subscription-pispi-amount strong { color: var(--text-main); }
+.subscription-wave-amount { margin: 0; font-size: 14px; color: var(--text-muted, inherit); }
+.subscription-wave-fees { flex-basis: 100%; font-size: 12px; opacity: .8; }
 .subscription-pispi label { margin: 0; color: var(--text-dim); font-size: .75rem; font-weight: 600; }
 .subscription-pispi textarea { display: block; width: 100%; min-width: 0; min-height: 56px; margin: 0; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-input); color: var(--text-main); font-family: monospace; font-size: .8rem; line-height: 1.5; resize: none; overflow-wrap: anywhere; user-select: text; }
 .subscription-simple button.subscription-proof { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; width: 100%; margin: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--status-success-text); font: inherit; font-size: .85rem; font-weight: 600; line-height: 1.4; }
