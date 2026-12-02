@@ -1,3 +1,8 @@
+## SW v47.12 — Liens Wave : frais Wave de 1 % inclus
+
+- Les liens marchands Wave des abonnements demandent le prix + 1 % de frais Wave, pour que le montant reçu corresponde exactement à la formule : 3 mois 15 150 FCFA, 6 mois 25 250 FCFA, 1 an 45 450 FCFA, Ma Boutique 5 050 FCFA (champ `waveAmount` dans `lib/plans.js`). Le palier d'accès `level` reste inchangé (15000 / 25000 / 45000).
+- Quand Wave est choisi, l'écran d'abonnement affiche le montant Wave et la mention « + 1 % de frais Wave ». PI-SPI et WhatsApp gardent les prix d'origine. Le lien de contribution libre reste sans montant.
+
 ## SW v47.11 — Corrections issues des diagnostics du 29/11
 
 - Marché : un seul chargement de fiche produit à la fois (des appuis répétés sur un réseau lent lançaient autant de requêtes, jusqu'au délai dépassé).
