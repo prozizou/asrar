@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft, MoreVertical, Send, Paperclip, Mic, Square, X, Reply, Copy, Forward, Pencil, Trash2, Flag, Smile,
   Check, CheckCheck, FileText, Download, Megaphone, Users, Ban, BellOff, Bell, Link2, LogOut, Info, PlusSquare,
-  ShieldCheck, UserMinus, Loader2, Lock,
+  ShieldCheck, UserMinus, Loader2, Lock, Camera,
 } from 'lucide-react';
 import { ac } from '@/lib/asrarChat/client';
 import { uploadAsset } from '@/lib/asrarChat/upload';
@@ -434,14 +434,38 @@ function InfoSheet({ conv, onClose, onSaved, onCopyInvite }: any) {
   const [title, setTitle] = useState(conv.title);
   const [about, setAbout] = useState(conv.about);
   const [visibility, setVisibility] = useState(conv.visibility);
+  const [photo, setPhoto] = useState(conv.photo || '');
+  const [uploading, setUploading] = useState(false);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const isOwner = conv.role === 'owner';
   const save = async (extra: any = {}) => {
     try { await ac('conv.update', { cid: conv.id, title, about, visibility, ...extra }); notify('Enregistré.', 'success'); await onSaved(); onClose(); }
     catch (e: any) { notify(e.message, 'error'); }
   };
+  // Photo enregistrée dès le choix (propriétaire uniquement, contrôlé aussi côté serveur).
+  // Nom, description et visibilité enregistrés gardent leur valeur actuelle.
+  const pickPhoto = async (file?: File) => {
+    if (!file) return;
+    setUploading(true);
+    try {
+      const asset = await uploadAsset(file, { visibility: 'public', rt: 'image' });
+      await ac('conv.update', { cid: conv.id, title: conv.title, about: conv.about, visibility: conv.visibility, photo: asset });
+      setPhoto(URL.createObjectURL(file));
+      notify('Photo du groupe mise à jour.', 'success');
+      await onSaved();
+    } catch (e: any) { notify(e.message, 'error'); }
+    finally { setUploading(false); if (photoRef.current) photoRef.current.value = ''; }
+  };
   return (
     <Sheet title={conv.type === 'channel' ? 'Chaîne' : 'Groupe'} onClose={onClose}>
       <div className="ac-info-head">
-        <Avatar name={conv.title} photo={conv.photo} seed={conv.id} size={72} />
+        <Avatar name={conv.title} photo={photo} seed={conv.id} size={72} />
+        {isOwner && <>
+          <input ref={photoRef} type="file" accept="image/*" hidden onChange={(e) => pickPhoto(e.target.files?.[0])} />
+          <button type="button" className="ac-btn tonal small" onClick={() => photoRef.current?.click()} disabled={uploading}>
+            {uploading ? <Loader2 size={15} className="ac-spin" aria-hidden="true" /> : <Camera size={15} aria-hidden="true" />} {uploading ? 'Envoi…' : photo ? 'Changer la photo' : 'Ajouter une photo'}
+          </button>
+        </>}
         <strong>{conv.title}</strong>
         <span className="ac-hint">{conv.visibility === 'public' ? 'Public' : 'Privé'} · {conv.membersCount} membre{conv.membersCount > 1 ? 's' : ''}</span>
         {conv.owner && <span className="ac-hint">Créé par {conv.owner.displayName}</span>}

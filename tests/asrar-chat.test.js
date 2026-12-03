@@ -290,6 +290,20 @@ describe('Messagerie', () => {
     expect((await call(db, U.buyer, 'conv.join', { inviteCode: conv.inviteCode })).code).toBe(403);
   });
 
+  it('photo du groupe : réservée au propriétaire', async () => {
+    const db = await setup();
+    const cid = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Élèves', visibility: 'public' })).id;
+    await ok(db, U.buyer, 'conv.join', { cid });
+    await ok(db, U.seller, 'conv.role', { cid, uid: U.buyer.uid, role: 'admin' });
+    const base = { cid, title: 'Élèves', about: '', visibility: 'public' };
+    const adminPhoto = { id: `ac/${U.buyer.uid}/public/groupe1`, rt: 'image', fmt: 'jpg' };
+    expect((await call(db, U.buyer, 'conv.update', { ...base, photo: adminPhoto })).code).toBe(403);
+    await ok(db, U.buyer, 'conv.update', base);
+    await ok(db, U.seller, 'conv.update', { ...base, photo: { id: `ac/${U.seller.uid}/public/groupe1`, rt: 'image', fmt: 'jpg' } });
+    const { conv } = await ok(db, U.seller, 'conv.get', { cid });
+    expect(conv.photo).toContain(`ac/${U.seller.uid}/public/groupe1`);
+  });
+
   it('pièce jointe privée servie par lien signé aux seuls membres', async () => {
     const db = await setup();
     const cid = (await ok(db, U.buyer, 'conv.dm', { uid: U.seller.uid })).id;

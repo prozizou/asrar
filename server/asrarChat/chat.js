@@ -235,6 +235,8 @@ async function updateConv(db, user, body) {
   if (norm.error) fail(400, CONV_ERRORS[norm.error]);
   const update = { title: norm.value.title, about: norm.value.about, visibility: norm.value.visibility };
   if (body.photo) {
+    // Photo du groupe / de la chaîne : réservée au propriétaire (créateur).
+    if (m.role !== "owner") fail(403, "Seul le propriétaire peut changer la photo.");
     const asset = normalizeAsset(body.photo, user.uid, "public");
     if (!asset || asset.rt !== "image") fail(400, "Photo invalide.");
     update.photo = publicUrl(asset, "c_fill,w_256,h_256,q_auto,f_auto");
