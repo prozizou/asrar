@@ -68,7 +68,9 @@ export default function ChatRoom({ cid, onClose }: { cid: string; onClose: () =>
 
   useEffect(() => { loadConv(); }, [loadConv]);
   useEffect(() => startVisiblePolling(loadMessages, POLL_MS), [loadMessages]);
-  useEffect(() => subscribeConv(cid, loadMessages), [cid, loadMessages]);
+  // Signaux temps réel réservés aux membres (rules : ac_signals) ; un visiteur
+  // d'une discussion publique se contente du sondage, sans refus de règles.
+  useEffect(() => (conv?.role ? subscribeConv(cid, loadMessages) : undefined), [cid, loadMessages, conv?.role]);
   useEffect(() => (conv?.role ? subscribeTyping(cid, me.uid, setTyping) : undefined), [cid, me.uid, conv?.role]);
 
   // Défile en bas à l'arrivée d'un nouveau message.

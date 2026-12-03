@@ -1,3 +1,9 @@
+## SW v47.13 — Asrar-chat : moins de refus des règles, outil Ads Shower
+
+- Asrar-chat : un visiteur d'une discussion publique (non membre) n'écoute plus `ac_signals` ; ces lectures étaient refusées par les règles RTDB à chaque ouverture. Il reste sur le sondage de 10 s ; le temps réel démarre dès qu'il rejoint la discussion.
+- Règles RTDB : la production a été vérifiée identique à `rules/database.rules.json` (3 décembre).
+- Nouvel outil de test séparé `tools/ads-shower` (APK, hors application) : boucle chargement / affichage / fermeture sur appareil de test forcé, Ad Inspector pour tester une source unique.
+
 ## SW v47.12 — Liens Wave : frais Wave de 1 % inclus
 
 - Les liens marchands Wave des abonnements demandent le prix + 1 % de frais Wave, pour que le montant reçu corresponde exactement à la formule : 3 mois 15 150 FCFA, 6 mois 25 250 FCFA, 1 an 45 450 FCFA, Ma Boutique 5 050 FCFA (champ `waveAmount` dans `lib/plans.js`). Le palier d'accès `level` reste inchangé (15000 / 25000 / 45000).
