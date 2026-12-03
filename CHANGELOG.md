@@ -1,3 +1,8 @@
+## SW v47.14 — Asrar-chat : photo de groupe par le propriétaire
+
+- Fiche « Infos » d'un groupe ou d'une chaîne : bouton « Ajouter une photo » / « Changer la photo », visible du seul propriétaire (créateur). La photo est enregistrée dès le choix et s'affiche dans la liste des discussions, l'Explorer et l'en-tête.
+- Le serveur refuse une photo envoyée par un autre membre, administrateurs compris (`conv.update`) ; nom, description et visibilité restent modifiables par les administrateurs.
+
 ## SW v47.13 — Asrar-chat : moins de refus des règles, outil Ads Shower
 
 - Asrar-chat : un visiteur d'une discussion publique (non membre) n'écoute plus `ac_signals` ; ces lectures étaient refusées par les règles RTDB à chaque ouverture. Il reste sur le sondage de 10 s ; le temps réel démarre dès qu'il rejoint la discussion.
