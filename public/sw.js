@@ -23,7 +23,7 @@
 // components/PwaGate.js écoute 'controllerchange' et recharge la page une
 // fois pour que le JS déjà chargé en mémoire reparte du nouveau build.
 
-const SW_VERSION = 'v47.14';
+const SW_VERSION = 'v47.15';
 
 // Répond à une demande de version depuis la page (voir components/AppDrawer.js
 // « Version de l'app » — reflète la version du SW réellement actif sur
@@ -98,6 +98,10 @@ self.addEventListener('push', (event) => {
   // Alarme d'heure planétaire cochée (pages/api/cron/planet-push.js, pass 2) :
   // se comporte comme une alarme — reste affichée jusqu'à action, vibre
   // longuement et re-sonne même si une notif du même tag est déjà là.
+  // Messages Asrar-chat : une notification par discussion, remplacée à chaque
+  // nouveau message et qui ressonne (comme une messagerie).
+  if (String(data.tag || '').startsWith('asrar_chat:')) options.renotify = true;
+
   if (data.alarm) {
     options.requireInteraction = true;
     options.renotify = true;

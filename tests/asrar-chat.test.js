@@ -290,6 +290,28 @@ describe('Messagerie', () => {
     expect((await call(db, U.buyer, 'conv.join', { inviteCode: conv.inviteCode })).code).toBe(403);
   });
 
+  it('notifications de groupe : rafale regroupée, puis titre avec le nombre de messages', async () => {
+    const db = await setup();
+    const cid = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Élèves', visibility: 'public' })).id;
+    await ok(db, U.buyer, 'conv.join', { cid });
+    const jobs = () => Object.values(db.read('notification_jobs') || {}).map((j) => j.notification).filter((n) => n.type === 'asrar_chat');
+    await ok(db, U.seller, 'msg.send', { cid, text: 'Premier' });
+    await ok(db, U.seller, 'msg.send', { cid, text: 'Deuxième' });
+    // Rafale : un seul push dans les 8 secondes.
+    expect(jobs()).toHaveLength(1);
+    expect(jobs()[0]).toMatchObject({ title: 'Élèves', body: 'Vendeur : Premier' });
+    expect(jobs()[0].inApp).toBeUndefined();
+    await db.ref(`ac_members/${cid}/${U.buyer.uid}/notifiedAt`).set(Date.now() - 60_000);
+    await ok(db, U.seller, 'msg.send', { cid, text: 'Troisième' });
+    const last = jobs().find((n) => n.title.includes('nouveaux messages'));
+    expect(last).toMatchObject({ title: 'Élèves (3 nouveaux messages)', body: 'Vendeur : Premier\nVendeur : Deuxième\nVendeur : Troisième', inApp: false, whatsapp: false });
+    // Groupe coupé : plus de push.
+    await ok(db, U.buyer, 'conv.mute', { cid, muted: true });
+    await db.ref(`ac_members/${cid}/${U.buyer.uid}/notifiedAt`).set(0);
+    await ok(db, U.seller, 'msg.send', { cid, text: 'Quatrième' });
+    expect(jobs()).toHaveLength(2);
+  });
+
   it('photo du groupe : réservée au propriétaire', async () => {
     const db = await setup();
     const cid = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Élèves', visibility: 'public' })).id;

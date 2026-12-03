@@ -47,7 +47,7 @@ async function deliverNotification(db, job, { now = Date.now } = {}) {
   // les envois CIBLÉS — une diffusion à tous (facturée par message) seulement
   // si la notification l'autorise explicitement (whatsappBroadcast).
   const wa = settings.whatsapp;
-  if (wa?.enabled === true && typeof wa.phone === "string" &&
+  if (wa?.enabled === true && typeof wa.phone === "string" && notif.whatsapp !== false &&
       (job.audienceType !== "all" || notif.whatsappBroadcast === true) &&
       whatsappReady() && !job.progress?.whatsapp?.main) {
     targets.push({ channel: "whatsapp", key: "main", value: wa.phone });

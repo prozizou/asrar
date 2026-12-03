@@ -31,6 +31,8 @@ function prepareNotification(audience, notif, eventId = crypto.randomUUID()) {
         ...(notif.inApp === false ? { inApp: false } : {}),
         ...(notif.push === false ? { push: false } : {}),
         ...(notif.whatsappBroadcast === true ? { whatsappBroadcast: true } : {}),
+        // `whatsapp: false` : jamais sur WhatsApp (ex. suite d'une conversation).
+        ...(notif.whatsapp === false ? { whatsapp: false } : {}),
       },
     },
   };

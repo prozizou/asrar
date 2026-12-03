@@ -356,25 +356,64 @@ async function groupReadCounts(db, cid, messages, uid) {
   return Object.fromEntries(mine.map((x) => [x.id, reads.filter((at) => at >= x.at).length]));
 }
 
-async function notifyRecipients(db, cid, c, sender, previousLastAt, text) {
+// Notifications façon messagerie : chaque message notifie (regroupés par
+// discussion : même étiquette, la notification est remplacée et ressonne),
+// au plus une fois toutes les NOTIFY_GAP_MS par membre pour une rafale.
+// Titre avec le nombre de messages non lus, corps avec les dernières lignes.
+// Seul le premier message d'une série entre dans le centre de notifications
+// (et part sur WhatsApp si activé) ; les suivants ne sont que des push.
+const NOTIFY_GAP_MS = 8_000;
+const UNREAD_WINDOW = 10;
+const NOTIFY_LINES = 4;
+
+async function notifyRecipients(db, cid, c, sender) {
   const members = (await read(db, `${P.members}/${cid}`)) || {};
-  // Une seule notification par série : seuls les membres qui avaient tout lu
-  // avant ce message sont notifiés (pas une notification par message).
-  const uids = Object.entries(members)
-    .filter(([uid, v]) => uid !== sender.uid && !v.muted && (Number(v.lastReadAt) || 0) >= previousLastAt)
-    .map(([uid]) => uid);
   if (c.type !== "channel") await inboxSignal(db, Object.keys(members));
-  if (!uids.length) return;
-  const name = sender.profile.displayName || sender.profile.handle || "Asrar-chat";
-  const title = c.type === "dm" ? name : c.title || "Asrar-chat";
-  await notifyUsers(db, uids, {
-    type: NOTIF_TYPES.ASRAR_CHAT,
-    title,
-    body: c.type === "dm" ? text : `${name} : ${text}`,
-    senderName: name,
-    targetUrl: "/asrar-chat?c=" + cid,
-    meta: { tagSuffix: cid },
-  }, { eventId: "ac-msg:" + cid + ":" + Date.now() }).catch(() => {});
+  const now = Date.now();
+  const recipients = Object.entries(members)
+    .filter(([uid, v]) => uid !== sender.uid && v && !v.muted && now - (Number(v.notifiedAt) || 0) >= NOTIFY_GAP_MS);
+  if (!recipients.length) return;
+  const snap = await db.ref(P.messages + "/" + cid).limitToLast(UNREAD_WINDOW).once("value");
+  const recent = [];
+  snap.forEach((child) => { const v = child.val(); if (v && !v.deleted) recent.push({ ...v, id: child.key }); });
+  const dm = c.type === "dm";
+  const profiles = dm ? {} : await profilesByUid(db, recent.map((v) => v.uid).filter((uid) => uid !== sender.uid));
+  const senderName = sender.profile.displayName || sender.profile.handle || "Asrar-chat";
+  const nameOf = (uid) => (uid === sender.uid ? senderName : profiles[uid]?.displayName || profiles[uid]?.handle || "Membre");
+
+  // Les non-lus d'un membre forment la fin de `recent` : même nombre → même texte.
+  const groups = new Map();
+  const updates = {};
+  for (const [uid, v] of recipients) {
+    const lastRead = Number(v.lastReadAt) || 0;
+    // Clés push triées dans le temps ; sans message lu, l'heure d'arrivée suffit.
+    const isUnread = (x) => (v.lastReadMid ? x.id > v.lastReadMid : x.at >= lastRead);
+    const count = recent.filter((x) => x.uid !== uid && isUnread(x)).length;
+    if (!count) continue;
+    // Début de série : ce message est le seul non lu.
+    const first = count === 1;
+    const k = count + ":" + (first ? 1 : 0);
+    if (!groups.has(k)) groups.set(k, { count, first, uids: [] });
+    groups.get(k).uids.push(uid);
+    updates[`${P.members}/${cid}/${uid}/notifiedAt`] = now;
+  }
+  if (!groups.size) return;
+  await db.ref().update(updates);
+  await Promise.all([...groups.entries()].map(([k, g]) => {
+    const unread = recent.filter((x) => x.uid !== g.uids[0]).slice(-g.count);
+    const more = g.count >= UNREAD_WINDOW;
+    const label = g.count > 1 ? ` (${g.count}${more ? "+" : ""} nouveaux messages)` : "";
+    const lines = unread.slice(-NOTIFY_LINES).map((x) => (dm ? preview(x) : `${nameOf(x.uid)} : ${preview(x)}`));
+    return notifyUsers(db, g.uids, {
+      type: NOTIF_TYPES.ASRAR_CHAT,
+      title: (dm ? senderName : c.title || "Asrar-chat") + label,
+      body: lines.join("\n"),
+      senderName,
+      targetUrl: "/asrar-chat?c=" + cid,
+      meta: { tagSuffix: cid },
+      ...(g.first ? {} : { inApp: false, whatsapp: false }),
+    }, { eventId: `ac-msg:${cid}:${now}:${k}` }).catch(() => {});
+  }));
 }
 
 async function sendMessage(db, user, body) {
@@ -405,7 +444,6 @@ async function sendMessage(db, user, body) {
   if (!msg.text && !msg.asset && !msg.postId) fail(400, "Message vide.");
   if (body.replyTo && isValidKey(body.replyTo) && (await read(db, `${P.messages}/${cid}/${body.replyTo}`))) msg.replyTo = body.replyTo;
   const ref = db.ref(P.messages + "/" + cid).push();
-  const previousLastAt = Number(c.lastAt) || 0;
   await db.ref().update({
     [`${P.messages}/${cid}/${ref.key}`]: msg,
     [`${P.convs}/${cid}/lastAt`]: msg.at,
@@ -414,7 +452,7 @@ async function sendMessage(db, user, body) {
     [`${P.members}/${cid}/${user.uid}/lastReadMid`]: ref.key,
   });
   await signal(db, cid);
-  await notifyRecipients(db, cid, c, { uid: user.uid, profile }, previousLastAt, preview(msg));
+  await notifyRecipients(db, cid, c, { uid: user.uid, profile });
   return { id: ref.key, at: msg.at };
 }
 
