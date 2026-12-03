@@ -1,3 +1,10 @@
+## SW v47.15 — Asrar-chat : notifications façon messagerie
+
+- Chaque message d'une discussion, d'un groupe ou d'une chaîne notifie (avant : seul le premier jusqu'à l'ouverture). Une rafale est regroupée : au plus un push toutes les 8 s par membre.
+- Une notification par discussion, remplacée et qui ressonne à chaque message : titre avec le nombre de non-lus (« Élèves (3 nouveaux messages) »), corps avec les 4 dernières lignes.
+- Nouveau canal Android « Asrar-chat », séparé de « Messages & Zikr ».
+- Seul le début d'une série entre dans le centre de notifications et part sur WhatsApp ; les messages suivants ne sont que des push (`whatsapp: false`). Les discussions en sourdine ne notifient toujours pas.
+
 ## SW v47.14 — Asrar-chat : photo de groupe par le propriétaire
 
 - Fiche « Infos » d'un groupe ou d'une chaîne : bouton « Ajouter une photo » / « Changer la photo », visible du seul propriétaire (créateur). La photo est enregistrée dès le choix et s'affiche dans la liste des discussions, l'Explorer et l'en-tête.
