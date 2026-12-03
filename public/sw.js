@@ -98,6 +98,10 @@ self.addEventListener('push', (event) => {
   // Alarme d'heure planétaire cochée (pages/api/cron/planet-push.js, pass 2) :
   // se comporte comme une alarme — reste affichée jusqu'à action, vibre
   // longuement et re-sonne même si une notif du même tag est déjà là.
+  // Messages Asrar-chat : une notification par discussion, remplacée à chaque
+  // nouveau message et qui ressonne (comme une messagerie).
+  if (String(data.tag || '').startsWith('asrar_chat:')) options.renotify = true;
+
   if (data.alarm) {
     options.requireInteraction = true;
     options.renotify = true;
