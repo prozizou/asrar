@@ -6,6 +6,7 @@ import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.text.InputType;
 import android.view.ViewGroup;
@@ -75,12 +76,12 @@ public class MainActivity extends Activity {
     private TextView stats, log;
     private boolean running, sdkReady, testDevice;
     private boolean adShowing;
+    private PowerManager.WakeLock screenLock;
     private int adGeneration;
     private int loads, shows, rewards, closed, failures, retry;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         buildUi();
         String hash = testDeviceHash();
         MobileAds.setRequestConfiguration(new RequestConfiguration.Builder()
@@ -201,6 +202,7 @@ public class MainActivity extends Activity {
         if (!sdkReady) { append("Patientez : SDK en cours d'initialisation."); return; }
         if (!testDevice) { append("Refusé : cet appareil n'est pas confirmé comme appareil de test."); return; }
         running = true; retry = 0;
+        keepScreenOn(true);
         toggle.setText("Arrêter");
         setInputsEnabled(false);
         append("Boucle démarrée : " + FORMATS[formatPicker.getSelectedItemPosition()]
@@ -211,6 +213,7 @@ public class MainActivity extends Activity {
     private void stop() {
         running = false;
         handler.removeCallbacksAndMessages(null);
+        keepScreenOn(false);
         toggle.setText("Démarrer");
         setInputsEnabled(true);
         append("Boucle arrêtée.");
@@ -356,5 +359,30 @@ public class MainActivity extends Activity {
 
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
 
-    @Override protected void onDestroy() { handler.removeCallbacksAndMessages(null); super.onDestroy(); }
+    /**
+     * Écran allumé pendant toute la boucle, y compris quand une pub (autre activité) est au premier
+     * plan : drapeau de fenêtre pour Ads Shower + verrou d'éveil d'écran pour les pubs.
+     */
+    @SuppressWarnings("deprecation")
+    private void keepScreenOn(boolean on) {
+        if (on) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            if (screenLock == null) {
+                PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
+                screenLock = power.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "AdsShower:loop");
+                screenLock.setReferenceCounted(false);
+            }
+            if (!screenLock.isHeld()) screenLock.acquire();
+            append("Écran maintenu allumé pendant la boucle.");
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            if (screenLock != null && screenLock.isHeld()) screenLock.release();
+        }
+    }
+
+    @Override protected void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        keepScreenOn(false);
+        super.onDestroy();
+    }
 }

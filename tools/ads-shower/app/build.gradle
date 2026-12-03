@@ -7,8 +7,8 @@ android {
         applicationId 'com.asrarpro.adsshower'
         minSdk 24
         targetSdk 36
-        versionCode 3
-        versionName '1.2-test'
+        versionCode 4
+        versionName '1.3-test'
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     buildTypes { release { minifyEnabled false } }
