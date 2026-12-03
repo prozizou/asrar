@@ -1,5 +1,9 @@
 # Règles Firebase Realtime Database — `database.rules.json`
 
+> **Vérifié le 2026-12-03** : les règles actives dans la console Firebase sont
+> identiques à ce fichier (comparaison clé par clé). Toute modification doit
+> être faite ici puis recopiée dans la console.
+
 ## ⚠️ Statut : reconstitution documentaire, PAS déployée automatiquement
 
 Ce fichier **n'existait pas dans le dépôt** avant une première revue (voir
