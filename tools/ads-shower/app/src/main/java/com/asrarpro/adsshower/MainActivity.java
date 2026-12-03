@@ -228,6 +228,15 @@ public class MainActivity extends Activity {
         return (min + random.nextInt(max - min + 1)) * 1000L;
     }
 
+    /** Après chaque récompense : délai min tiré dans [3;10] s, délai max dans [10;30] s. */
+    private void varyDelays() {
+        int min = 3 + random.nextInt(8);
+        int max = 10 + random.nextInt(21);
+        minDelay.setText(String.valueOf(min));
+        maxDelay.setText(String.valueOf(max));
+        append("Nouveaux délais : " + min + "–" + max + " s.");
+    }
+
     private int parse(EditText field, int fallback) {
         try { return Math.max(0, Integer.parseInt(field.getText().toString().trim())); }
         catch (NumberFormatException e) { return fallback; }
@@ -286,6 +295,7 @@ public class MainActivity extends Activity {
     private void onReward(int amount, String type) {
         rewards++; refreshStats();
         append("Récompense reçue : " + amount + " " + type + ".");
+        varyDelays();
         if (!autoClose.isChecked()) { append("Fermez la pub avec la croix."); return; }
         int generation = adGeneration;
         handler.postDelayed(() -> forceClose(generation), CLOSE_AFTER_REWARD_MS);
