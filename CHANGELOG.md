@@ -1,3 +1,9 @@
+## SW v47.19 — Al Qalam : écriture détachée des longues sourates par parties
+
+- Plafond du texte entier porté à 3 000 000 lettres détachées (Al-Baqara, la plus longue sourate : ≈ 1 940 000).
+- Au-delà de 300 000 lettres, découpage automatique en parties (sans couper une lettre) : sélecteur « Partie N sur M », chaque partie écrite et exportée séparément, fichier nommé « … - partie N sur M ». Al-Baqara : 7 parties ; Al-Waqi'a (≈ 137 000) tient en une seule.
+- Simulation : Al-Baqara d'un seul tenant (≈ 3,9 millions de caractères) dépasse le budget d'export téléphone et le rendu PDF dure plus de 12 minutes sur ordinateur, d'où le découpage.
+
 ## SW v47.18 — Al Qalam : PDF Android avec texte, sans cadre sombre
 
 - Android : le texte à imprimer n'est plus retiré dès l'événement « fin d'impression », émis avant le dessin de l'aperçu (le PDF sortait sans texte). Il reste masqué à l'écran et est remplacé au prochain export.
