@@ -44,7 +44,7 @@ import {
   plural,
 } from '@/lib/alqalam';
 import { buildOrnementSource } from '@/lib/alqalamOrnementSource';
-import { buildDetachedText, detachedLetters, detachedTotal, DETACHED_ERRORS } from '@/lib/alqalamDetachee';
+import { buildDetachedText, detachedLetters, detachedTotal, DETACHED_ERRORS, MAX_DETACHED_LETTERS } from '@/lib/alqalamDetachee';
 import { detectRoundLetters } from '@/lib/alqalamOrne';
 import OrneePhrasePiece, { type OrneePhrasePieceHandle } from './OrneePhrasePiece';
 const AccessibleModal = AccessibleModalUntyped as any;
@@ -767,6 +767,17 @@ export default function AlQalamPage() {
     [sourates, souratesContent]
   );
   const selectedSourate = sourateOptions.find((s) => s.key === interKey);
+  // Écriture détachée : la sourate choisie remplit le champ de texte (sans
+  // numéros ni marqueurs de versets), que l'utilisateur peut raccourcir.
+  const pickDetachedSourate = (key: string) => {
+    setInterKey(key);
+    if (!key) return;
+    const text = buildIntercalatedText(souratesContent[key], '', 0);
+    if (!text) return showToast('Texte de la sourate indisponible.', 'error');
+    setInputText(text);
+    setSuggestions([]);
+  };
+
   // Aperçu du détail lettre par lettre (écriture détachée).
   const detachedPreview = useMemo(() => {
     if (writingMode !== 'detachee') return null;
@@ -883,12 +894,12 @@ export default function AlQalamPage() {
               <button type="button" className="alq-text-btn" onClick={changeWritingMode}>Changer</button>
             </div>
 
-            {writingMode === 'intercalee' && (
+            {(writingMode === 'intercalee' || writingMode === 'detachee') && (
               <div className="alq-field">
-                <label htmlFor="alq-sourate">Sourate</label>
+                <label htmlFor="alq-sourate">{writingMode === 'detachee' ? 'Sourate à détacher (facultatif)' : 'Sourate'}</label>
                 <div className="alq-select">
                   <BookOpen size={18} aria-hidden="true" />
-                  <select id="alq-sourate" value={interKey} onChange={(e) => setInterKey(e.target.value)}>
+                  <select id="alq-sourate" value={interKey} onChange={(e) => (writingMode === 'detachee' ? pickDetachedSourate(e.target.value) : setInterKey(e.target.value))}>
                     <option value="">{sourates.length ? 'Choisir une sourate' : 'Chargement des sourates…'}</option>
                     {sourateOptions.map((s) => (
                       <option key={s.key} value={s.key}>
@@ -900,7 +911,10 @@ export default function AlQalamPage() {
                   </select>
                   <ChevronDown size={18} className="alq-select-chevron" aria-hidden="true" />
                 </div>
-                <div className="alq-segmented" role="radiogroup" aria-label="Version du texte de la sourate">
+                {writingMode === 'detachee' && (
+                  <p className="alq-help">La sourate est copiée dans le texte ci-dessous : raccourcissez-la si besoin. Les suggestions de versets apparaissent aussi pendant la saisie.</p>
+                )}
+                {writingMode === 'intercalee' && <div className="alq-segmented" role="radiogroup" aria-label="Version du texte de la sourate">
                   {(['simple', 'voyelles'] as const).map((v) => (
                     <button
                       key={v}
@@ -914,7 +928,7 @@ export default function AlQalamPage() {
                       {v === 'simple' ? 'Sans voyelles' : uthmaniLoading ? <><Spinner /> Chargement…</> : 'Avec voyelles'}
                     </button>
                   ))}
-                </div>
+                </div>}
               </div>
             )}
 
@@ -989,11 +1003,17 @@ export default function AlQalamPage() {
               <div className="alq-detached-summary" aria-live="polite">
                 <span className="alq-detached-label">Lettres détachées</span>
                 <p className="alq-detached-letters" dir="rtl" lang="ar">
-                  {detachedPreview.letters.map((l, i) => (
+                  {detachedPreview.letters.slice(0, 60).map((l, i) => (
                     <span key={i} className="alq-detached-chip"><span lang="ar">{l.letter}</span> ×{l.value.toLocaleString('fr-FR')}</span>
                   ))}
                 </p>
-                <p className="alq-help">Total : {plural(detachedPreview.total, 'lettre')} à écrire une à une.</p>
+                {detachedPreview.letters.length > 60 && (
+                  <p className="alq-help">… et {plural(detachedPreview.letters.length - 60, 'autre lettre', 'autres lettres')} du texte.</p>
+                )}
+                <p className={'alq-help' + (detachedPreview.total > MAX_DETACHED_LETTERS ? ' is-error' : '')}>
+                  Total : {plural(detachedPreview.total, 'lettre')} à écrire une à une.
+                  {detachedPreview.total > MAX_DETACHED_LETTERS && ` Maximum ${MAX_DETACHED_LETTERS.toLocaleString('fr-FR')} : raccourcissez le texte.`}
+                </p>
               </div>
             )}
 
