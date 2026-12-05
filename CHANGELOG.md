@@ -1,3 +1,9 @@
+## SW v47.18 — Al Qalam : PDF Android avec texte, sans cadre sombre
+
+- Android : le texte à imprimer n'est plus retiré dès l'événement « fin d'impression », émis avant le dessin de l'aperçu (le PDF sortait sans texte). Il reste masqué à l'écran et est remplacé au prochain export.
+- Marges de page à 0 (sur Android elles prenaient le fond natif sombre de l'application) ; marge de 0,3 cm reportée dans le texte et répétée à chaque page.
+- Impression : bande de la barre d'état et marges de sécurité retirées.
+
 ## SW v47.17 — Al Qalam : PDF sur fond blanc, sourates fiables, sourates dans l'écriture détachée
 
 - PDF (impression) : fond blanc et texte noir forcés quel que soit le thème ; le thème sombre donnait une page noire illisible.
