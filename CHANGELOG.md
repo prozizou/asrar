@@ -1,3 +1,9 @@
+## SW v47.16 — Al Qalam : écriture détachée
+
+- Nouveau mode « Écriture détachée » dans Al Qalam : chaque lettre du texte est écrite isolée autant de fois que sa valeur dans le tableau maghrébin (`lib/abjad.js`), puis tout est réuni. Ex. : الله → ا ×1, ل ×30, ل ×30, ه ×5 (66 lettres).
+- Détail lettre par lettre et total affichés sous le champ ; voyelles, chadda, tatwil et caractères non arabes ignorés ; limite de 20 000 lettres (`lib/alqalamDetachee.js`).
+- Menu des modes : quatre cartes, deux par ligne.
+
 ## SW v47.15 — Asrar-chat : notifications façon messagerie
 
 - Chaque message d'une discussion, d'un groupe ou d'une chaîne notifie (avant : seul le premier jusqu'à l'ouverture). Une rafale est regroupée : au plus un push toutes les 8 s par membre.

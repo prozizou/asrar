@@ -19,7 +19,7 @@ import AccessibleModalUntyped from '@/components/Modal';
 import './alqalam.css';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Repeat, Link as LinkIcon, PenTool, ChevronRight, Printer, ArrowLeft, Copy, Share2, SlidersHorizontal, ChevronDown, FileText, Pencil, Check, X, MoreVertical, Minus, Plus, BookOpen, FileDown, FileType, Search, Circle, RotateCcw, ArrowLeftRight, Save, ArrowUp, ArrowDown, Trash2, ChevronUp } from 'lucide-react';
+import { Repeat, Link as LinkIcon, PenTool, Ungroup, ChevronRight, Printer, ArrowLeft, Copy, Share2, SlidersHorizontal, ChevronDown, FileText, Pencil, Check, X, MoreVertical, Minus, Plus, BookOpen, FileDown, FileType, Search, Circle, RotateCcw, ArrowLeftRight, Save, ArrowUp, ArrowDown, Trash2, ChevronUp } from 'lucide-react';
 import { useAccess } from '@/components/AccessProvider';
 import { useSupport } from '@/components/SupportProvider';
 import { PREMIUM_LEVEL } from '@/lib/access';
@@ -44,6 +44,7 @@ import {
   plural,
 } from '@/lib/alqalam';
 import { buildOrnementSource } from '@/lib/alqalamOrnementSource';
+import { buildDetachedText, detachedLetters, detachedTotal, DETACHED_ERRORS } from '@/lib/alqalamDetachee';
 import { detectRoundLetters } from '@/lib/alqalamOrne';
 import OrneePhrasePiece, { type OrneePhrasePieceHandle } from './OrneePhrasePiece';
 const AccessibleModal = AccessibleModalUntyped as any;
@@ -67,14 +68,15 @@ const getPref = (k: string): string | null => {
   }
 };
 
-type WritingMode = 'simple' | 'intercalee' | 'rasmique' | null;
+type WritingMode = 'simple' | 'intercalee' | 'rasmique' | 'detachee' | null;
 
-const MODE_ICONS = { simple: Repeat, intercalee: LinkIcon, rasmique: PenTool } as const;
+const MODE_ICONS = { simple: Repeat, intercalee: LinkIcon, rasmique: PenTool, detachee: Ungroup } as const;
 
 const MODE_LABELS: Record<Exclude<WritingMode, null>, string> = {
   simple: 'Écriture simple',
   intercalee: 'Écriture intercalée',
   rasmique: 'Écriture rasmique',
+  detachee: 'Écriture détachée',
 };
 
 interface AccBlock {
@@ -513,10 +515,16 @@ export default function AlQalamPage() {
   const onWrite = async () => {
     const ok = await ensureAccess(PREMIUM_LEVEL);
     if (!ok) return;
-    const text = inputText.trim();
+    let text = inputText.trim();
     const count = parseRepetitions(repCount);
-    if (!text) return showToast('Saisissez le texte à répéter.', 'error');
+    if (!text) return showToast(writingMode === 'detachee' ? 'Saisissez le texte à détacher.' : 'Saisissez le texte à répéter.', 'error');
     if (count === null) return showToast(repetitionError, 'error');
+    // Écriture détachée : chaque lettre écrite isolée autant de fois que sa valeur.
+    if (writingMode === 'detachee') {
+      const detached = buildDetachedText(text);
+      if (detached.error) return showToast(DETACHED_ERRORS[detached.error as keyof typeof DETACHED_ERRORS], 'error');
+      text = detached.text as string;
+    }
     setBaseText(text);
     setTotalMultiplier(count);
     setIntercalatedPhrase('');
@@ -759,6 +767,12 @@ export default function AlQalamPage() {
     [sourates, souratesContent]
   );
   const selectedSourate = sourateOptions.find((s) => s.key === interKey);
+  // Aperçu du détail lettre par lettre (écriture détachée).
+  const detachedPreview = useMemo(() => {
+    if (writingMode !== 'detachee') return null;
+    const letters = detachedLetters(inputText);
+    return letters.length ? { letters, total: detachedTotal(letters) } : null;
+  }, [writingMode, inputText]);
   const onGenerate = () => (writingMode === 'intercalee' ? onIntercaler() : onWrite());
   const openTools = (tab?: 'fichier') => {
     setMenuOpen(false);
@@ -836,13 +850,23 @@ export default function AlQalamPage() {
                 </span>
                 <ChevronRight className="mode-card-chevron" size={18} strokeWidth={2} aria-hidden="true" />
               </button>
-              <button type="button" className="mode-card mode-card-wide" onClick={() => selectWritingMode('rasmique')}>
+              <button type="button" className="mode-card" onClick={() => selectWritingMode('rasmique')}>
                 <span className="mode-card-icon">
                   <PenTool size={20} strokeWidth={2} aria-hidden="true" />
                 </span>
                 <span className="mode-card-body">
                   <span className="mode-card-title">Écriture rasmique</span>
                   <span className="mode-card-desc">Écriture sans points ni voyelles (rasm).</span>
+                </span>
+                <ChevronRight className="mode-card-chevron" size={18} strokeWidth={2} aria-hidden="true" />
+              </button>
+              <button type="button" className="mode-card" onClick={() => selectWritingMode('detachee')}>
+                <span className="mode-card-icon">
+                  <Ungroup size={20} strokeWidth={2} aria-hidden="true" />
+                </span>
+                <span className="mode-card-body">
+                  <span className="mode-card-title">Écriture détachée</span>
+                  <span className="mode-card-desc">Chaque lettre écrite isolée selon sa valeur (abjad).</span>
                 </span>
                 <ChevronRight className="mode-card-chevron" size={18} strokeWidth={2} aria-hidden="true" />
               </button>
@@ -895,7 +919,7 @@ export default function AlQalamPage() {
             )}
 
             <div className="alq-field alq-text-field" style={{ position: 'relative' }}>
-              <label htmlFor="alq-source">{writingMode === 'intercalee' ? 'Expression à intercaler' : 'Texte à répéter'}</label>
+              <label htmlFor="alq-source">{writingMode === 'intercalee' ? 'Expression à intercaler' : writingMode === 'detachee' ? 'Texte à détacher' : 'Texte à répéter'}</label>
               <textarea
                 id="alq-source"
                 ref={inputRef}
@@ -960,6 +984,18 @@ export default function AlQalamPage() {
                     : `Texte écrit ${plural(repValue, 'fois', 'fois')}.`}
               </p>
             </div>
+
+            {writingMode === 'detachee' && detachedPreview && (
+              <div className="alq-detached-summary" aria-live="polite">
+                <span className="alq-detached-label">Lettres détachées</span>
+                <p className="alq-detached-letters" dir="rtl" lang="ar">
+                  {detachedPreview.letters.map((l, i) => (
+                    <span key={i} className="alq-detached-chip"><span lang="ar">{l.letter}</span> ×{l.value.toLocaleString('fr-FR')}</span>
+                  ))}
+                </p>
+                <p className="alq-help">Total : {plural(detachedPreview.total, 'lettre')} à écrire une à une.</p>
+              </div>
+            )}
 
             <div className={'alq-actions' + (writingMode === 'intercalee' ? ' has-secondary' : '')}>
               <button type="button" className="alq-btn-primary" onClick={onGenerate} disabled={repValue === null}>
