@@ -521,3 +521,10 @@ html[data-theme='light'] .alq-page .popup-overlay { background: rgba(30, 40, 60,
 .alq-page .alq-search-toggle.is-active { border-color: var(--accent); color: var(--accent); }
 .alq-page .alq-result-hint.alq-link { width: auto; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent); font: inherit; font-size: .76rem; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .alq-page .alq-result-hint.alq-link:hover { transform: none; box-shadow: none; }
+
+/* Écriture détachée : détail lettre ×valeur sous le champ. */
+.alq-page .alq-detached-summary { display: flex; flex-direction: column; gap: 6px; }
+.alq-page .alq-detached-label { font-size: 0.85rem; opacity: 0.8; }
+.alq-page .alq-detached-letters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.alq-page .alq-detached-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: var(--alq-chip-bg, rgba(127, 127, 127, 0.15)); font-size: 0.9rem; direction: ltr; unicode-bidi: isolate; }
+.alq-page .alq-detached-chip [lang="ar"] { font-size: 1.15rem; }
