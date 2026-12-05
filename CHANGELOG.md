@@ -1,3 +1,9 @@
+## SW v47.17 — Al Qalam : PDF sur fond blanc, sourates fiables, sourates dans l'écriture détachée
+
+- PDF (impression) : fond blanc et texte noir forcés quel que soit le thème ; le thème sombre donnait une page noire illisible.
+- Sourates et versets : copie locale d'abord (7 jours / 1 jour), puis serveur (`/api/list-content`, nouvelle source « sourate »), puis lecture directe de la base, puis ancienne copie. La lecture directe du nœud volumineux échouait souvent sur mobile.
+- Écriture détachée : choix facultatif d'une sourate, dont le texte remplit le champ ; suggestions de versets pendant la saisie ; variantes ک, ٱ, ی comptées comme ك, ا, ي ; détail limité aux 60 premières lettres et alerte au-delà de 20 000 lettres.
+
 ## SW v47.16 — Al Qalam : écriture détachée
 
 - Nouveau mode « Écriture détachée » dans Al Qalam : chaque lettre du texte est écrite isolée autant de fois que sa valeur dans le tableau maghrébin (`lib/abjad.js`), puis tout est réuni. Ex. : الله → ا ×1, ل ×30, ل ×30, ه ×5 (66 lettres).

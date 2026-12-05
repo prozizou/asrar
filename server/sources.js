@@ -61,6 +61,14 @@ const SOURCES = {
     ref: () => "versetRef",
     secretFields: []
   },
+  // Sourates (Al Qalam, écriture intercalée) : {sourate, contenu} — texte
+  // public, servi par l'Admin SDK (une lecture RTDB directe du navigateur
+  // échouait souvent : nœud volumineux, WebSocket lent ou bloqué).
+  sourate: {
+    ref: () => "sourate",
+    publicFields: ["sourate", "contenu"],
+    secretFields: []
+  },
   // 99 Noms d'Allah — lus par lib/benefits.js (module Rouwhanes). Toujours servis
   // (Admin SDK) pour que TOUS les utilisateurs voient les noms depuis le RTDB.
   asma: {
