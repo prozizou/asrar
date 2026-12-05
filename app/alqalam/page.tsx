@@ -44,7 +44,7 @@ import {
   plural,
 } from '@/lib/alqalam';
 import { buildOrnementSource } from '@/lib/alqalamOrnementSource';
-import { buildDetachedText, detachedLetters, detachedTotal, DETACHED_ERRORS, MAX_DETACHED_LETTERS } from '@/lib/alqalamDetachee';
+import { buildDetachedText, detachedLetters, detachedTotal, splitDetachedParts, DETACHED_ERRORS, MAX_DETACHED_LETTERS, MAX_DETACHED_TOTAL } from '@/lib/alqalamDetachee';
 import { detectRoundLetters } from '@/lib/alqalamOrne';
 import OrneePhrasePiece, { type OrneePhrasePieceHandle } from './OrneePhrasePiece';
 const AccessibleModal = AccessibleModalUntyped as any;
@@ -174,6 +174,10 @@ export default function AlQalamPage() {
   const [souratesContent, setSouratesContent] = useState<Record<string, string>>({});
   const [versets, setVersets] = useState<string[]>([]);
   const [interKey, setInterKey] = useState('');
+  // Écriture détachée d'un long texte : partie choisie, et partie écrite
+  // (« partie 2 sur 7 » ajouté au nom du fichier exporté).
+  const [detachedPart, setDetachedPart] = useState(0);
+  const [writtenPart, setWrittenPart] = useState<{ part: number; count: number } | null>(null);
 
   // Version du texte pour l'intercalation : 'simple' (base existante, sans
   // voyelles) ou 'voyelles' (texte Uthmani complet, chargé depuis l'API à la
@@ -521,9 +525,14 @@ export default function AlQalamPage() {
     if (count === null) return showToast(repetitionError, 'error');
     // Écriture détachée : chaque lettre écrite isolée autant de fois que sa valeur.
     if (writingMode === 'detachee') {
-      const detached = buildDetachedText(text);
+      const detached = buildDetachedText(text, detachedPart);
       if (detached.error) return showToast(DETACHED_ERRORS[detached.error as keyof typeof DETACHED_ERRORS], 'error');
       text = detached.text as string;
+      const count = (detached.parts as unknown[]).length;
+      setWrittenPart(count > 1 ? { part: detached.part as number, count } : null);
+      if (count > 1) showToast(`Partie ${(detached.part as number) + 1} sur ${count} écrite : exportez-la, puis choisissez la partie suivante.`, 'info', 6000);
+    } else {
+      setWrittenPart(null);
     }
     setBaseText(text);
     setTotalMultiplier(count);
@@ -583,6 +592,7 @@ export default function AlQalamPage() {
     if (error) return showToast(error, 'error');
     const result = buildIntercalatedText(content, phrase, rep);
     setBaseText(result);
+    setWrittenPart(null);
     setIntercalatedPhrase(phrase);
     setTotalMultiplier(1);
     setEditingResult(false);
@@ -608,6 +618,7 @@ export default function AlQalamPage() {
     if (error) return showToast(error, 'error');
     const result = buildIntercalatedText(content, '', 0);
     setBaseText(result);
+    setWrittenPart(null);
     setIntercalatedPhrase('');
     setTotalMultiplier(rep);
     setEditingResult(false);
@@ -692,7 +703,7 @@ export default function AlQalamPage() {
     setPopupOpen(true);
   };
   // Nom du fichier : celui saisi dans Fichier, sinon un nom par défaut.
-  const exportName = () => docName.trim() || 'Ecriture spirituelle';
+  const exportName = () => (docName.trim() || 'Ecriture spirituelle') + (writtenPart ? ` - partie ${writtenPart.part + 1} sur ${writtenPart.count}` : '');
   const onDoc = () => openExportPopup('docx');
   const onPdf = () => openExportPopup('pdf');
 
@@ -782,8 +793,10 @@ export default function AlQalamPage() {
   const detachedPreview = useMemo(() => {
     if (writingMode !== 'detachee') return null;
     const letters = detachedLetters(inputText);
-    return letters.length ? { letters, total: detachedTotal(letters) } : null;
+    return letters.length ? { letters, total: detachedTotal(letters), parts: splitDetachedParts(letters) } : null;
   }, [writingMode, inputText]);
+  // Nouveau texte : on repart de la première partie.
+  useEffect(() => setDetachedPart(0), [inputText]);
   const onGenerate = () => (writingMode === 'intercalee' ? onIntercaler() : onWrite());
   const openTools = (tab?: 'fichier') => {
     setMenuOpen(false);
@@ -797,6 +810,7 @@ export default function AlQalamPage() {
     setMenuOpen(false);
     setInputText('');
     setBaseText('');
+    setWrittenPart(null);
     setTotalMultiplier(0);
     setIntercalatedPhrase('');
     setEditingResult(false);
@@ -1010,10 +1024,28 @@ export default function AlQalamPage() {
                 {detachedPreview.letters.length > 60 && (
                   <p className="alq-help">… et {plural(detachedPreview.letters.length - 60, 'autre lettre', 'autres lettres')} du texte.</p>
                 )}
-                <p className={'alq-help' + (detachedPreview.total > MAX_DETACHED_LETTERS ? ' is-error' : '')}>
+                <p className={'alq-help' + (detachedPreview.total > MAX_DETACHED_TOTAL ? ' is-error' : '')}>
                   Total : {plural(detachedPreview.total, 'lettre')} à écrire une à une.
-                  {detachedPreview.total > MAX_DETACHED_LETTERS && ` Maximum ${MAX_DETACHED_LETTERS.toLocaleString('fr-FR')} : raccourcissez le texte.`}
+                  {detachedPreview.total > MAX_DETACHED_TOTAL && ` Maximum ${MAX_DETACHED_TOTAL.toLocaleString('fr-FR')} : raccourcissez le texte.`}
                 </p>
+                {detachedPreview.total <= MAX_DETACHED_TOTAL && detachedPreview.parts.length > 1 && (
+                  <div className="alq-field">
+                    <label htmlFor="alq-detached-part">
+                      Texte long : {detachedPreview.parts.length} parties de {MAX_DETACHED_LETTERS.toLocaleString('fr-FR')} lettres au plus, à écrire et exporter une à une
+                    </label>
+                    <div className="alq-select">
+                      <Ungroup size={18} aria-hidden="true" />
+                      <select id="alq-detached-part" value={detachedPart} onChange={(e) => setDetachedPart(Number(e.target.value))}>
+                        {detachedPreview.parts.map((p, i) => (
+                          <option key={i} value={i}>
+                            {`Partie ${i + 1} sur ${detachedPreview.parts.length} · lettres ${(p.start + 1).toLocaleString('fr-FR')} à ${p.end.toLocaleString('fr-FR')} du texte · ${plural(p.total, 'lettre')}`}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown size={18} className="alq-select-chevron" aria-hidden="true" />
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
