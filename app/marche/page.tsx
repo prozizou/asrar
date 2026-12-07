@@ -510,23 +510,23 @@ export default function Home() {
                           const r = vendorReviews[safeKey(v.id)];
                           return r && r.count > 0 ? <StarRatingDisplay value={r.avg} count={r.count} size="0.7rem" numeric /> : null;
                         })()}
-                        {!own && (
-                          // Pas de <button> sur sa propre carte : elle devient un <Link>
-                          // (bouton dans un lien = HTML invalide), et « aimer sa propre
-                          // boutique » n'a pas de sens.
-                          <button
-                            type="button"
-                            className={'vendor-like' + (l.liked ? ' liked' : '')}
-                            onClick={(e) => toggleVendorLike(v.id, e)}
-                            aria-label={l.liked ? 'Ne plus aimer cette boutique' : 'Aimer cette boutique'}
-                            aria-pressed={l.liked}
-                          >
-                            <Heart size={12} strokeWidth={2.2} fill={l.liked ? 'currentColor' : 'none'} aria-hidden="true" />
-                            <span>{formatCount(l.count)}</span>
-                          </button>
-                        )}
                       </div>
                     </div>
+                    {!own && (
+                      // Pas de <button> sur sa propre carte : elle devient un <Link>
+                      // (bouton dans un lien = HTML invalide), et « aimer sa propre
+                      // boutique » n'a pas de sens.
+                      <button
+                        type="button"
+                        className={'vendor-like' + (l.liked ? ' liked' : '')}
+                        onClick={(e) => toggleVendorLike(v.id, e)}
+                        aria-label={l.liked ? 'Ne plus aimer cette boutique' : 'Aimer cette boutique'}
+                        aria-pressed={l.liked}
+                      >
+                        <Heart size={12} strokeWidth={2.2} fill={l.liked ? 'currentColor' : 'none'} aria-hidden="true" />
+                        <span>{formatCount(l.count)}</span>
+                      </button>
+                    )}
                   </>
                 );
                 // Sa propre boutique ouvre /boutique (gestion) plutôt que la vitrine.
