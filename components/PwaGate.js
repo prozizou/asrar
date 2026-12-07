@@ -10,31 +10,11 @@
 import { CircleCheck, Download, Share, SquarePlus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
-import { isPublicPath } from '@/lib/publicPages';
 import { isStandalone, isIOS, getInstallState, subscribeInstallState, promptInstall as promptInstallShared } from '@/lib/installPrompt';
-import { PLAY_STORE_URL, storeGate, webGateEnabled, openAppIntent } from '@/lib/storeRedirect';
 
 const FORCE_INSTALL = false;
-// Navigateurs Android déroutés vers Google Play (sur Android, les publicités
-// passent par l'application). iPhone/iPad et ordinateur gardent le site.
-// Actif par défaut ; NEXT_PUBLIC_IOS_WEB_ONLY=0 au build le coupe.
-const IOS_WEB_ONLY = webGateEnabled(process.env.NEXT_PUBLIC_IOS_WEB_ONLY);
-const REDIRECT_KEY = 'asrar_store_redirected';
-
-function currentGate() {
-  return storeGate({
-    enabled: IOS_WEB_ONLY,
-    native: !!window.Capacitor?.isNativePlatform?.(),
-    ios: isIOS(),
-    ua: navigator.userAgent,
-  });
-}
 
 export default function PwaGate({ children }) {
-  // Pages publiques (app/decouvrir) : jamais déroutées ni masquées, et rendues
-  // dès le serveur — ce sont elles que lisent les robots de Google.
-  const publicPage = isPublicPath(usePathname());
   const [mounted, setMounted] = useState(false);
   const [standalone, setStandalone] = useState(true); // optimiste → pas de flash pour les installés
   const [installState, setInstallState] = useState(getInstallState); // { canInstall, installed }
@@ -44,18 +24,6 @@ export default function PwaGate({ children }) {
     setMounted(true);
     setStandalone(isStandalone());
     setInstallState(getInstallState());
-
-    const gate = currentGate();
-    if (gate !== 'allow' && !isPublicPath(window.location.pathname)) {
-      // Android (navigateur ou PWA installée) : direction Google Play, une seule
-      // fois par session pour qu'un « Retour » arrive sur l'écran ci-dessous.
-      if (gate === 'android') {
-        let done = false;
-        try { done = sessionStorage.getItem(REDIRECT_KEY) === '1'; sessionStorage.setItem(REDIRECT_KEY, '1'); } catch {}
-        if (!done) window.location.replace(PLAY_STORE_URL);
-      }
-      return undefined;
-    }
 
     // Enregistrement du service worker (tous les visiteurs). public/sw.js ne
     // met RIEN en cache (l'app n'a pas de mode hors-ligne : tout dépend de
@@ -91,27 +59,6 @@ export default function PwaGate({ children }) {
       unsubscribe();
     };
   }, []);
-
-  if (IOS_WEB_ONLY && !publicPage) {
-    if (!mounted) return null;
-    if (currentGate() !== 'allow') {
-      const android = /Android/i.test(navigator.userAgent);
-      const openApp = openAppIntent();
-      return (
-        <main style={ov}>
-          <div style={card}>
-            <Image src="/assets/logo-mark.png" alt="" width={84} height={84} />
-            <h1 style={{ color: '#fff' }}>ASRAR PRO</h1>
-            <p style={txt}>Sur Android, ASRAR PRO s’utilise dans l’application. Installez-la depuis Google Play.</p>
-            {android && (
-              <p><a href={openApp} style={{ ...btn, display: 'inline-block', width: 'auto' }}>Ouvrir l’application</a></p>
-            )}
-            <a href={PLAY_STORE_URL} style={txt}>Voir sur Google Play</a>
-          </div>
-        </main>
-      );
-    }
-  }
 
   const promptInstall = () => promptInstallShared();
 

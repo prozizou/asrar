@@ -30,13 +30,12 @@ describe('API de contenu : frontières d’autorisation', () => {
     expect((await invoke(handler, { kind, key: 'p1' })).code).toBe(400);
   });
 
-  it('ne consomme pas un passe publicitaire pour un document absent', async () => {
-    let consumed = 0;
-    const handler = runtime(database(), { allowed: false, stubs: {
-      'server/adReward.js': { consumeAdPass: async () => { consumed++; return true; } },
-    } })('pages/api/get-content.js').default;
-    expect((await invoke(handler, { kind: 'book', key: 'missing' })).code).toBe(404);
-    expect(consumed).toBe(0);
+  it('refuse le détail sans abonnement, avant toute lecture du contenu', async () => {
+    let reads = 0;
+    const db = { ref: () => { reads++; return { once: async () => ({ val: () => ({ titre: 'Fixture' }) }) }; } };
+    const handler = runtime(db, { allowed: false })('pages/api/get-content.js').default;
+    expect((await invoke(handler, { kind: 'book', key: 'b1' })).code).toBe(403);
+    expect(reads).toBe(0);
   });
 });
 

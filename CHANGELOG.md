@@ -1,3 +1,22 @@
+## SW v47.20 — Aucune publicité : abonnements uniquement ; site ouvert sur Android
+
+- Toutes les publicités retirées : Adsterra (bannières, encarts dans les listes, lien sponsorisé, pub au clic), vidéos récompensées AdMob / Unity / LevelPlay (portail d'abonnement, Zikr collectif tous les 100 grains), bannières Android, choix publicitaires (UMP) dans Mon compte.
+- Accès : un abonnement actif est la seule façon d'ouvrir les modules ; le serveur ne délivre plus de passe publicitaire (`/api/get-content` refuse sans abonnement, avant toute lecture). Endpoints `/api/ad-reward`, `/api/admob-ssv`, `/api/unity-ads-callback` supprimés ; `/api/check-access` ne renvoie plus de crédits publicitaires ; les anciens compteurs `ad_stats` sont ignorés.
+- Paiement inchangé : Wave, PI-SPI et WhatsApp (message WhatsApp : « Je souhaite activer mon abonnement »).
+- CSP sans domaines Adsterra ; `ads.txt` et `app-ads.txt` supprimés ; politique de confidentialité, pages « Découvrir » et « À propos » : aucune publicité.
+- Site ouvert aux navigateurs Android : plus de redirection vers Google Play ni d'écran « s’utilise dans l’application » ; le menu propose « Application Android (facultatif) », qui ouvre l’application si elle est installée, sinon Google Play. Variable `NEXT_PUBLIC_IOS_WEB_ONLY` supprimée.
+- Android 8.4.0 : SDK publicitaires (AdMob, Unity Ads, adaptateurs de médiation, UMP), APK de diagnostic de médiation et outil Ads Shower supprimés.
+- Page et fenêtre « Soutenir ASRAR PRO » supprimées, avec tout ce qui les ouvrait : bouton du menu latéral et de Mon compte, invitation dans le menu, remerciements après un export (Al Qalam, Combinaisons, Géomancie, Rouhaniya, Wafq) et après les tours de chapelet, lien Wave de don.
+- Asrar Chat, messagerie retravaillée (identité sombre et orange conservée) :
+  - Vocaux : lecteur intégré à la bulle, disposé « lecture · forme d'onde · durée » (lecture/pause, forme d'onde réelle cliquable et glissable, durée puis progression, vitesse 1× / 1,5× / 2×, un seul vocal à la fois). Cause du « 0:00 / 0:00 » : lecteur natif sans préchargement, vocaux WebM sans durée dans l'en-tête, lien signé renouvelé à chaque relecture (toutes les 10 s) qui réinitialisait la lecture. Désormais : durée enregistrée à l'envoi ou calculée au décodage, fichier téléchargé une fois avec progression, connexion bloquée détectée (20 s), lien expiré renouvelé, bouton « Réessayer ». Anciens vocaux (sans marqueur audio) reconnus par leur nom de fichier au lieu de s'afficher comme vidéo.
+  - Liens signés des images, vidéos et vocaux conservés entre deux relectures tant qu'ils restent valables ; renouvelés automatiquement s'ils échouent, y compris sur les pages anciennes.
+  - Fil : bulles regroupées par auteur (nom une seule fois, pointe sur la première bulle), séparateur de date (« 23 novembre ») une fois par jour, bulles arrondies et aérées, heure sur sa propre ligne en bas à droite de chaque bulle (posée sur les photos), médias bord à bord, la vue ne saute plus en chargeant les messages précédents ni à l'arrivée d'un message pendant la lecture d'anciens.
+  - Actions : appui long (ou clic droit) ; le bouton « ⋮ » de chaque bulle et le menu des contrôles natifs ont disparu (chevron discret au survol sur ordinateur).
+  - Réponses : nom de l'auteur cité (« Vous » pour soi) et aperçu sur deux lignes, ou icône + type pour un média (« Message vocal · 0:24 ») ; toucher la citation ramène au message d'origine (chargé au besoin depuis les pages plus anciennes) et le met en surbrillance.
+  - Coches orange : ✓ envoyé, ✓✓ lu par le correspondant ou par tout le groupe ; ✓✓ grises : lu par une partie du groupe. Discussion privée : lecture établie par le dernier message lu (plus fiable que l'heure).
+  - « Infos du message » (vos messages) : envoyé, modifié, lu / pas encore lu ; en groupe, listes « Lu par » et « Pas encore lu » (nouvelle action serveur `msg.info`). L'heure exacte de chaque lecture n'étant pas enregistrée, elle n'est pas affichée.
+  - Saisie : micro ou envoyer selon le texte, champ qui s'agrandit, enregistrement avec chronomètre, annulation (corbeille) et envoi ; arrêt automatique à 15 min ; un vocal peut répondre à un message. Arabe (RTL) et français (LTR) détectés par message, citation et aperçu.
+
 ## SW v47.19 — Al Qalam : écriture détachée des longues sourates par parties
 
 - Plafond du texte entier porté à 3 000 000 lettres détachées (Al-Baqara, la plus longue sourate : ≈ 1 940 000).

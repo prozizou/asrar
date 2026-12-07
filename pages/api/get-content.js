@@ -4,7 +4,6 @@
 // Body (JSON) : { idToken, kind: "secret"|"book", cat?, key }
 
 const { verifyUser, hasActiveAccess } = require("../../server/access");
-const { consumeAdPass } = require("../../server/adReward");
 const { app } = require("../../server/grant");
 const { getSource } = require("../../server/sources");
 const { setCors, parseBody, isValidKey } = require("../../server/http");
@@ -29,18 +28,12 @@ export default async function handler(req, res) {
 
     // Le Marché (authOnly) ne demande PAS d'abonnement : l'achat = le prix du produit.
     const hasAccess = src.authOnly || await hasActiveAccess(user);
+    if (!hasAccess) return res.status(403).json({ error: "Abonnement requis." });
     const contentPath = src.ref(cat) + "/" + key;
     const snap = await app().database().ref(contentPath).once("value");
     const item = snap.val();
     if (!item || typeof item !== "object" || Array.isArray(item))
       return res.status(404).json({ error: "Élément introuvable." });
-
-    if (!hasAccess) {
-      // Sans abonnement : passe à usage unique ouvert par une publicité
-      // récompensée (server/adReward.js), consommé ici.
-      const ok = await consumeAdPass(user.uid, contentPath);
-      if (!ok) return res.status(403).json({ error: "Abonnement requis." });
-    }
 
     // Les produits ont un contrat public explicite : un nouveau champ privé
     // ou une structure imbriquée ne doit pas sortir automatiquement.

@@ -3,7 +3,7 @@
 Le SDK et le plugin Billing Android, les boutons d’achat, la configuration
 administrateur et les nouvelles validations publiques ont été retirés.
 L’API `/api/secret-purchases` répond 410 aux anciens clients authentifiés.
-L’accès gratuit est conservé ; l’abonnement ne retire que les publicités.
+L’application ne contient aucune publicité ; l’abonnement donne accès aux modules.
 Les anciens reçus et le traitement serveur RTDN des transactions historiques
 sont conservés pour ne pas effacer l’historique ni ignorer des remboursements.
 Les instructions ci-dessous sont une archive, pas une configuration à activer.

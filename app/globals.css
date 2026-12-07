@@ -812,23 +812,6 @@ img, svg:not(.lucide), video { max-width: 100%; height: auto; }
   background: var(--accent); color: var(--button-ink); font-weight: 700;
 }
 
-/* Alternative publicitaire (Unity Ads, APK) : au-dessus des formules. */
-.sg-ad { margin: 18px 0 8px; }
-.sg-ad-btn {
-  width: 100%; margin: 0; padding: 14px 18px; border-radius: 14px; cursor: pointer;
-  border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text-main);
-  font: 600 1rem var(--font-ui);
-}
-.sg-ad-btn:disabled { opacity: .6; cursor: wait; }
-.sg-ad-hint { margin: 6px 0 0; font-size: .8rem; color: var(--text-dim); text-align: center; }
-.sg-ad-msg { margin: 8px 0 0; font-size: .85rem; color: var(--accent); text-align: center; }
-.sg-ad-progress { height: 4px; margin-top: 12px; border-radius: 2px; overflow: hidden; background: var(--border); }
-.sg-ad-progress span { display: block; height: 100%; border-radius: 2px; background: var(--accent); transition: width .3s ease; }
-.sg-ad-or {
-  display: flex; align-items: center; gap: 12px; margin: 18px 0 0; font-size: .8rem; color: var(--text-faint);
-}
-.sg-ad-or::before, .sg-ad-or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
-
 /* ═══════════════════════════════════════════════════════════════════════
    Bottom sheet de connexion (components/AuthProvider.js LoginScreen)
    Revue design : « moderniser en Bottom Sheet premium, mobile-first,
@@ -2197,9 +2180,6 @@ html[data-theme="light"] {
   .subscription-sheet-overlay .subscription-dialog { animation: subscription-sheet-in .22s ease-out; }
   @keyframes subscription-sheet-in { from { opacity: .6; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
 }
-.action-ad-area { display: flex; justify-content: center; margin: 12px auto; width: 300px; max-width: 100%; overflow: hidden; }
-.sg-box .action-ad-area + .sg-sub { margin-top: 12px; }
-.sg-box:has(.action-ad-area) > button { display: block; width: 100%; min-height: 44px; margin-top: 10px; }
 
 /* Toast avec icône SVG selon le type (components/useToast.js). */
 .toast { display: flex; align-items: center; gap: 8px; }
@@ -2217,46 +2197,6 @@ html[data-theme="light"] {
 .sr-star, .sr-star-btn { display: inline-flex; align-items: center; }
 .install-inline-icon { display: inline-block; vertical-align: -3px; }
 .expiry-banner-icon { display: inline-block; vertical-align: -3px; }
-.sg-ad-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 /* Flèche SVG centrée sur le texte, même quand une page redéfinit .back-btn. */
 a.back-btn, button.back-btn { display: inline-flex; align-items: center; gap: 6px; }
 
-/* Fenêtre « Soutenir ASRAR PRO » (components/SupportProvider.js) : réutilise
-   les cartes de paiement des abonnements (.subscription-*). */
-.support-box { max-width: 420px; text-align: center; }
-.support-box .sg-sub { margin-bottom: 14px; }
-.support-pay { text-align: left; }
-.support-pay .support-hint { margin: 0 0 8px; color: var(--text-dim); font-size: .82rem; line-height: 1.45; }
-.support-pay .subscription-simple-note a { color: var(--accent); }
-.support-actions { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 14px; }
-.support-actions button { width: 100%; min-height: 44px; margin: 0; border-radius: 12px; font: 600 .88rem var(--font-ui); cursor: pointer; box-shadow: none; }
-.support-actions .support-later { border: 1px solid var(--border-strong, var(--border)); background: transparent; color: var(--text-main); }
-.support-actions .support-later:disabled { opacity: .6; cursor: default; font-variant-numeric: tabular-nums; }
-.support-actions .support-done { border: 0; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
-.support-actions button:hover { transform: none; box-shadow: none; }
-
-/* Attente d'une vidéo récompensée (components/AdLoadingState.js) : remplace la fenêtre Android. */
-.ad-loading { display: grid; justify-items: center; gap: 6px; padding: 18px 12px 6px; text-align: center; }
-.ad-loading-ring {
-  width: 38px; height: 38px; margin-bottom: 8px; border-radius: 50%;
-  border: 3px solid color-mix(in srgb, var(--accent) 22%, transparent); border-top-color: var(--accent);
-  animation: ad-loading-spin .9s linear infinite;
-}
-@keyframes ad-loading-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .ad-loading-ring { animation-duration: 2.4s; } }
-.ad-loading-title { margin: 0; font-size: 1rem; font-weight: 600; color: var(--text-main); }
-.ad-loading-sub { margin: 0; font-size: .85rem; line-height: 1.45; color: var(--text-dim); }
-.ad-loading-cancel {
-  min-height: 44px; margin-top: 10px; padding: 0 24px; border: 1px solid var(--border); border-radius: 10px;
-  background: transparent; color: var(--text-main); font: inherit; font-weight: 600; cursor: pointer;
-}
-.ad-loading-cancel:hover { background: var(--surface-2); }
-.ad-loading-cancel:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-
-/* Encarts publicitaires dans les listes (components/InFeedAd.js) : pleine
-   largeur de la grille, clairement signalés, sans ressembler à une carte. */
-.in-feed-ad { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 4px 0; padding: 8px 0; border-top: 1px solid var(--border, rgba(0,0,0,.08)); border-bottom: 1px solid var(--border, rgba(0,0,0,.08)); }
-.in-feed-ad-label { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted, #777); }
-.in-feed-ad-slot { overflow: hidden; }
-.in-feed-ad-slot iframe { display: block; border: 0; }
-.in-feed-ad.zk-chat-ad { margin: 0; padding: 4px 0; border-top: 0; flex: 0 0 auto; }

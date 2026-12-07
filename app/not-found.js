@@ -2,7 +2,6 @@
 // route inexistante, avec la même identité visuelle que le reste de l'app.
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
-import { SponsoredLink } from '@/components/AdsterraAds';
 export default function NotFound() {
   return (
     <div className="container" style={{ maxWidth: 480 }}>
@@ -14,7 +13,6 @@ export default function NotFound() {
         <Link href="/menu" className="back-btn">
           <ArrowLeft size={18} aria-hidden="true" /> Accueil
         </Link>
-        <SponsoredLink label="En attendant, découvrir une offre partenaire" />
       </div>
     </div>
   );

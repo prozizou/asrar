@@ -26,8 +26,8 @@ export default function AProposPage() {
         </p>
         <h2>Comment l’application est financée</h2>
         <p>
-          ASRAR PRO est gratuit au téléchargement. Il est financé par des abonnements, qui donnent accès au contenu
-          détaillé et retirent les publicités, et par des publicités affichées aux comptes non abonnés.
+          ASRAR PRO est gratuit au téléchargement et ne contient aucune publicité. Il est financé uniquement par des
+          abonnements, qui donnent accès au contenu détaillé.
         </p>
         <h2>Vos données</h2>
         <p>

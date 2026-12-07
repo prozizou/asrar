@@ -216,7 +216,7 @@ export default function BoutiquePage() {
               boutique est liée à votre compte Google (un compte = une boutique unique).
             </p>
             <div className="bq-payment">
-              <SubscriptionPlans plans={[BOUTIQUE_PLAN]} section="Boutique vendeur (Marché)" noAds={false} />
+              <SubscriptionPlans plans={[BOUTIQUE_PLAN]} section="Boutique vendeur (Marché)" />
             </div>
             <p className="bq-note">
               Payez par Wave ou PI-SPI, puis envoyez votre justificatif sur WhatsApp. L’administration activera votre

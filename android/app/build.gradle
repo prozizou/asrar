@@ -17,8 +17,6 @@ def hasReleaseSigning = releaseStoreFile && signingValue('storePassword', 'ASRAR
 // versionCode : fourni par la CI (ASRAR_VERSION_CODE), repli 127 en local.
 def asrarVersionCode = Integer.parseInt(System.getenv('ASRAR_VERSION_CODE') ?: '127')
 
-// AdMob is the mediation platform; identifiers are public, not API secrets.
-
 android {
     buildFeatures { buildConfig true }
     namespace = "com.asrarpro.app"
@@ -33,10 +31,7 @@ android {
         // via ASRAR_VERSION_CODE (100 + numéro d'exécution du workflow) ; en
         // local, repli sur la valeur 127 définie plus haut.
         versionCode asrarVersionCode
-        versionName "8.3.7"
-        buildConfigField 'String', 'ADMOB_REWARDED_ID', '"ca-app-pub-3895250961868134/9551701662"'
-        // App ID Google de production ; la variante debug utilise les identifiants de test.
-        manifestPlaceholders.admobAppId = 'ca-app-pub-3895250961868134~5473242896'
+        versionName "8.4.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -61,7 +56,6 @@ android {
         }
     }
     buildTypes {
-        debug { manifestPlaceholders.admobAppId = 'ca-app-pub-3940256099942544~3347511713' }
         release {
             if (hasReleaseSigning) {
                 signingConfig signingConfigs.release
@@ -69,7 +63,7 @@ android {
             // R8 (réduction + optimisation + obscurcissement) : exigé par les
             // normes mémoire Google Play de février 2027 (code DEX optimisé),
             // et réduit la mémoire occupée par le code. Les plugins Capacitor,
-            // Unity Ads, Firebase et Play fournissent leurs règles ; les
+            // Firebase et Play fournissent leurs règles ; les
             // compléments propres à l'app sont dans proguard-rules.pro. La table
             // de correspondance est incluse dans l'AAB (rapports de plantage
             // lisibles dans la Play Console).
@@ -97,19 +91,6 @@ dependencies {
     implementation "com.google.firebase:firebase-messaging:25.0.1"
     // Mises à jour dans l'app (Play In-App Updates), voir MainActivity.
     implementation "com.google.android.play:app-update:2.1.0"
-    // Publicités récompensées (alternative à l'abonnement), voir UnityAdsPlugin.
-    implementation 'com.google.android.gms:play-services-ads:25.5.0'
-    implementation 'com.unity3d.ads:unity-ads:4.21.0'
-    implementation 'com.google.ads.mediation:unity:4.21.0.0'
-    implementation 'com.google.ads.mediation:bigo:6.2.0.1'
-    implementation 'com.google.ads.mediation:chartboost:9.14.1.0'
-    // Liftoff Monetize (ex-Vungle) : adaptateur de médiation AdMob (enchères).
-    implementation 'com.google.ads.mediation:vungle:7.5.0.0'
-    // ironSource Ads : adaptateur de médiation AdMob (le SDK ironSource vient avec).
-    // Sans lui, Ad Inspector affiche « Adapter : Failed: Not found » et la source ironSource
-    // configurée dans les groupes de médiation n'enchérit jamais.
-    implementation 'com.google.ads.mediation:ironsource:9.6.0.1'
-    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
     testImplementation "junit:junit:$junitVersion"
     testImplementation "org.robolectric:robolectric:4.16.1"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"

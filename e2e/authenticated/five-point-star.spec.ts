@@ -1,6 +1,4 @@
-import { ADS_PAUSED } from '../../lib/plans';
 import { test, expect } from './fixtures';
-import { mockActionCreative } from './helpers/ad-creative';
 
 test('Hatim 5×5 : modèle cinq branches, constantes, chiffres, copie, exports et retour aux carrés', async ({ page, login }) => {
   await login('premium');
@@ -79,23 +77,6 @@ test('Hatim 5×5 : modèle cinq branches, constantes, chiffres, copie, exports e
   for (const field of ['t8', 't4', 't21', 't17']) await page.getByLabel(field, { exact: true }).fill('10');
   await page.getByRole('button', { name: 'Calculer', exact: true }).click();
   await expect(page.locator('.kz-grid .kz-cell')).toHaveCount(25);
-});
-
-test('Hatim cinq branches : le générateur attend la validation publicitaire du compte gratuit', async ({ page, login }) => {
-  test.skip(ADS_PAUSED, 'Accès remplacé par le paiement pendant la pause.');
-  await login('free'); await mockActionCreative(page);
-  await page.goto('/wafq/carre/5'); await page.waitForLoadState('networkidle');
-  const popup = page.waitForEvent('popup');
-  await page.getByRole('radio', { name: 'Étoile 5 branches', exact: true }).check();
-  await (await popup).close();
-  const ad = page.getByRole('dialog', { name: 'Publicité' });
-  await expect(ad).toBeVisible();
-  await expect(page.getByLabel('Constante magique', { exact: true })).toHaveCount(0);
-  await ad.getByRole('button', { name: 'Continuer' }).click({ timeout: 7000 });
-  await expect(page.getByLabel('Constante magique', { exact: true })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Modèle de l’étoile', exact: true })).toHaveValue('15');
-  await page.getByLabel('Constante magique', { exact: true }).fill('903');
-  await expect(page.locator('[data-case]')).toHaveCount(15);
 });
 
 test('étoile 15 cases : cinq lignes et milieu à 903 et 158, entiers, mobile et exports', async ({ page, login }) => {

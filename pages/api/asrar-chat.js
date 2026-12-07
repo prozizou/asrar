@@ -55,6 +55,7 @@ const ACTIONS = {
   "msg.react": ["write", (db, u, b) => chat.mutateMessage(db, u, b, "react")],
   "msg.forward": ["send", (db, u, b) => chat.forwardMessage(db, u, b)],
   "msg.read": ["read", (db, u, b) => chat.markRead(db, u, b)],
+  "msg.info": ["read", (db, u, b) => chat.messageInfo(db, u, b)],
 
   "post.save": ["write", (db, u, b, admin) => posts.savePost(db, u, b, admin)],
   "post.delete": ["write", (db, u, b, admin) => posts.deletePost(db, u, b, admin)],

@@ -7,7 +7,7 @@ const { app } = require("./grant");
 // Source unique (partagée avec lib/access.js côté client) : SUPER_ADMIN_EMAIL,
 // PREMIUM_LEVEL et parseAllowed() ne sont plus dupliqués ni à resynchroniser
 // manuellement entre client et serveur — voir lib/plans.js.
-const { SUPER_ADMIN_EMAIL, PREMIUM_LEVEL, FREE_FOR_ALL, ADS_PAUSED } = require("../lib/plans");
+const { SUPER_ADMIN_EMAIL, PREMIUM_LEVEL } = require("../lib/plans");
 
 // Même super-admin que lib/plans.js (surchargé possible par variable d'env, serveur only).
 const { effectiveAccess } = require("../lib/accessStatus");
@@ -91,8 +91,8 @@ async function isAdmin({ email }) {
  * résultat tel quel — voir la note de cet endpoint sur la raison d'être de
  * ce doublon serveur (lecture Admin SDK, pas le SDK client RTDB).
  * @param {{uid:string, email:string}} user
- * adFree : abonnement réellement valide (retire les publicités), même quand
- * FREE_FOR_ALL ouvre l'accès à tous.
+ * adFree : abonnement réellement valide (nom historique, du temps des
+ * publicités) — identique à allowed hors administrateur.
  * @returns {Promise<{allowed:boolean, adFree:boolean, admin:boolean, vip:boolean, level:number, purchase:object|null, expiresAt:number|null}>}
  */
 async function getAccessStatus({ uid, email }) {
@@ -101,19 +101,12 @@ async function getAccessStatus({ uid, email }) {
     return { allowed: true, adFree: true, admin: true, vip: false, level: Infinity, purchase: null, expiresAt: null };
   }
   const real = await subscriptionStatus({ uid, email });
-  // Voir FREE_FOR_ALL (lib/plans.js) : application gratuite — l'accès est
-  // total pour tous, mais adFree garde le VRAI statut d'abonnement (un
-  // abonnement valide retire les publicités), de même que admin/vip et
-  // expiresAt (rappel d'expiration de l'abonnement sans publicité).
-  // subscriptionLevel : palier réellement payé (page « Mon compte »).
-  // Les abonnements actifs conservent tous les modules pendant la pause.
-  // Le palier payé reste disponible pour le compte et les renouvellements.
-  if (ADS_PAUSED) return { ...real, level: real.allowed ? Infinity : 0, adFree: real.allowed, subscriptionLevel: real.level };
-  if (FREE_FOR_ALL) return { ...real, allowed: true, level: Infinity, adFree: real.allowed, subscriptionLevel: real.level };
-  return { ...real, adFree: real.allowed };
+  // Un abonnement actif donne accès à tous les modules.
+  // subscriptionLevel : palier réellement payé (page « Mon compte », renouvellements).
+  return { ...real, level: real.allowed ? Infinity : 0, adFree: real.allowed, subscriptionLevel: real.level };
 }
 
-// Statut d'abonnement réel (lectures RTDB), indépendant de FREE_FOR_ALL.
+// Statut d'abonnement réel (lectures RTDB).
 async function subscriptionStatus({ uid, email }) {
   const db  = app().database();
   const key = emailKey(email);

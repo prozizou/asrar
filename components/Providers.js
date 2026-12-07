@@ -6,17 +6,14 @@
 import AuthProvider from './AuthProvider';
 import AccessProvider from './AccessProvider';
 import PendingDeepLink from './PendingDeepLink';
-import AndroidDisplayAds from './AndroidDisplayAds';
-import AdsterraAds from './AdsterraAds';
 import ActivityTracker from './ActivityTracker';
 import AndroidBackHandler from './AndroidBackHandler';
-import SupportProvider from './SupportProvider';
 import DiagnosticMonitor from './DiagnosticMonitor';
 import { usePathname } from 'next/navigation';
 import { isPublicPath } from '@/lib/publicPages';
 
 export default function Providers({ children }) {
-  // Pages publiques (app/decouvrir) : ni connexion, ni accès, ni publicité.
+  // Pages publiques (app/decouvrir) : ni connexion, ni accès.
   if (isPublicPath(usePathname())) return children;
   return (
     <>
@@ -26,12 +23,8 @@ export default function Providers({ children }) {
     <AuthProvider>
       <ActivityTracker />
       <AccessProvider>
-        <SupportProvider>
           <PendingDeepLink />
           {children}
-          <AndroidDisplayAds />
-          <AdsterraAds />
-        </SupportProvider>
       </AccessProvider>
     </AuthProvider>
     </>
