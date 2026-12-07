@@ -8,7 +8,6 @@ import AccessProvider from './AccessProvider';
 import PendingDeepLink from './PendingDeepLink';
 import ActivityTracker from './ActivityTracker';
 import AndroidBackHandler from './AndroidBackHandler';
-import SupportProvider from './SupportProvider';
 import DiagnosticMonitor from './DiagnosticMonitor';
 import { usePathname } from 'next/navigation';
 import { isPublicPath } from '@/lib/publicPages';
@@ -24,10 +23,8 @@ export default function Providers({ children }) {
     <AuthProvider>
       <ActivityTracker />
       <AccessProvider>
-        <SupportProvider>
           <PendingDeepLink />
           {children}
-        </SupportProvider>
       </AccessProvider>
     </AuthProvider>
     </>

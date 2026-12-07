@@ -35,7 +35,6 @@ import {
   searchCombinations,
   splitFr,
 } from '@/lib/combinaisons';
-import { useSupport } from '@/components/SupportProvider';
 const AccessibleModal = AccessibleModalUntyped as any;
 
 
@@ -99,8 +98,6 @@ function comboCopyText(indices: Combo) {
 }
 
 export default function CombinaisonsPage() {
-  // Fenêtre « Soutenir ASRAR PRO » après une réussite (règle : lib/supportPrompt.js).
-  const { celebrate } = useSupport();
   // useAccess() vient d'AccessProvider.js (.js, hors scope de ce batch) :
   // son contexte est créé via createContext(null), donc TS l'infère `null`
   // sans cast — la vraie forme documentée ici en local.
@@ -236,8 +233,7 @@ export default function CombinaisonsPage() {
       }
     }
     setOutcome({ results: found, elapsed, pruned, stopped, target: t, k, empty: found.length === 0 && !stopped });
-    if (found.length > 0 && !stopped) celebrate();
-  }, [isSearching, target, k, celebrate]);
+  }, [isSearching, target, k]);
 
   const handleSearch = useCallback(async () => {
     // Paywall au clic : abonné → recherche ; sinon → portail d'abonnement.
