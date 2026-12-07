@@ -317,7 +317,8 @@ async function messageOut(db, cid, id, v, viewerUid, postCard) {
   if (v.replyTo) {
     const parent = await read(db, `${P.messages}/${cid}/${v.replyTo}`);
     out.reply = parent && !parent.deleted
-      ? { id: v.replyTo, uid: parent.uid, text: cleanLine(parent.text, 140), kind: parent.postId ? "post" : assetKind(parent.asset) }
+      ? { id: v.replyTo, uid: parent.uid, text: cleanLine(parent.text, 140), kind: parent.postId ? "post" : assetKind(parent.asset),
+        ...(parent.asset?.duration ? { duration: Math.round(Number(parent.asset.duration)) || 0 } : {}) }
       : { id: v.replyTo, deleted: true };
   }
   if (v.postId) out.post = await postCard(db, v.postId, viewerUid);

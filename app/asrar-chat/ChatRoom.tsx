@@ -7,7 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import {
   ArrowLeft, MoreVertical, Send, Paperclip, Mic, X, Reply, Copy, Forward, Pencil, Trash2, Flag, Smile,
   Check, CheckCheck, FileText, Download, Megaphone, Users, Ban, BellOff, Bell, Link2, LogOut, Info, PlusSquare,
-  ShieldCheck, UserMinus, Loader2, Lock, Camera, ChevronDown,
+  ShieldCheck, UserMinus, Loader2, Lock, Camera, ChevronDown, Image as ImageIcon, Video, Newspaper,
 } from 'lucide-react';
 import { ac } from '@/lib/asrarChat/client';
 import { uploadAsset } from '@/lib/asrarChat/upload';
@@ -23,6 +23,20 @@ import VoiceNote from './VoiceNote';
 const POLL_MS = 10000;
 const JUMP_MAX_PAGES = 8; // pages anciennes chargées au plus pour retrouver un message cité
 const KIND_LABEL: Record<string, string> = { image: 'Photo', video: 'Vidéo', audio: 'Message vocal', document: 'Document', post: 'Publication' };
+const KIND_ICON: Record<string, any> = { image: ImageIcon, video: Video, audio: Mic, document: FileText, post: Newspaper };
+
+/** Aperçu d'un message cité : texte, sinon icône + type (+ durée d'un vocal). */
+function QuotePreview({ reply }: { reply: any }) {
+  if (reply.text) return <span className="ac-quote-text" dir="auto">{reply.text}</span>;
+  const Icon = KIND_ICON[reply.kind];
+  const label = KIND_LABEL[reply.kind] || 'Message';
+  return (
+    <span className="ac-quote-text kind">
+      {Icon && <Icon size={15} aria-hidden="true" />}
+      {label}{reply.kind === 'audio' && reply.duration ? ` · ${formatClock(reply.duration)}` : ''}
+    </span>
+  );
+}
 
 const mergeById = (prev: any[], incoming: any[]) => {
   const byId = new Map(prev.map((m) => [m.id, m]));
@@ -350,9 +364,9 @@ function useLongPress(onFire: () => void) {
 }
 
 function Ticks({ status, readCount }: { status: string | null; readCount: number }) {
-  if (status === 'read') return <CheckCheck size={15} className="ac-tick read" aria-label="Lu" />;
-  if (status === 'partial') return <CheckCheck size={15} className="ac-tick" aria-label={`Lu par ${readCount}`} />;
-  if (status === 'sent') return <Check size={15} className="ac-tick" aria-label="Envoyé" />;
+  if (status === 'read') return <CheckCheck size={17} className="ac-tick read" aria-label="Lu" />;
+  if (status === 'partial') return <CheckCheck size={17} className="ac-tick partial" aria-label={`Lu par ${readCount}`} />;
+  if (status === 'sent') return <Check size={17} className="ac-tick" aria-label="Envoyé" />;
   return null;
 }
 
@@ -362,7 +376,7 @@ function Bubble({ m, mine, author, first, last, flash, showAuthor, quoteName, st
   const counts = reactions.reduce((acc: Record<string, number>, r) => ({ ...acc, [r]: (acc[r] || 0) + 1 }), {});
   const cls = 'ac-msg' + (mine ? ' mine' : '') + (first ? ' first' : '') + (last ? ' last' : '') + (flash ? ' flash' : '');
   if (m.deleted) {
-    return <div id={'ac-m-' + m.id} className={cls}><div className="ac-bubble deleted"><Trash2 size={13} aria-hidden="true" /> Message supprimé <span className="ac-meta">{clockTime(m.at)}</span></div></div>;
+    return <div id={'ac-m-' + m.id} className={cls}><div className="ac-bubble deleted"><Trash2 size={17} aria-hidden="true" /> Message supprimé</div></div>;
   }
   const media = m.media;
   const visual = media && (media.kind === 'image' || media.kind === 'video');
@@ -373,7 +387,6 @@ function Bubble({ m, mine, author, first, last, flash, showAuthor, quoteName, st
       {m.editedAt ? <span className="ac-edited">modifié</span> : null}
       <time dateTime={new Date(m.at).toISOString()}>{clockTime(m.at)}</time>
       <Ticks status={status} readCount={readCount} />
-      {status === 'partial' && readCount > 0 && <span className="ac-readby">{readCount}</span>}
     </span>
   );
   return (
@@ -387,7 +400,7 @@ function Bubble({ m, mine, author, first, last, flash, showAuthor, quoteName, st
             : (
               <button type="button" className="ac-quote" onClick={() => onJump(m.reply.id)} aria-label={`Voir le message cité de ${quoteName}`}>
                 <strong dir="auto">{quoteName}</strong>
-                <span dir="auto">{m.reply.text || KIND_LABEL[m.reply.kind as string] || 'Message'}</span>
+                <QuotePreview reply={m.reply} />
               </button>
             )
         )}
@@ -400,7 +413,8 @@ function Bubble({ m, mine, author, first, last, flash, showAuthor, quoteName, st
             )}
           </div>
         )}
-        {m.text ? <p className="ac-text" dir="auto">{m.text}{meta}</p> : meta}
+        {m.text && <p className="ac-text" dir="auto">{m.text}</p>}
+        {meta}
         <button type="button" className="ac-msg-chev" aria-label="Actions sur le message" onClick={onMenu}><ChevronDown size={16} /></button>
       </div>
       {reactions.length > 0 && (

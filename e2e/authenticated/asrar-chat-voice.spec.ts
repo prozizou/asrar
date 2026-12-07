@@ -68,8 +68,8 @@ test('vocaux, réessai, réseau lent et retour au message cité', async ({ brows
   const [oldVoice, slowVoice, stallVoice] = [0, 1, 2].map((i) => room.locator('.ac-voice').nth(i));
 
   // Durée connue dès l'affichage (enregistrée à l'envoi) ; ancien vocal : « –:–– ».
-  await expect(slowVoice.locator('.ac-voice-info')).toHaveText('0:04');
-  await expect(oldVoice.locator('.ac-voice-info')).toHaveText('–:––');
+  await expect(slowVoice.locator('.ac-voice-time')).toHaveText('0:04');
+  await expect(oldVoice.locator('.ac-voice-time')).toHaveText('–:––');
 
   // Ancien vocal, lien expiré : erreur claire, puis réessai avec un lien neuf.
   await oldVoice.getByRole('button', { name: 'Lire le message vocal' }).click();
