@@ -57,8 +57,8 @@ export default function DecouvrirPage() {
         <h2>Accès et abonnement</h2>
         <p>
           La connexion se fait avec un compte Google. L’abonnement donne un accès complet ; l’application ne
-          contient aucune publicité. Sur Android, l’application se télécharge
-          gratuitement sur Google Play ; sur iPhone, iPad et ordinateur, ASRAR PRO s’utilise directement depuis ce site.
+          contient aucune publicité. ASRAR PRO s’utilise directement depuis ce site sur tous les appareils ;
+          sur Android, l’application est aussi disponible gratuitement sur Google Play.
         </p>
       </section>
     </PublicShell>

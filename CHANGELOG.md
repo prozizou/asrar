@@ -1,9 +1,10 @@
-## SW v47.20 — Aucune publicité : abonnements uniquement
+## SW v47.20 — Aucune publicité : abonnements uniquement ; site ouvert sur Android
 
 - Toutes les publicités retirées : Adsterra (bannières, encarts dans les listes, lien sponsorisé, pub au clic), vidéos récompensées AdMob / Unity / LevelPlay (portail d'abonnement, Zikr collectif tous les 100 grains), bannières Android, choix publicitaires (UMP) dans Mon compte.
 - Accès : un abonnement actif est la seule façon d'ouvrir les modules ; le serveur ne délivre plus de passe publicitaire (`/api/get-content` refuse sans abonnement, avant toute lecture). Endpoints `/api/ad-reward`, `/api/admob-ssv`, `/api/unity-ads-callback` supprimés ; `/api/check-access` ne renvoie plus de crédits publicitaires ; les anciens compteurs `ad_stats` sont ignorés.
 - Paiement inchangé : Wave, PI-SPI et WhatsApp (message WhatsApp : « Je souhaite activer mon abonnement »).
 - CSP sans domaines Adsterra ; `ads.txt` et `app-ads.txt` supprimés ; politique de confidentialité, pages « Découvrir » et « À propos » : aucune publicité.
+- Site ouvert aux navigateurs Android : plus de redirection vers Google Play ni d'écran « s’utilise dans l’application » ; le menu propose « Application Android (facultatif) », qui ouvre l’application si elle est installée, sinon Google Play. Variable `NEXT_PUBLIC_IOS_WEB_ONLY` supprimée.
 - Android 8.4.0 : SDK publicitaires (AdMob, Unity Ads, adaptateurs de médiation, UMP), APK de diagnostic de médiation et outil Ads Shower supprimés.
 
 ## SW v47.19 — Al Qalam : écriture détachée des longues sourates par parties
