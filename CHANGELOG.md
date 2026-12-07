@@ -1,3 +1,7 @@
+## SW v47.21 — Asrar Chat : réactions ajustées à leur contenu
+
+- Les réactions (❤️ 🙏…) ne s'étirent plus sur toute la largeur sous la bulle : pastille compacte, à gauche sous les messages reçus et à droite sous les vôtres.
+
 ## SW v47.20 — Aucune publicité : abonnements uniquement ; site ouvert sur Android
 
 - Toutes les publicités retirées : Adsterra (bannières, encarts dans les listes, lien sponsorisé, pub au clic), vidéos récompensées AdMob / Unity / LevelPlay (portail d'abonnement, Zikr collectif tous les 100 grains), bannières Android, choix publicitaires (UMP) dans Mon compte.
