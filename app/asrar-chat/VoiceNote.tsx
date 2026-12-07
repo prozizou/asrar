@@ -1,0 +1,251 @@
+'use client';
+// Lecteur de message vocal intégré à la bulle (remplace <audio controls>).
+//
+// Pourquoi l'ancien lecteur affichait « 0:00 / 0:00 » :
+//  - <audio preload="none"> ne lit aucune métadonnée avant la lecture ;
+//  - les vocaux enregistrés en WebM (MediaRecorder) n'ont pas de durée dans
+//    l'en-tête (Infinity) ;
+//  - le lien signé changeait à chaque relecture de la liste (toutes les 10 s),
+//    ce qui réinitialisait l'élément ;
+//  - les contrôles natifs ajoutaient leur propre menu « ⋮ ».
+// Ici : durée enregistrée à l'envoi (media.duration), sinon calculée au
+// décodage ; fichier téléchargé une fois (progression affichée, blocage
+// détecté), conservé en mémoire, puis lu localement ; lien stabilisé par
+// ChatRoom (keepMediaUrls) et renouvelé sur échec (onStale).
+import { useEffect, useRef, useState } from 'react';
+import { Play, Pause, Loader2, RotateCw } from 'lucide-react';
+import { formatClock, pseudoPeaks, peaksFromSamples } from '@/lib/asrarChat/conversation';
+
+const BARS = 36;
+const STALL_MS = 20_000; // aucun octet reçu pendant 20 s : connexion jugée bloquée
+const RATES = [1, 1.5, 2];
+const MIME: Record<string, string> = { webm: 'audio/webm', ogg: 'audio/ogg', opus: 'audio/ogg', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac', mp3: 'audio/mpeg', wav: 'audio/wav' };
+
+type Cached = { src: string; peaks?: number[]; duration?: number };
+// Vocaux déjà téléchargés (par message) : relecture instantanée, même après
+// fermeture et réouverture de la discussion.
+const cache = new Map<string, Cached>();
+let current: HTMLAudioElement | null = null; // un seul vocal à la fois
+
+async function analyse(blob: Blob) {
+  try {
+    const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
+    if (!Ctx) return null;
+    const ctx = new Ctx();
+    try {
+      const buf: AudioBuffer = await new Promise((resolve, reject) => {
+        blob.arrayBuffer().then((ab) => {
+          const p = ctx.decodeAudioData(ab, resolve, reject);
+          if (p?.then) p.then(resolve, reject);
+        }, reject);
+      });
+      return { peaks: peaksFromSamples(buf.getChannelData(0), BARS), duration: buf.duration };
+    } finally { ctx.close?.().catch?.(() => {}); }
+  } catch { return null; }
+}
+
+type Status = 'idle' | 'loading' | 'ready' | 'playing' | 'error';
+
+export default function VoiceNote({ id, media, mine, onStale }: {
+  id: string; media: any; mine?: boolean; onStale?: (url: string) => Promise<void> | void;
+}) {
+  const hit = cache.get(id);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const srcRef = useRef<string>('');
+  const urlRef = useRef<string>(media.url);
+  urlRef.current = media.url;
+  const abortRef = useRef<AbortController | null>(null);
+  const pendingSeek = useRef<number | null>(null);
+  const retryPending = useRef(false);
+  const [status, setStatus] = useState<Status>('idle');
+  const [pct, setPct] = useState<number | null>(null);
+  const [error, setError] = useState('');
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState<number>(Number(media.duration) || hit?.duration || 0);
+  const [peaks, setPeaks] = useState<number[]>(() => hit?.peaks || pseudoPeaks(id, BARS));
+  const [rate, setRate] = useState(1);
+  const [scrubbing, setScrubbing] = useState(false);
+
+  useEffect(() => () => {
+    abortRef.current?.abort();
+    const a = audioRef.current;
+    if (a && !a.paused) a.pause();
+    if (current === a) current = null;
+  }, []);
+
+  const fail = (msg: string, stale = false) => {
+    setStatus('error');
+    setError(msg);
+    if (stale) onStale?.(urlRef.current);
+  };
+
+  /** Télécharge le vocal (progression, blocage détecté) ; renvoie la source à lire. */
+  const download = async (): Promise<string | null> => {
+    const cached = cache.get(id);
+    if (cached) return cached.src;
+    setStatus('loading'); setPct(0); setError('');
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    let stall: ReturnType<typeof setTimeout>;
+    const arm = () => { clearTimeout(stall); stall = setTimeout(() => ctrl.abort('stall'), STALL_MS); };
+    arm();
+    try {
+      const res = await fetch(urlRef.current, { signal: ctrl.signal, credentials: 'omit' });
+      if (!res.ok) { fail(res.status === 404 ? 'Vocal introuvable.' : 'Lien expiré. Touchez pour réessayer.', true); return null; }
+      const total = Number(res.headers.get('content-length')) || Number(media.bytes) || 0;
+      const type = MIME[String(media.fmt || '').toLowerCase()] || res.headers.get('content-type') || 'audio/webm';
+      let blob: Blob;
+      const reader = res.body?.getReader?.();
+      if (reader) {
+        const chunks: BlobPart[] = [];
+        let got = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value); got += value.length; arm();
+          if (total) setPct(Math.min(99, Math.round((got / total) * 100)));
+        }
+        blob = new Blob(chunks, { type });
+      } else {
+        blob = new Blob([await res.blob()], { type });
+      }
+      const entry: Cached = { src: URL.createObjectURL(blob) };
+      cache.set(id, entry);
+      analyse(blob).then((r) => {
+        if (!r) return;
+        entry.peaks = r.peaks; entry.duration = r.duration;
+        setPeaks(r.peaks);
+        if (!Number(media.duration) && Number.isFinite(r.duration)) setDuration(r.duration);
+      });
+      return entry.src;
+    } catch {
+      if (ctrl.signal.aborted) {
+        if (ctrl.signal.reason === 'stall') fail('Connexion trop lente. Touchez pour réessayer.');
+        else setStatus('idle');
+        return null;
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) { fail('Hors connexion. Touchez pour réessayer.'); return null; }
+      // Téléchargement refusé par le navigateur (CORS) : lecture en continu.
+      return urlRef.current;
+    } finally {
+      clearTimeout(stall!);
+      if (abortRef.current === ctrl) abortRef.current = null;
+      setPct(null);
+    }
+  };
+
+  const play = async () => {
+    const a = audioRef.current;
+    if (!a) return;
+    if (!srcRef.current) {
+      const src = await download();
+      if (!src) return;
+      srcRef.current = src;
+      a.src = src;
+    }
+    a.playbackRate = rate;
+    const d = duration || (Number.isFinite(a.duration) ? a.duration : 0);
+    if (pendingSeek.current !== null && d) { a.currentTime = pendingSeek.current * d; pendingSeek.current = null; }
+    if (current && current !== a) current.pause();
+    current = a;
+    try { await a.play(); }
+    catch (e: any) {
+      if (e?.name === 'AbortError') return;
+      fail(e?.name === 'NotSupportedError' ? 'Format non lu par cet appareil.' : 'Lecture impossible. Touchez pour réessayer.');
+    }
+  };
+
+  const toggle = () => {
+    const a = audioRef.current;
+    if (!a) return;
+    if (status === 'error') { retry(); return; }
+    if (status === 'loading' && abortRef.current) { abortRef.current.abort(); return; }
+    if (!a.paused) a.pause(); else play();
+  };
+
+  // Réessai : on oublie la source, on demande un lien neuf, puis on relance.
+  const retry = async () => {
+    const a = audioRef.current;
+    cache.delete(id);
+    srcRef.current = '';
+    a?.removeAttribute('src');
+    setError(''); setStatus('loading');
+    retryPending.current = true;
+    const before = urlRef.current;
+    try { await onStale?.(before); } catch {}
+    setTimeout(() => { if (retryPending.current) { retryPending.current = false; play(); } }, 60);
+  };
+  useEffect(() => {
+    if (retryPending.current) { retryPending.current = false; play(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- relance uniquement à l'arrivée d'un lien neuf
+  }, [media.url]);
+
+  const known = duration || 0;
+  const frac = known ? Math.min(1, time / known) : 0;
+
+  const seek = (f: number) => {
+    const a = audioRef.current;
+    f = Math.max(0, Math.min(1, f));
+    if (a && srcRef.current && known) { a.currentTime = f * known; setTime(f * known); return; }
+    pendingSeek.current = f;
+    if (known) setTime(f * known);
+    if (status !== 'loading') play();
+  };
+  const fromPointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return (e.clientX - r.left) / r.width;
+  };
+
+  const cycleRate = () => {
+    const next = RATES[(RATES.indexOf(rate) + 1) % RATES.length];
+    setRate(next);
+    if (audioRef.current) audioRef.current.playbackRate = next;
+  };
+
+  const label = status === 'playing' ? 'Mettre en pause' : status === 'error' ? 'Réessayer' : status === 'loading' ? 'Annuler le téléchargement' : 'Lire le message vocal';
+  const shown = status === 'playing' || time > 0 ? time : known;
+  return (
+    <div className={'ac-voice' + (mine ? ' mine' : '') + (status === 'error' ? ' error' : '')} dir="ltr">
+      <button type="button" className="ac-voice-btn" aria-label={label} onClick={toggle}>
+        {status === 'loading' ? <Loader2 size={20} className="ac-spin" aria-hidden="true" />
+          : status === 'playing' ? <Pause size={20} fill="currentColor" aria-hidden="true" />
+          : status === 'error' ? <RotateCw size={19} aria-hidden="true" />
+          : <Play size={20} fill="currentColor" aria-hidden="true" />}
+      </button>
+      <div className="ac-voice-main">
+        <div className={'ac-voice-wave' + (scrubbing ? ' scrubbing' : '')} role="slider" tabIndex={0}
+          aria-label="Position dans le vocal" aria-valuemin={0} aria-valuemax={Math.round(known)} aria-valuenow={Math.round(time)}
+          aria-valuetext={`${formatClock(time)} sur ${formatClock(known)}`}
+          onPointerDown={(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); setScrubbing(true); seek(fromPointer(e)); }}
+          onPointerMove={(e) => { if (scrubbing) seek(fromPointer(e)); }}
+          onPointerUp={() => setScrubbing(false)} onPointerCancel={() => setScrubbing(false)}
+          onKeyDown={(e) => {
+            if (!known) return;
+            if (e.key === 'ArrowRight') { e.preventDefault(); seek((time + 5) / known); }
+            if (e.key === 'ArrowLeft') { e.preventDefault(); seek((time - 5) / known); }
+          }}>
+          {peaks.map((p, i) => (
+            <span key={i} className={(i + 0.5) / peaks.length <= frac ? 'on' : ''} style={{ height: `${Math.round(p * 100)}%` }} />
+          ))}
+          {(status === 'playing' || time > 0) && <i className="ac-voice-knob" style={{ left: `${frac * 100}%` }} aria-hidden="true" />}
+        </div>
+        <div className="ac-voice-info" aria-live="polite">
+          {status === 'error' ? <span className="ac-voice-err">{error}</span>
+            : status === 'loading' ? <span>{pct !== null && pct > 0 ? `Téléchargement ${pct} %` : 'Chargement…'}</span>
+            : <span>{known || time ? formatClock(shown) : '–:––'}</span>}
+          {(status === 'playing' || rate !== 1) && <button type="button" className="ac-voice-rate" onClick={cycleRate} aria-label={`Vitesse de lecture ${rate}×`}>{String(rate).replace('.', ',')}×</button>}
+        </div>
+      </div>
+      <audio ref={audioRef} preload="none" hidden
+        onPlay={() => setStatus('playing')}
+        onPause={() => setStatus((s) => (s === 'playing' ? 'ready' : s))}
+        onWaiting={() => setStatus((s) => (s === 'playing' ? 'loading' : s))}
+        onPlaying={() => setStatus('playing')}
+        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+        onLoadedMetadata={(e) => { const d = e.currentTarget.duration; if (!known && Number.isFinite(d) && d > 0) setDuration(d); }}
+        onDurationChange={(e) => { const d = e.currentTarget.duration; if (!known && Number.isFinite(d) && d > 0) setDuration(d); }}
+        onEnded={(e) => { if (!known) setDuration(e.currentTarget.currentTime); setTime(0); setStatus('ready'); }}
+        onError={() => { if (srcRef.current) fail(srcRef.current.startsWith('blob:') ? 'Format non lu par cet appareil.' : 'Lecture impossible. Touchez pour réessayer.', !srcRef.current.startsWith('blob:')); }} />
+    </div>
+  );
+}

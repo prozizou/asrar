@@ -6,7 +6,6 @@ test('Al-Qalam : calcul de l’ornement sans bloquer la saisie, annulation et ex
   test.setTimeout(90000);
   await page.setViewportSize({ width: 390, height: 900 });
   const session = await page.context().newCDPSession(page);
-  await page.addInitScript(() => localStorage.setItem('asrar_support_prompt', JSON.stringify({ lastShownAt: Date.now(), snoozeUntil: Date.now() + 86400000 })));
   await login('premium');
   await page.goto('/alqalam');
   await page.getByRole('button', { name: /Écriture simple/ }).click();
@@ -61,7 +60,6 @@ test('Al-Qalam : calcul de l’ornement sans bloquer la saisie, annulation et ex
 });
 
 test('Al-Qalam : les grandes répétitions simples ne préparent pas l’ornement en arrière-plan', async ({ page, login }) => {
-  await page.addInitScript(() => localStorage.setItem('asrar_support_prompt', JSON.stringify({ lastShownAt: Date.now(), snoozeUntil: Date.now() + 86400000 })));
   await login('premium'); await page.goto('/alqalam');
   await page.getByRole('button', { name: /Écriture simple/ }).click();
   await page.getByLabel('Zone de saisie du texte arabe').fill('الله '.repeat(250));
@@ -82,7 +80,6 @@ test('Al-Qalam : les grandes répétitions simples ne préparent pas l’ornemen
 test('Al-Qalam : Word complet et PDF classique sans traiter la boîte native comme un gel', async ({ page, login }) => {
   test.setTimeout(60000);
   await page.addInitScript(() => {
-    localStorage.setItem('asrar_support_prompt', JSON.stringify({ lastShownAt: Date.now(), snoozeUntil: Date.now() + 86400000 }));
     window.print = () => {
       (window as any).printedText = document.getElementById('alqalam-print-root')?.textContent;
       // Simule l’attente synchrone d’une boîte native. La préparation reste

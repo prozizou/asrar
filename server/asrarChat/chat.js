@@ -335,16 +335,28 @@ async function listMessages(db, user, body, postCard) {
   const blocked = (await read(db, `${P.blocks}/${user.uid}`)) || {};
   const visible = raw.filter(([, v]) => v && !blocked[v.uid]);
   const messages = await Promise.all(visible.map(([id, v]) => messageOut(db, cid, id, v, user.uid, postCard)));
-  const authors = await profilesByUid(db, messages.map((x) => x.uid));
+  // Auteurs des messages ET des messages cités (nom affiché dans la citation).
+  const authors = await profilesByUid(db, [...messages.map((x) => x.uid), ...messages.map((x) => x.reply?.uid).filter(Boolean)]);
   const result = { messages, authors, hasMore: raw.length === PAGE };
   // Accusés de lecture (discussion privée) : où en est l'autre participant.
   if (c.type === "dm" && m) {
     const other = (c.dmUids || []).find((u) => u !== user.uid);
     const om = other ? await membership(db, cid, other) : null;
     result.peerReadAt = om ? Number(om.lastReadAt) || 0 : 0;
+    // Dernier message lu par l'autre participant (plus fiable que l'heure).
+    if (om?.lastReadMid) result.peerReadMid = om.lastReadMid;
   }
   if (m && c.type === "group") result.readCount = await groupReadCounts(db, cid, messages, user.uid);
   return result;
+}
+
+// Un membre a-t-il lu le message `mid` (envoyé à `at`) ? Clés push triées
+// dans le temps : dernier message lu au moins aussi récent ; anciens membres
+// sans `lastReadMid` : heure de dernière lecture.
+function hasRead(member, mid, at) {
+  if (!member) return false;
+  if (member.lastReadMid) return member.lastReadMid >= mid;
+  return (Number(member.lastReadAt) || 0) > at;
 }
 
 // Groupe : combien de membres ont lu chacun de MES messages récents.
@@ -352,8 +364,30 @@ async function groupReadCounts(db, cid, messages, uid) {
   const mine = messages.filter((x) => x.uid === uid && !x.deleted);
   if (!mine.length) return {};
   const members = (await read(db, `${P.members}/${cid}`)) || {};
-  const reads = Object.entries(members).filter(([u]) => u !== uid).map(([, v]) => Number(v.lastReadAt) || 0);
-  return Object.fromEntries(mine.map((x) => [x.id, reads.filter((at) => at >= x.at).length]));
+  const others = Object.entries(members).filter(([u]) => u !== uid).map(([, v]) => v);
+  return Object.fromEntries(mine.map((x) => [x.id, others.filter((v) => hasRead(v, x.id, x.at)).length]));
+}
+
+// « Infos du message » (ses propres messages) : qui l'a lu, qui ne l'a pas
+// encore lu. L'heure exacte de lecture n'est pas enregistrée ; une chaîne
+// ne donne que des totaux (abonnés trop nombreux, listes non publiques).
+const INFO_LIST_MAX = 200;
+async function messageInfo(db, user, body) {
+  const cid = key(body.cid, "Discussion");
+  const mid = key(body.mid, "Message");
+  const { c } = await requireMember(db, cid, user.uid);
+  const msg = await read(db, `${P.messages}/${cid}/${mid}`);
+  if (!msg || msg.deleted) fail(404, "Message introuvable.");
+  if (msg.uid !== user.uid) fail(403, "Les infos ne sont disponibles que pour vos messages.");
+  const members = (await read(db, `${P.members}/${cid}`)) || {};
+  const others = Object.entries(members).filter(([u, v]) => u !== user.uid && v);
+  const readers = others.filter(([, v]) => hasRead(v, mid, msg.at)).map(([u]) => u);
+  const pending = others.filter(([, v]) => !hasRead(v, mid, msg.at)).map(([u]) => u);
+  const out = { at: msg.at, editedAt: msg.editedAt || null, readCount: readers.length, total: others.length };
+  if (c.type === "channel") return out;
+  const profiles = await profilesByUid(db, [...readers, ...pending].slice(0, INFO_LIST_MAX * 2));
+  const pick = (uids) => uids.slice(0, INFO_LIST_MAX).map((u) => profiles[u] ? { uid: u, displayName: profiles[u].displayName, handle: profiles[u].handle, photo: profiles[u].photo || "" } : null).filter(Boolean);
+  return { ...out, read: pick(readers), pending: pick(pending) };
 }
 
 // Notifications façon messagerie : chaque message notifie (regroupés par
@@ -532,6 +566,6 @@ async function markRead(db, user, body) {
 
 module.exports = {
   listConvs, openDm, createConv, getConv, joinConv, leaveConv, updateConv, listMembers, setMemberRole,
-  removeMember, setMuted, listMessages, sendMessage, mutateMessage, forwardMessage, markRead,
+  removeMember, setMuted, listMessages, sendMessage, mutateMessage, forwardMessage, markRead, messageInfo,
   requireReader, membership,
 };

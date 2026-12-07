@@ -312,6 +312,29 @@ describe('Messagerie', () => {
     expect(jobs()).toHaveLength(2);
   });
 
+  it('infos du message : lu par / pas encore lu, citation avec son auteur', async () => {
+    const db = await setup();
+    const cid = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Élèves', visibility: 'public' })).id;
+    await ok(db, U.buyer, 'conv.join', { cid });
+    await ok(db, U.other, 'conv.join', { cid });
+    const { id: mid } = await ok(db, U.seller, 'msg.send', { cid, text: 'Bonsoir' });
+    await ok(db, U.buyer, 'msg.read', { cid });
+    const info = await ok(db, U.seller, 'msg.info', { cid, mid });
+    expect(info).toMatchObject({ readCount: 1, total: 2 });
+    expect(info.read.map((u) => u.uid)).toEqual([U.buyer.uid]);
+    expect(info.pending.map((u) => u.uid)).toEqual([U.other.uid]);
+    // Réservé à l'auteur du message.
+    expect((await call(db, U.buyer, 'msg.info', { cid, mid })).code).toBe(403);
+    // La liste porte le nombre de lecteurs, et la citation connaît son auteur.
+    const list = await ok(db, U.seller, 'msg.list', { cid });
+    expect(list.readCount[mid]).toBe(1);
+    await ok(db, U.other, 'msg.send', { cid, text: 'Bien, et vous ?', replyTo: mid });
+    const after = await ok(db, U.buyer, 'msg.list', { cid });
+    const reply = after.messages.find((m) => m.reply);
+    expect(reply.reply).toMatchObject({ id: mid, uid: U.seller.uid, text: 'Bonsoir' });
+    expect(after.authors[U.seller.uid].displayName).toBe('Vendeur');
+  });
+
   it('photo du groupe : réservée au propriétaire', async () => {
     const db = await setup();
     const cid = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Élèves', visibility: 'public' })).id;
