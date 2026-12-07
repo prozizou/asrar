@@ -1,5 +1,4 @@
 import { test, expect } from './fixtures';
-import { ADS_PAUSED, FREE_FOR_ALL } from '../../lib/plans';
 const { app } = require('../../server/grant');
 const { accounts } = require('./accounts.cjs');
 const freeKey = accounts.free.email.replace(/\./g, ',');
@@ -25,14 +24,10 @@ async function openPlans(page: any) {
 test('le dialogue mobile propose une seule durée et trois choix de paiement, sans défilement initial', async ({ page, login }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await login('free');
-  if (ADS_PAUSED) {
-    await page.goto('/wafq/carre/6');
-    await page.getByLabel('Nombre', { exact: true }).fill('111');
-    await page.getByRole('button', { name: 'Calculer', exact: true }).click();
-  } else {
-    await page.goto('/menu'); await page.getByRole('button', { name: /Retirer les publicités/ }).click();
-  }
-  const dialog = page.getByRole('dialog', { name: ADS_PAUSED ? 'Abonnement' : 'Retirer les publicités', exact: true });
+  await page.goto('/wafq/carre/6');
+  await page.getByLabel('Nombre', { exact: true }).fill('111');
+  await page.getByRole('button', { name: 'Calculer', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Abonnement', exact: true });
   await expect(dialog.getByRole('combobox', { name: 'Durée et prix' })).toBeVisible();
   const choices = dialog.getByRole('radiogroup', { name: 'Moyen de paiement' });
   await expect(choices.getByRole('radio')).toHaveCount(3);
@@ -69,7 +64,7 @@ test('les trois formules ouvrent les liens Wave exacts sans activer un abonnemen
     await tab.close();
     await expect(page.getByRole('status')).toContainText('Après votre paiement Wave');
     await expect(page.getByRole('radiogroup', { name: 'Moyen de paiement' }).getByRole('radio')).toHaveCount(3);
-    const access = await (await postAs('free', 'check-access')).json(); expect(access.allowed).toBe(FREE_FOR_ALL); expect(access.adFree).toBe(false);
+    const access = await (await postAs('free', 'check-access')).json(); expect(access.allowed).toBe(false); expect(access.adFree).toBe(false);
   }
 });
 
@@ -116,8 +111,8 @@ test('les anciennes actions Billing restent retirées et les recettes demandent 
       const response = await postAs('free', 'secret-purchases', { action }); expect(response.status()).toBe(410);
     }
     const detail = await postAs('free', 'get-content', { kind: 'secret', cat: 'protection', key: 'secret1' });
-    expect(detail.status()).toBe(FREE_FOR_ALL ? 200 : 403);
-    const access = await (await postAs('free', 'check-access')).json(); expect(access).toMatchObject({ allowed: FREE_FOR_ALL, adFree: false });
+    expect(detail.status()).toBe(403);
+    const access = await (await postAs('free', 'check-access')).json(); expect(access).toMatchObject({ allowed: false, adFree: false });
   } finally { await app().database().ref('secret_billing').remove(); }
 });
 
@@ -184,8 +179,8 @@ test('PI-SPI copie l’alias réel et transmet chaque formule sur WhatsApp sans 
     await tab.close();
   }
   const access = await (await postAs('free', 'check-access')).json();
-  expect(access.adFree).toBe(false); expect(access.allowed).toBe(FREE_FOR_ALL);
-  expect((await postAs('free', 'get-content', { kind: 'secret', cat: 'protection', key: 'secret1' })).status()).toBe(FREE_FOR_ALL ? 200 : 403);
+  expect(access.adFree).toBe(false); expect(access.allowed).toBe(false);
+  expect((await postAs('free', 'get-content', { kind: 'secret', cat: 'protection', key: 'secret1' })).status()).toBe(403);
 });
 
 for (const fallbackWorks of [true, false]) {

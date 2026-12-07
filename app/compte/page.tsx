@@ -5,11 +5,10 @@ import PageHeader from '@/components/PageHeader';
 import ViewState from '@/components/ViewState';
 import { useAuth } from '@/components/AuthProvider';
 import { apiPost } from '@/lib/api';
-import { SUB_PLANS, FREE_FOR_ALL } from '@/lib/plans';
+import { SUB_PLANS } from '@/lib/plans';
 import ModalUntyped from '@/components/Modal';
 import './compte.css';
 import SubscriptionPlans from '@/components/SubscriptionPlans';
-import NativeAdPrivacy from '@/components/NativeAdPrivacy';
 import { handleExternalLinkClick } from '@/lib/externalWindow';
 import { useSupport } from '@/components/SupportProvider';
 import { HandHeart } from 'lucide-react';
@@ -81,8 +80,7 @@ export default function ComptePage() {
       <section className="account-card" aria-labelledby="account-subscription"><h2 id="account-subscription">Mon abonnement</h2>
         <strong className="account-plan">{subscription.admin ? 'Administrateur' : subscription.vip ? 'Accès VIP' : subscription.allowed ? plan ? 'Forfait ' + plan.dur : 'Accès activé' : subscription.lastExpiresAt ? 'Abonnement expiré' : 'Aucun abonnement actif'}</strong>
         {subscription.expiresAt ? <p>Échéance : <time dateTime={new Date(subscription.expiresAt).toISOString()}>{date(subscription.expiresAt)}</time></p> : subscription.allowed ? <p>Accès sans échéance enregistrée.</p> : subscription.lastExpiresAt ? <p>Dernière échéance : {date(subscription.lastExpiresAt)}</p> : null}
-        <p>{FREE_FOR_ALL ? 'L’application est gratuite : l’abonnement retire les publicités tant qu’il est valable. ' : 'Votre abonnement donne accès à tous les modules. '}Les achats du Marché sont indépendants de cet abonnement.</p>
-        <NativeAdPrivacy />
+        <p>Votre abonnement donne accès à tous les modules. Les achats du Marché sont indépendants de cet abonnement.</p>
         {!subscription.admin && !subscription.vip && <details className="account-subscription-plans"><summary>Choisir ou renouveler mon abonnement</summary><SubscriptionPlans /></details>}
         <Link className="account-button" href="/commandes">Mes demandes et commandes</Link>
         <button type="button" className="account-button account-secondary" onClick={openSupport}><HandHeart size={18} aria-hidden="true" /> Soutenir l’application</button>

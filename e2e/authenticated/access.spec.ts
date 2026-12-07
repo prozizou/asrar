@@ -1,13 +1,13 @@
 import { test, expect } from './fixtures';
-import { FREE_FOR_ALL } from '../../lib/plans';
 
 test.describe('Droits vérifiés avec Auth et RTDB réels en émulation', () => {
-  // La pause impose un abonnement, en conservant les accès des abonnés.
+  // Sans publicités, les modules exigent un abonnement actif.
   for (const [role, adFree] of [['free', false], ['basic', true], ['premium', true], ['expired', false]] as const) {
     test(`${role} reçoit son vrai statut`, async ({ postAs }) => {
       const response = await postAs(role, 'check-access');
       expect(response.status()).toBe(200);
-      expect(await response.json()).toMatchObject({ allowed: FREE_FOR_ALL || adFree, level: FREE_FOR_ALL || adFree ? 999999 : 0, adFree, adsEnabled: true, adCredits: 0 });
+      expect(await response.json()).toMatchObject({ allowed: adFree, level: adFree ? 999999 : 0, adFree });
+      expect(await response.json()).not.toHaveProperty('adCredits');
     });
   }
   test('le catalogue est visible et le détail exige un abonnement actif', async ({ postAs }) => {
@@ -16,7 +16,7 @@ test.describe('Droits vérifiés avec Auth et RTDB réels en émulation', () => 
     expect((await list.json()).items[0].sirr).toBeUndefined();
     for (const role of ['free', 'basic']) {
       const detail = await postAs(role, 'get-content', { kind: 'secret', cat: 'protection', key: 'secret1' });
-      if (role === 'free' && !FREE_FOR_ALL) expect(detail.status()).toBe(403);
+      if (role === 'free') expect(detail.status()).toBe(403);
       else expect((await detail.json()).item.sirr).toBe('Contenu réservé aux abonnés');
     }
   });

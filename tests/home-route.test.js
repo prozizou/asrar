@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest';
-import { displaySurface } from '../lib/inFeedAds';
 
 vi.mock('next/navigation', () => ({ redirect: (url) => { throw Object.assign(new Error('REDIRECT'), { url }); } }));
 
@@ -17,9 +16,5 @@ describe('Accueil : le menu, le Marché sur /marche', () => {
   it('les anciens liens produit et boutique ouvrent le Marché', async () => {
     expect(await rootRedirect({ item: 'p1', cat: 'x' })).toBe('/marche?item=p1&cat=x');
     expect(await rootRedirect({ shop: 'v1' })).toBe('/marche?shop=v1');
-  });
-  it('la bannière du Marché suit sa nouvelle adresse', () => {
-    expect(displaySurface('/marche')).toBe('home');
-    expect(displaySurface('/menu')).toBe('menu');
   });
 });

@@ -116,7 +116,6 @@ export function runtime(db, options = {}) {
       isAdmin: async () => false, httpError, emailKey: (email) => email.replace(/\./g, ','),
     },
     'server/log.js': { reportError: async () => {} },
-    'server/adReward.js': { consumeAdPass: async () => false },
     'lib/rateLimit.js': { rateLimit: () => true },
     ...options.stubs,
   };

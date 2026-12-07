@@ -35,7 +35,6 @@ import {
   searchCombinations,
   splitFr,
 } from '@/lib/combinaisons';
-import { SponsoredLink } from '@/components/AdsterraAds';
 import { useSupport } from '@/components/SupportProvider';
 const AccessibleModal = AccessibleModalUntyped as any;
 
@@ -478,8 +477,6 @@ export default function CombinaisonsPage() {
                   }}
                 />
               )}
-
-              <SponsoredLink />
             </div>
           )}
 

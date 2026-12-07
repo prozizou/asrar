@@ -1,7 +1,7 @@
-# Abonnements sans publicités — WhatsApp et liens Wave
+# Abonnements — WhatsApp et liens Wave
 
-L’accès reste gratuit (`FREE_FOR_ALL = true`). Un abonnement valide retire
-les publicités, avec les droits, échéances et commandes d’activation existants.
+L’application ne contient aucune publicité. Un abonnement valide donne accès
+aux modules, avec les droits, échéances et commandes d’activation existants.
 
 Formules : 3 mois / 15 000 FCFA, 6 mois / 25 000 FCFA, 1 an / 45 000 FCFA.
 Le bénéficiaire Wave est celui des liens fournis par le propriétaire :

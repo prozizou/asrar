@@ -9,7 +9,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Méthode non autorisée.' });
   try {
     await verifyUser(parseBody(req).idToken);
-    return res.status(410).json({ code: 'PLAY_BILLING_RETIRED', error: 'Les achats Google Play ont été retirés. L’application reste gratuite. Retrouvez les abonnements sans publicités dans Mon compte.' });
+    return res.status(410).json({ code: 'PLAY_BILLING_RETIRED', error: 'Les achats Google Play ont été retirés. L’application reste gratuite. Retrouvez les abonnements dans Mon compte.' });
   } catch (error) {
     return res.status(error.statusCode || 503).json({ error: error.statusCode ? error.message : 'Service momentanément indisponible.' });
   }

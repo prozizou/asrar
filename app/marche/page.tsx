@@ -42,8 +42,6 @@ import { useToast } from '@/components/useToast';
 import ProductModal from './ProductModal';
 import VendorShop from './VendorShop';
 import ProductPrice from './ProductPrice';
-import InFeedAd, { useInFeedAds } from '@/components/InFeedAd';
-import { inFeedAdAfter } from '@/lib/inFeedAds';
 
 const SmartImage = SmartImageUntyped as any;
 
@@ -95,7 +93,6 @@ const engagement = (pop: Record<string, PopulariteEntry>, key: string) =>
 const chainLabel = (c?: string) => (c ? c.charAt(0).toUpperCase() + c.slice(1) : '');
 
 export default function Home() {
-  const showFeedAds = useInFeedAds();
   const { notify, toast } = useToast();
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [allVendors, setAllVendors] = useState<Vendor[]>([]);
@@ -658,7 +655,6 @@ export default function Home() {
                           </div>
                         </div>
                       </article>
-                      {showFeedAds && inFeedAdAfter(index, visibleProducts.length) && <InFeedAd />}
                       </Fragment>
                     );
                   })}

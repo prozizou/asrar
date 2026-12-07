@@ -1,7 +1,7 @@
 'use client';
 import { useId, useRef, useState } from 'react';
 import { Check, ChevronDown, Copy, Landmark, LockKeyhole, MessageCircle, Wallet } from 'lucide-react';
-import { SUB_PLANS, ADS_PAUSED } from '@/lib/plans';
+import { SUB_PLANS } from '@/lib/plans';
 import { PISPI_ALIAS, subscriptionWaveUrl } from '@/lib/subscriptionPayments';
 import { reserveExternalWindow } from '@/lib/externalWindow';
 import { openAccess } from '@/lib/whatsapp';
@@ -11,7 +11,7 @@ const fcfa = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
 // plans : formules proposées (abonnements par défaut). Une seule formule →
 // prix fixe affiché, sans choix. section : rubrique du message WhatsApp.
-export default function SubscriptionPlans({ plans = SUB_PLANS, section = undefined, noAds = !ADS_PAUSED }) {
+export default function SubscriptionPlans({ plans = SUB_PLANS, section = undefined }) {
   const { user } = useAuth();
   const selectId = useId();
   const [planId, setPlanId] = useState(plans[0].id);
@@ -60,7 +60,7 @@ export default function SubscriptionPlans({ plans = SUB_PLANS, section = undefin
     try {
       if (isPiSpi) await copyAlias();
       else if (method === 'wave') await wave();
-      else openAccess({ planId: plan.id, email: user?.email, noAds, section, paidVia });
+      else openAccess({ planId: plan.id, email: user?.email, section, paidVia });
     } catch { setError('Ce moyen de paiement n’a pas pu être ouvert. Réessayez.'); }
     finally { opening.current = false; setBusy(false); }
   };
@@ -96,7 +96,7 @@ export default function SubscriptionPlans({ plans = SUB_PLANS, section = undefin
       {isPiSpi && <Copy size={17} aria-hidden="true" />}
       {busy ? (isPiSpi ? 'Copie…' : 'Ouverture…') : isPiSpi ? 'Copier l’alias PI-SPI' : `Continuer avec ${method === 'wave' ? 'Wave' : 'WhatsApp'}`}
     </button>
-    {isPiSpi && <button type="button" className="subscription-proof" disabled={busy} onClick={() => openAccess({ planId: plan.id, email: user?.email, noAds, section, paidVia: 'pispi' })}>
+    {isPiSpi && <button type="button" className="subscription-proof" disabled={busy} onClick={() => openAccess({ planId: plan.id, email: user?.email, section, paidVia: 'pispi' })}>
       <MessageCircle size={17} aria-hidden="true" /> Envoyer le justificatif sur WhatsApp
     </button>}
     <p className="subscription-simple-note" role="status"><LockKeyhole size={13} aria-hidden="true" /><span>{isPiSpi

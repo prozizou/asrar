@@ -51,8 +51,8 @@ Autres points :
 
 ## Accès et paiements
 
-Tout utilisateur se connecte avec Google. Les publicités sont **en pause**
-(`ADS_PAUSED` dans `lib/plans.js`) : les modules demandent un abonnement actif.
+Tout utilisateur se connecte avec Google. L’application ne contient **aucune
+publicité** (retirées en décembre 2026) : les modules demandent un abonnement actif.
 
 | Formule | Prix |
 |---|---|
@@ -88,7 +88,7 @@ server/       Socle serveur : Firebase Admin, accès, commandes, notifications,
 rules/        Règles Realtime Database
 android/      Application Capacitor (versionName 8.0.4)
 public/       Service worker (sw.js, SW_VERSION), manifeste, politique de
-              confidentialité, app-ads.txt
+              confidentialité
 e2e/, tests/  Tests Playwright (publics et authentifiés) et tests serveur
 ```
 
@@ -142,7 +142,6 @@ GitHub Actions :
 |---|---|
 | Application Android, signature, publication | [ANDROID.md](ANDROID.md), [ACHATS_ANDROID.md](ACHATS_ANDROID.md) |
 | Abonnements, paiements, WhatsApp | [ABONNEMENTS_WHATSAPP_WAVE.md](ABONNEMENTS_WHATSAPP_WAVE.md), [INTEGRATION_PAIEMENT.md](INTEGRATION_PAIEMENT.md), [DEPLOIEMENT_WHATSAPP.md](DEPLOIEMENT_WHATSAPP.md) |
-| Publicités (en pause) | [PUBLICITES_ET_WHATSAPP.md](PUBLICITES_ET_WHATSAPP.md), [MEDIATION_LEVELPLAY.md](MEDIATION_LEVELPLAY.md) |
 | Commandes et données personnelles | [COMMANDES_ET_COMPTE.md](COMMANDES_ET_COMPTE.md) |
 | Zikr (discussion, audio) | [MESSAGERIE_ZIKR.md](MESSAGERIE_ZIKR.md), [AUDIO_ZIKR.md](AUDIO_ZIKR.md) |
 | Notifications | [NOTIFICATIONS.md](NOTIFICATIONS.md) |

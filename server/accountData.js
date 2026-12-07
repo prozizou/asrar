@@ -13,7 +13,7 @@ async function accountSummary(db, user, authUser, access) {
     account: { uid: user.uid, email: user.email, name: authUser.displayName || "", emailVerified: authUser.emailVerified,
       createdAt: authUser.metadata?.creationTime || null },
     // Vrai statut d'abonnement, même quand l'app est gratuite pour tous
-    // (adFree/subscriptionLevel — server/access.js, FREE_FOR_ALL).
+    // (adFree/subscriptionLevel — server/access.js).
     subscription: { allowed: access.adFree ?? access.allowed, admin: access.admin, vip: access.vip,
       level: (lvl => lvl === Infinity ? 999999 : lvl)(access.subscriptionLevel ?? access.level),
       expiresAt: access.expiresAt, lastExpiresAt: lastExpiry || null },

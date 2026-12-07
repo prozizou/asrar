@@ -26,8 +26,6 @@ import SmartImageUntyped from '@/components/SmartImage';
 import { useHistoryClose } from '@/components/useHistoryClose';
 import { useProgressiveList } from '@/components/useProgressiveList';
 import SecretDetail from './SecretDetail';
-import InFeedAd, { useInFeedAds } from '@/components/InFeedAd';
-import { inFeedAdAfter } from '@/lib/inFeedAds';
 
 const SmartImage = SmartImageUntyped as any;
 
@@ -63,7 +61,6 @@ const CATS: Category[] = [
 ];
 
 export default function AsrarPage() {
-  const showFeedAds = useInFeedAds();
   const { notify, toast } = useToast();
   const [listError, setListError] = useState(false);
   const listRequest = useRef(0);
@@ -334,7 +331,6 @@ export default function AsrarPage() {
                         <ChevronRight size={20} strokeWidth={2.6} />
                       </span>
                     </button>
-                    {showFeedAds && inFeedAdAfter(index, visibleList.length) && <InFeedAd />}
                     </Fragment>
                   ))}
                   </div>

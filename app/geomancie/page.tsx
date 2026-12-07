@@ -42,7 +42,6 @@ import {
 import { SHIELD_LAYOUT, SHIELD_EDGES, STEPS, edgePoints } from '@/lib/geomancieLayout';
 import { addHistoryEntry, clearHistory, loadHistory, removeHistoryEntry } from '@/lib/geomancieHistory';
 import { buildEcuPdf, ecuShareText } from '@/lib/geomancieExport';
-import { SponsoredLink } from '@/components/AdsterraAds';
 import { useSupport } from '@/components/SupportProvider';
 const AccessibleModal = AccessibleModalUntyped as any;
 
@@ -484,7 +483,6 @@ export default function GeomanciePage() {
               </button>
             </div>
 
-            <SponsoredLink />
           </section>
         )}
       </div>

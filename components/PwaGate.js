@@ -16,8 +16,8 @@ import { isStandalone, isIOS, getInstallState, subscribeInstallState, promptInst
 import { PLAY_STORE_URL, storeGate, webGateEnabled, openAppIntent } from '@/lib/storeRedirect';
 
 const FORCE_INSTALL = false;
-// Navigateurs Android déroutés vers Google Play (sur Android, les publicités
-// passent par l'application). iPhone/iPad et ordinateur gardent le site.
+// Navigateurs Android déroutés vers Google Play (sur Android, l'application
+// est la voie officielle). iPhone/iPad et ordinateur gardent le site.
 // Actif par défaut ; NEXT_PUBLIC_IOS_WEB_ONLY=0 au build le coupe.
 const IOS_WEB_ONLY = webGateEnabled(process.env.NEXT_PUBLIC_IOS_WEB_ONLY);
 const REDIRECT_KEY = 'asrar_store_redirected';

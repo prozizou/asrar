@@ -1,4 +1,4 @@
-> Android 8.2.0 remplace la médiation LevelPlay de l’application principale par AdMob. Voir [la configuration AdMob et SSV](docs/admob-mediation.md). Le workflow de release fournit un AAB et un APK signés, sans publication Play lorsque upload=false.
+> Android 8.4.0 retire toutes les publicités (SDK AdMob, Unity Ads, médiation et consentement UMP supprimés). Dans la Play Console, déclarer « Contient des annonces : Non ». Le workflow de release fournit un AAB et un APK signés, sans publication Play lorsque upload=false.
 
 # Application Android (APK / AAB)
 
@@ -177,28 +177,6 @@ existante. Le workflow `Android release` accepte la piste `production` et
 est 8.1.0 et le code CI vaut `100 + GITHUB_RUN_NUMBER` (croissant par rapport aux
 versions précédentes du même workflow).
 
-
-## Publicités préparées en avance (8.0.3)
-
-Le pont `UnityAds.prepareActionAd` prépare une annonce LevelPlay dès que le
-compte est confirmé sans abonnement. La prochaine annonce est téléchargée
-pendant la lecture de la vidéo en cours. Une annonce préparée attend toujours
-le choix explicite **Regarder** ; le bouton reste désactivé avec une indication
-de chargement tant qu’aucune annonce n’est prête.
-
-La préparation respecte le consentement UMP, est désactivée à la déconnexion
-ou pour un compte sans publicités, et les annonces en cache sont retirées lors
-d’un changement des choix de confidentialité. Le succès exige toujours les
-trois événements affichage, récompense et fermeture pour la même annonce.
-Les anciens APK ignorent cette méthode optionnelle et continuent à fonctionner.
-
-Vérification sur téléphone : vérifier le consentement lors d’une première
-utilisation, ouvrir une action puis **Regarder** quand le bouton est disponible,
-regarder la vidéo jusqu’au bout, puis ouvrir une deuxième action. Vérifier aussi
-l’annulation pendant le chargement, une connexion indisponible et un compte
-abonné. Le premier téléchargement et la disponibilité des annonces restent
-tributaires du réseau et des régies : les tests automatisés ne mesurent pas
-la latence réelle d’un fournisseur publicitaire.
 
 ## Bouton retour (8.0.5)
 

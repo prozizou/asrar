@@ -1,9 +1,8 @@
 // api/csp-report.js — Reçoit les rapports de violation de la CSP (lib/csp.js,
 // directives report-uri / report-to) et les AGRÈGE par jour, directive et
 // domaine bloqué dans analytics/csp/{AAAA-MM-JJ}/{directive}/{domaine} — lu par
-// l'administration (onglet Publicités). Sert à savoir quels domaines des
-// régies publicitaires la CSP bloque chez les vrais visiteurs, avant de
-// l'assouplir en connaissance de cause.
+// l'administration. Sert à savoir quels domaines tiers la CSP bloque chez les
+// vrais visiteurs, avant de l'assouplir en connaissance de cause.
 //
 // Endpoint public (le navigateur l'appelle sans session) : corps borné,
 // débit limité par IP, rapports d'autres sites ignorés, et plafond quotidien

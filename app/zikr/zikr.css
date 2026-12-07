@@ -1585,20 +1585,3 @@ body:has(.zk-has-bottom-nav) .toast { bottom: calc(var(--zk-nav-h) + 16px); }
   .zd-tab { font-size: .84rem; }
   .zd-action { padding: 0 12px; }
 }
-
-/* Zikr collectif : vidéo à regarder tous les 100 grains (app/zikr/ZikrAdGate.tsx). */
-.tc-locked .tc-tapzone { opacity: .55; }
-.zk-ad-gate-note { margin: 14px 0 0; font-size: .8rem; color: var(--text-dim); text-align: center; }
-.zk-ad-gate-notice {
-  position: fixed; z-index: 60; left: 50%; transform: translateX(-50%);
-  top: calc(var(--sat) + 64px); width: min(calc(100vw - 32px), 420px); margin: 0;
-  padding: 10px 14px; border: 1px solid var(--accent); border-radius: 12px;
-  background: var(--glass-bg); color: var(--text-main); font-size: .88rem; text-align: center;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, .35);
-}
-.zk-ad-gate-later {
-  display: block; width: 100%; min-height: 44px; margin-top: 4px; border: 0; background: transparent;
-  color: var(--text-dim); font: inherit; font-weight: 600; cursor: pointer;
-}
-.zk-ad-gate-later:hover { color: var(--text-main); }
-.zk-ad-gate-later:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
