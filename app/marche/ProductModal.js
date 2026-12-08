@@ -239,11 +239,11 @@ export default function ProductModal({ product, vendor, onClose, onVisitShop }) 
                     {c.photo ? (
                       <SmartImage src={c.photo} alt="" fill sizes="26px" style={{ objectFit: 'cover' }} referrerPolicy="no-referrer" />
                     ) : (
-                      (c.email || '?').charAt(0).toUpperCase()
+                      (c.name && !c.name.includes('@') ? c.name : 'Membre').charAt(0).toUpperCase()
                     )}
                   </div>
                   <div className="pm-comment-body">
-                    <div className="pm-comment-pseudo">{c.email}</div>
+                    <div className="pm-comment-pseudo">{c.name && !c.name.includes('@') ? c.name : 'Membre'}</div>
                     <div className="pm-comment-text">{c.text}</div>
                   </div>
                 </div>

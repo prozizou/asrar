@@ -46,7 +46,6 @@ html[data-theme='light'] .rw-page { --btn-disabled: #a1a1aa; }
 }
 
 /* ── Composants verre ── */
-.rw-page #editor,
 .rw-page .result-box,
 .rw-page .stats-footer,
 .rw-page .angel-btn,
@@ -58,23 +57,6 @@ html[data-theme='light'] .rw-page { --btn-disabled: #a1a1aa; }
   box-shadow: var(--glass-shadow);
   color: var(--text-primary);
 }
-
-.rw-page .input-container { width: 100%; position: relative; }
-.rw-page #editor {
-  padding: 12px;
-  font-size: 18px;
-  text-align: right;
-  min-height: 70px;
-  outline: none;
-  word-break: break-word;
-  border-radius: 15px;
-  transition: box-shadow 0.3s;
-}
-.rw-page #editor:focus { box-shadow: 0 0 0 2px var(--accent-glow); }
-/* Espace réservé si jamais le champ redevient vide (l'utilisateur efface
-   l'exemple pré-rempli) — sans ça, un champ vide se referme à sa hauteur
-   minimale sans aucun repère visuel indiquant qu'il reste modifiable. */
-.rw-page #editor:empty::before { content: attr(data-placeholder); color: var(--text-secondary); }
 
 .rw-page .button-row { display: flex; gap: 5px; }
 .rw-page .primary-btn,
@@ -299,28 +281,6 @@ html[data-theme='light'] .rw-page { --btn-disabled: #a1a1aa; }
   border-top: 1px solid var(--glass-border);
 }
 
-/* Suggestions de versets */
-.rw-page .verses-suggestions {
-  position: absolute;
-  z-index: 1000;
-  background: var(--glass-bg);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--glass-border);
-  border-radius: 8px;
-  max-height: 200px;
-  overflow-y: auto;
-  list-style: none;
-  padding: 0;
-  margin: 5px 0 0 0;
-  width: 100%;
-  box-shadow: var(--glass-shadow);
-  direction: rtl;
-  text-align: right;
-  color: var(--text-primary);
-}
-.rw-page .verses-suggestions li { padding: 10px; cursor: pointer; border-bottom: 1px solid var(--border-color); font-size: 16px; }
-.rw-page .verses-suggestions li:hover { background: rgba(255, 255, 255, 0.2); }
-
 /* Visuel d'attente (colonne droite avant calcul) — masqué sur mobile : sur
    petit écran, le contexte vient du .rw-form-card lui-même (titre +
    instructions), toujours visible — pas besoin de le répéter ici. */
@@ -351,10 +311,6 @@ html[data-theme='light'] .rw-page { --btn-disabled: #a1a1aa; }
   flex-direction: column;
   gap: 10px;
 }
-.rw-page .rw-title { font-size: 1.3rem; margin: 0; color: var(--text-primary); }
-.rw-page .rw-intro { margin: 0 0 4px; font-size: 0.88rem; color: var(--text-secondary); line-height: 1.5; }
-.rw-page .rw-field-label { font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); }
-.rw-page .rw-field-hint { margin: -4px 0 0; font-size: 0.76rem; color: var(--text-secondary); }
 
 /* Navigation d'ancres une fois les résultats affichés (revue design, point
    12) — la page devient longue après calcul. */
@@ -419,3 +375,68 @@ html[data-theme='light'] .rw-page { --btn-disabled: #a1a1aa; }
   .rw-page .rw-hint-text { font-size: 0.95rem; max-width: 340px; line-height: 1.6; }
 }
 .rw-page .rw-hint-icon { display: flex; justify-content: center; color: var(--accent); }
+
+/* ═══════ Refonte : en-tête compact, champ RTL extensible, suggestions ═══════ */
+.rw-page { width: 100%; --rw-panel: #1c1c1f; --rw-panel-line: rgba(255, 255, 255, 0.08); }
+html[data-theme='light'] .rw-page { --rw-panel: #ffffff; --rw-panel-line: rgba(0, 0, 0, 0.1); }
+
+.rw-page .rw-topbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; gap: 6px;
+  min-height: 52px; padding: calc(4px + var(--sat, 0px)) 12px 4px 6px;
+  background: var(--bg-deep); border-bottom: 1px solid var(--border);
+}
+.rw-page .rw-back {
+  flex: none; width: 44px; height: 44px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-main); text-decoration: none;
+}
+.rw-page .rw-back:hover { background: var(--surface-2); }
+.rw-page .rw-title { margin: 0; font-family: var(--font-ui); font-size: 1.12rem; font-weight: 700; color: var(--text-primary); }
+.rw-page .rw-shell { max-width: 1160px; margin: 0 auto; padding: 14px 12px 40px; }
+
+.rw-page .rw-form-card { gap: 12px; padding: 16px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.rw-page .rw-intro { margin: 0; font-size: 0.9rem; color: var(--text-secondary); line-height: 1.45; }
+.rw-page .rw-field { display: flex; flex-direction: column; gap: 6px; }
+.rw-page .rw-field-label { font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); }
+.rw-page .rw-editor {
+  display: block; width: 100%; min-height: 56px; max-height: 40vh; margin: 0;
+  padding: 12px 14px; resize: none; overflow-y: auto;
+  direction: rtl; text-align: right; unicode-bidi: plaintext;
+  font-family: var(--font-ar); font-size: 1.3rem; line-height: 1.6; color: var(--text-primary);
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+.rw-page .rw-editor::placeholder { color: var(--text-secondary); }
+.rw-page .rw-editor:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+/* Suggestions : panneau opaque DANS le flux, sous le champ (le bouton
+   suit en dessous, jamais recouvert) ; hauteur bornée selon la zone visible. */
+.rw-page .verses-suggestions {
+  list-style: none; margin: 2px 0 0; padding: 4px;
+  max-height: 240px; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--rw-panel); border: 1px solid var(--rw-panel-line); border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.rw-page .verses-suggestions li + li { border-top: 1px solid var(--rw-panel-line); }
+.rw-page .rw-suggestion {
+  width: 100%; margin: 0; display: flex; flex-direction: column; align-items: stretch; gap: 3px;
+  padding: 10px 12px; border: 0; border-radius: 10px; background: none; color: var(--text-primary);
+  font: inherit; text-align: right; cursor: pointer; min-height: 44px;
+}
+.rw-page .rw-suggestion:hover, .rw-page .rw-suggestion:focus-visible { background: var(--surface-2); }
+.rw-page .rw-suggestion-text {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-family: var(--font-ar); font-size: 1.05rem; line-height: 1.65; text-align: right;
+}
+.rw-page .rw-suggestion-ref {
+  display: inline-flex; align-items: center; gap: 4px; align-self: flex-start;
+  font-size: 0.72rem; font-weight: 600; color: var(--accent);
+}
+.rw-page .rw-suggestion-ref svg { flex: none; }
+.rw-page .rw-submit { min-height: 50px; margin: 2px 0 0; font-family: var(--font-ui); font-size: 1rem; border-radius: 14px; }
+.rw-page .rw-submit:hover:not(:disabled) { transform: none; }
+
+@media (min-width: 1024px) {
+  .rw-page .rw-left { top: 68px; }
+}

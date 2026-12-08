@@ -94,3 +94,24 @@ describe('Boutique : annonce « nouveau produit » limitée', () => {
     expect(emailVendorKey(seller.email)).toMatch(/^v_/);
   });
 });
+
+describe('Boutique : 1 à 5 photos par produit', () => {
+  it('refuse 0 et 6 photos, accepte de 1 à 5 (la première est la principale)', async () => {
+    const seller = { uid: 'seller', email: 'seller@example.test' };
+    const db = database({ sellers: { seller: { shopActive: true, expiresAt: 'lifetime', shop: { name: 'Boutique', phone: '221700000000' } } } });
+    const handler = runtime(db, { user: seller })('pages/api/shop.js').default;
+    const photos = (n) => Array.from({ length: n }, (_, i) => `https://res.cloudinary.com/a/${i + 1}.jpg`);
+    const save = (images) => invoke(handler, { action: 'save-product', product: { produit: 'Bague', Prix: 1000, images, description: 'Desc', chain: 'bague' } });
+    for (const n of [0, 6]) {
+      const r = await save(photos(n));
+      expect(r.code).toBe(400);
+      expect(r.body.error).toMatch(n ? /5 photos au maximum/ : /au moins 1 photo/);
+    }
+    expect((await save(['javascript:alert(1)'])).code).toBe(400);
+    expect(db.read('det_produits')).toBeNull();
+    for (const n of [1, 2, 3, 4, 5]) expect((await save(photos(n))).code).toBe(200);
+    const saved = Object.values(db.read('det_produits'));
+    expect(saved.map((p) => p.images.length).sort()).toEqual([1, 2, 3, 4, 5]);
+    for (const p of saved) expect(p.Image).toBe(p.images[0]);
+  });
+});

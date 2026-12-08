@@ -38,7 +38,7 @@
 // interfaces ici (forme interne complexe, propre à ce module), suivant le
 // même principe que useAccess()/SmartImage dans les batches précédents
 // (#114, #116, #118) pour ce qui reste .js.
-import { ArrowLeft, Moon } from 'lucide-react';
+import { ArrowLeft, Moon, BookOpen } from 'lucide-react';
 import './rouwhania.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -71,7 +71,12 @@ export default function RouwhaniaPage() {
   };
   const isAdmin = !!(user && user.email && user.email.trim().toLowerCase() === SUPER_ADMIN);
 
-  const editorRef = useRef<HTMLDivElement>(null);
+  const editorRef = useRef<HTMLTextAreaElement>(null);
+  const fieldRef = useRef<HTMLDivElement>(null);
+  const [text, setText] = useState('محمد');
+  // Hauteur visible (clavier ouvert compris) : borne la liste de suggestions
+  // pour que « Afficher les Rouwhanes » reste visible juste en dessous.
+  const [viewportH, setViewportH] = useState(0);
   const [computed, setComputed] = useState<any>(null);
   const [angels, setAngels] = useState<any[]>([]);
   const [allahCards, setAllahCards] = useState<any[]>([]);
@@ -80,26 +85,41 @@ export default function RouwhaniaPage() {
   const [verses, setVerses] = useState<Verse[]>([]);
   const [suggestions, setSuggestions] = useState<Verse[]>([]);
 
-  // Contenu initial de l'éditeur + chargement des données (une fois).
+  // Chargement des données (une fois).
   useEffect(() => {
-    if (editorRef.current && !editorRef.current.textContent) {
-      editorRef.current.textContent = 'محمد';
-    }
     loadRouwhaniaAsma().then(setAsma);
     loadVerses().then(setVerses);
   }, []);
 
-  // Fermer les suggestions au clic en dehors de l'éditeur.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const update = () => setViewportH(Math.round(vv ? vv.height : window.innerHeight));
+    update();
+    vv?.addEventListener('resize', update);
+    window.addEventListener('resize', update);
+    return () => { vv?.removeEventListener('resize', update); window.removeEventListener('resize', update); };
+  }, []);
+
+  // Champ extensible : sa hauteur suit le texte.
+  useEffect(() => {
+    const el = editorRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 2 + 'px';
+  }, [text]);
+
+  // Fermer les suggestions au clic en dehors du champ et de la liste.
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
-      if (editorRef.current && !editorRef.current.parentNode?.contains(e.target as Node)) setSuggestions([]);
+      if (fieldRef.current && !fieldRef.current.contains(e.target as Node)) setSuggestions([]);
     };
     document.addEventListener('click', onDocClick);
     return () => document.removeEventListener('click', onDocClick);
   }, []);
 
-  const onEditorInput = () => {
-    const query = (editorRef.current?.textContent || '').trim();
+  const onEditorInput = (value: string) => {
+    setText(value);
+    const query = value.trim();
     if (query.length < 2) {
       setSuggestions([]);
       return;
@@ -107,27 +127,30 @@ export default function RouwhaniaPage() {
     setSuggestions(verses.filter((v) => v.verset.includes(query)).slice(0, 30));
   };
 
+  // Toucher une suggestion : le verset complet remplace la saisie, la liste
+  // se ferme.
   const pickSuggestion = (verset: string) => {
-    if (editorRef.current) editorRef.current.textContent = verset;
+    setText(verset);
     setSuggestions([]);
+    editorRef.current?.focus();
   };
 
   const onCalculate = useCallback(async () => {
-    const text = (editorRef.current?.textContent || '').trim();
-    if (!text) {
+    const value = text.trim();
+    if (!value) {
       alert('يرجى إدخال نص للتحليل');
       return;
     }
     const ok = await ensureAccess();
     if (!ok) return;
 
-    const c = computeAll(text);
+    const c = computeAll(value);
     setComputed(c);
     const { list, seventh } = buildAngelNames(c.results);
     setAngels(list);
     setAllahCards(seventh ? buildAllahCards(seventh, asma) : []);
     setSuggestions([]);
-  }, [ensureAccess, asma]);
+  }, [ensureAccess, asma, text]);
 
   const r = computed?.results;
   const showCalc = isAdmin && !!computed;
@@ -137,10 +160,13 @@ export default function RouwhaniaPage() {
 
   return (
     <div className="rw-page">
-      <div style={{ maxWidth: 1160, margin: '0 auto', padding: '12px 10px 40px' }}>
-        <Link href="/menu" className="back-btn" style={{ direction: 'ltr' }}>
-          <ArrowLeft size={18} aria-hidden="true" /> Retour
+      <header className="rw-topbar" dir="ltr">
+        <Link href="/menu" className="rw-back" aria-label="Retour">
+          <ArrowLeft size={22} aria-hidden="true" />
         </Link>
+        <h1 className="rw-title">Rouwhanes</h1>
+      </header>
+      <div className="rw-shell">
 
         <div className="main-container">
           {/* Colonne gauche : un seul bloc de formulaire, de taille CONSTANTE
@@ -157,41 +183,51 @@ export default function RouwhaniaPage() {
               celui d'un ancêtre. */}
           <div className="rw-left" dir="ltr">
             <div className="rw-form-card">
-              <h1 className="rw-title">Rouwhanes</h1>
-              <p className="rw-intro">
-                Entrez un nom ou un verset en arabe pour révéler ses rouwhanes
-                (les anges associés) et les noms d'Allah qui leur correspondent.
-              </p>
-
-              <label className="rw-field-label" htmlFor="editor">Nom ou verset en arabe</label>
-              <div className="input-container">
-                <div
+              <p className="rw-intro">Saisissez un nom ou un verset en arabe.</p>
+              <div className="rw-field" ref={fieldRef}>
+                <label className="rw-field-label" htmlFor="editor">Nom ou verset</label>
+                <textarea
                   id="editor"
                   ref={editorRef}
-                  contentEditable
-                  suppressContentEditableWarning
-                  spellCheck={false}
+                  className="rw-editor"
                   dir="rtl"
-                  data-placeholder="مثال : محمد"
-                  onInput={onEditorInput}
+                  lang="ar"
+                  rows={1}
+                  spellCheck={false}
+                  autoComplete="off"
+                  placeholder="مثال : محمد"
+                  value={text}
+                  onChange={(e) => onEditorInput(e.target.value)}
+                  aria-autocomplete="list"
+                  aria-controls="rw-suggestions"
                 />
                 {suggestions.length > 0 && (
-                  <ul className="verses-suggestions">
+                  <ul
+                    id="rw-suggestions"
+                    className="verses-suggestions"
+                    role="listbox"
+                    aria-label="Versets suggérés"
+                    style={viewportH ? { maxHeight: Math.max(132, Math.min(300, Math.round(viewportH * 0.34))) } : undefined}
+                  >
                     {suggestions.map((s, i) => (
-                      <li key={i} onMouseDown={(e) => e.preventDefault()} onClick={() => pickSuggestion(s.verset)}>
-                        {s.verset}
+                      <li key={s.id || i} role="option" aria-selected={false}>
+                        <button type="button" className="rw-suggestion" onMouseDown={(e) => e.preventDefault()} onClick={() => pickSuggestion(s.verset)}>
+                          <span className="rw-suggestion-text" dir="rtl" lang="ar">{s.verset}</span>
+                          {s.key && (
+                            <span className="rw-suggestion-ref" dir="ltr">
+                              <BookOpen size={12} aria-hidden="true" /> {s.key}
+                            </span>
+                          )}
+                        </button>
                       </li>
                     ))}
                   </ul>
                 )}
               </div>
-              <p className="rw-field-hint">Exemple déjà rempli : محمد — modifiez-le ou collez un verset entier.</p>
 
-              <div className="button-row">
-                <button className="primary-btn" onClick={onCalculate}>
-                  Calculer
-                </button>
-              </div>
+              <button type="button" className="primary-btn rw-submit" onClick={onCalculate}>
+                Afficher les Rouwhanes
+              </button>
             </div>
           </div>
 
@@ -208,7 +244,7 @@ export default function RouwhaniaPage() {
                 <div className="rw-hint-icon"><Moon size={34} strokeWidth={1.6} aria-hidden="true" /></div>
                 <div className="rw-hint-title">Les noms des rouwhanes apparaîtront ici</div>
                 <div className="rw-hint-text">
-                  Saisissez un nom ou un verset, puis lancez « Calculer » pour révéler la génération complète.
+                  Saisissez un nom ou un verset, puis touchez « Afficher les Rouwhanes » pour révéler la génération complète.
                 </div>
               </div>
             )}

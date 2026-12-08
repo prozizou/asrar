@@ -1,0 +1,76 @@
+/* Panneau Commentaires partagé (components/CommentsSheet.tsx). */
+.app-dialog.cs-overlay { padding: 0; background: rgba(0, 0, 0, .6); }
+.cs-sheet {
+  --cs-bg: #1c1c1f; --cs-line: rgba(255, 255, 255, .08); --cs-field: #26262a;
+  position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto;
+  width: 100%; max-width: 640px; height: min(78dvh, 640px); max-height: calc(100dvh - 12px);
+  display: flex; flex-direction: column;
+  background: var(--cs-bg); color: var(--text-main);
+  border: 1px solid var(--cs-line); border-bottom: 0; border-radius: 20px 20px 0 0;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, .45); overflow: hidden;
+}
+html[data-theme="light"] .cs-sheet { --cs-bg: #ffffff; --cs-line: rgba(0, 0, 0, .09); --cs-field: #f4f4f5; }
+@media (prefers-reduced-motion: no-preference) {
+  .cs-sheet { animation: cs-in .2s ease-out; }
+  @keyframes cs-in { from { transform: translateY(28px); opacity: .6; } to { transform: none; opacity: 1; } }
+}
+
+.cs-head {
+  flex: none; display: flex; align-items: center; gap: 8px;
+  min-height: 56px; padding: 6px 8px 6px 16px; border-bottom: 1px solid var(--cs-line);
+}
+.cs-title { margin: 0; font-family: var(--font-ui); font-size: 1.05rem; font-weight: 700; color: var(--text-main); }
+.cs-count {
+  min-width: 24px; padding: 0 8px; border-radius: 999px; line-height: 22px; text-align: center;
+  font-size: .78rem; font-weight: 700; color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.cs-close {
+  margin: 0 0 0 auto; width: 44px; height: 44px; padding: 0; flex: none; border: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; background: none; color: var(--text-main); cursor: pointer;
+}
+.cs-close:hover { background: var(--surface-2); }
+.cs-close svg { flex: none; }
+
+.cs-list {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: 4px 0;
+}
+.cs-list:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.cs-empty { margin: 0; padding: 36px 20px; text-align: center; color: var(--text-dim); font-size: .9rem; }
+.cs-error { color: var(--status-danger-text); }
+.cs-item { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 10px 16px; }
+.cs-item + .cs-item { border-top: 1px solid var(--cs-line); }
+.cs-avatar {
+  position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--accent) 22%, var(--cs-field)); color: var(--accent);
+  font-weight: 700; font-size: .95rem;
+}
+.cs-body { flex: 1; min-width: 0; }
+.cs-meta { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.cs-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .88rem; font-weight: 700; color: var(--text-main); }
+.cs-time { flex: none; font-size: .74rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.cs-text { margin: 2px 0 0; font-size: .95rem; line-height: 1.45; color: var(--text-main); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.cs-send-error { flex: none; margin: 0; padding: 8px 16px; font-size: .82rem; color: var(--status-danger-text); border-top: 1px solid var(--cs-line); }
+.cs-composer {
+  flex: none; display: flex; align-items: flex-end; gap: 8px;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--cs-line); background: var(--cs-bg);
+}
+.cs-input {
+  flex: 1; min-width: 0; min-height: 44px; max-height: 112px; margin: 0; padding: 11px 14px;
+  border: 1px solid var(--cs-line); border-radius: 22px; background: var(--cs-field); color: var(--text-main);
+  font: inherit; font-size: 1rem; line-height: 1.35; resize: none; outline: none;
+}
+.cs-input::placeholder { color: var(--text-dim); }
+.cs-input:focus { border-color: var(--accent); }
+.cs-send {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  width: auto; height: 44px; margin: 0; padding: 0 14px; border: 0; border-radius: 22px;
+  background: var(--accent); color: var(--button-ink); font: inherit; font-size: .92rem; font-weight: 700; cursor: pointer;
+}
+.cs-send svg { flex: none; }
+.cs-send:disabled { opacity: .45; cursor: default; }
+.cs-spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: cs-spin .8s linear infinite; }
+@keyframes cs-spin { to { transform: rotate(360deg); } }

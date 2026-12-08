@@ -70,7 +70,7 @@ test('la bibliothèque garde ses titres masqués et conserve un commentaire apr�
   await expect(dialog).toBeVisible();
   await page.route('**/api/book-social', (route) => route.request().postDataJSON()?.action === 'comment'
     ? route.fulfill({ status: 503, json: { error: 'Panne simulée' } }) : route.fallback());
-  const input = dialog.getByRole('textbox', { name: 'Écrire un commentaire' }); await input.fill('Mon commentaire à conserver.');
+  const input = dialog.getByRole('textbox', { name: 'Votre commentaire' }); await input.fill('Mon commentaire à conserver.');
   await dialog.getByRole('button', { name: 'Envoyer', exact: true }).click();
   await expect(dialog.getByRole('alert')).toContainText('Votre texte est conservé');
   await expect(input).toHaveValue('Mon commentaire à conserver.');
@@ -122,8 +122,9 @@ test('les neuf tailles de carrés affichent des valeurs lisibles sans déborder 
 
 test('la suppression vendeur exige une confirmation et conserve le produit si le serveur échoue', async ({ page, login }) => {
   await page.setViewportSize({ width: 320, height: 800 }); await login('seller'); await page.goto('/boutique');
-  const remove = page.getByRole('button', { name: 'Supprimer « Produit de test »', exact: true });
-  await remove.click(); const dialog = page.getByRole('dialog', { name: 'Supprimer le produit', exact: true });
+  const remove = page.getByRole('button', { name: 'Actions pour « Produit de test »', exact: true });
+  await remove.click(); await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Supprimer « Produit de test »', exact: true });
   await page.route('**/api/shop', (route) => route.request().postDataJSON()?.action === 'delete-product'
     ? route.fulfill({ status: 503, json: { error: 'Panne simulée' } }) : route.fallback());
   await dialog.getByRole('button', { name: 'Supprimer', exact: true }).click();

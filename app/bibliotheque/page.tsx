@@ -193,20 +193,22 @@ export default function BibliothequePage() {
   const submitComment = async (text: string) => {
     if (!commentBook) return false;
     const key = commentBook._key;
+    let posted: Comment | null = null;
     try {
-      await apiPost('book-social', { action: 'comment', bookKey: key, text });
+      posted = (await apiPost('book-social', { action: 'comment', bookKey: key, text })).comment || null;
     } catch {
-      setCommentsError('Le commentaire n’a pas été envoyé. Votre texte est conservé ; réessayez.');
-      return false;
+      return false; // le panneau conserve le brouillon et propose de réessayer
     }
-    // L’écriture confirmée ne doit pas être répétée si seule la relecture échoue.
+    // Commentaire confirmé : ajouté tout de suite (le plus récent en bas),
+    // puis liste et compteur rafraîchis sans répéter l'écriture.
+    if (posted) setComments((prev) => [...prev, posted as Comment]);
     try {
       const r = await apiPost('book-social', { action: 'list', bookKey: key });
       setSocial((prev) => ({ ...prev, [key]: { ...prev[key], comments: r.comments.length } }));
       setComments(r.comments || []);
       setCommentsError('');
     } catch {
-      setCommentsError('Commentaire envoyé. Fermez puis rouvrez les commentaires pour actualiser la liste.');
+      /* la liste locale reste à jour */
     }
     return true;
   };

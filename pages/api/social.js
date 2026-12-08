@@ -42,6 +42,7 @@ const { setCors, parseBody } = require("../../server/http");
 const { rateLimit } = require("../../lib/rateLimit");
 const { reportError } = require("../../server/log");
 const { cleanStars } = require("../../lib/reviews");
+const { publicComments, anonymousCommentCounts, authorName } = require("../../server/publicAuthors");
 const { SECRET_CATS } = require("../../server/sources");
 
 // Catégories réellement utilisées par l'application : produits et boutiques
@@ -89,7 +90,8 @@ export default async function handler(req, res) {
       const [likes, comments] = await Promise.all([bulk(db, "ratings/product"), bulk(db, "comments/product")]);
       return res.status(200).json({
         likes,
-        comments,
+        // Nombre de commentaires seulement : jamais d'auteur (e-mail, uid).
+        comments: anonymousCommentCounts(comments, cleanStars),
         // Les anciens compteurs étaient des clics WhatsApp, pas des ventes.
         orders: {},
       });
@@ -100,13 +102,13 @@ export default async function handler(req, res) {
       // vendorComments (avis, avec `stars`? — voir lib/reviews.js avgStars) :
       // champ AJOUTÉ, jamais retiré — compat ascendante avec les appelants
       // qui ne lisaient jusqu'ici que vendorLikes.
-      return res.status(200).json({ vendorLikes, vendorComments });
+      return res.status(200).json({ vendorLikes, vendorComments: anonymousCommentCounts(vendorComments, cleanStars) });
     }
 
     if (action === "formation-popularity") {
       // Pas de likes pour les formations, seulement des avis (étoiles) —
       // voir lib/reviews.js avgStars.
-      return res.status(200).json({ comments: await bulk(db, "comments/formation") });
+      return res.status(200).json({ comments: anonymousCommentCounts(await bulk(db, "comments/formation"), cleanStars) });
     }
 
     // — Actions ciblées sur un secret/produit/vendeur précis —
@@ -123,17 +125,11 @@ export default async function handler(req, res) {
         commentsRef.once("value"),
       ]);
       const likes = likesSnap.val() || {};
-      const comments = [];
-      commentsSnap.forEach((child) => {
-        const c = child.val() || {};
-        comments.push({
-          id: child.key,
-          email: c.email || c.pseudo || "Utilisateur",
-          photo: c.photo || "",
-          text: c.text || "",
-          stars: cleanStars(c.stars), // null si ce commentaire n'est pas un avis
-        });
-      });
+      const raw = [];
+      commentsSnap.forEach((child) => { raw.push({ id: child.key, record: child.val() || {} }); });
+      // Identité publique : nom de profil et photo, jamais l'e-mail ni l'uid
+      // (server/publicAuthors.js). `stars` : null si ce n'est pas un avis.
+      const comments = await publicComments(raw, { withStars: (c) => cleanStars(c.stars) });
       return res.status(200).json({
         liked: !!likes[user.uid],
         likeCount: Object.keys(likes).length,
@@ -167,12 +163,16 @@ export default async function handler(req, res) {
       // ordinaire, comme avant (Secrets, Marché produit).
       const stars = cleanStars(body.stars);
       const photo = user.picture || "";
-      const record = { uid: user.uid, email: user.email || "", photo, text, timestamp: Date.now() };
+      const name = authorName(user);
+      // L'e-mail reste stocké pour la modération, jamais renvoyé.
+      const record = { uid: user.uid, email: user.email || "", photo, text, timestamp: Date.now(),
+        ...(name ? { name, nameSource: "profile" } : {}) };
       if (stars != null) record.stars = stars;
       const ref = await commentsRef.push(record);
       invalidatePublicCatalog(db, "comments/" + cat);
       await notifyOwner(db, cat, key, user, commentNotification, { preview: text, stars }, `comment:${cat}:${key}:${ref.key}`);
-      return res.status(200).json({ comment: { id: ref.key, email: user.email || "", photo, text, stars } });
+      const [comment] = await publicComments([{ id: ref.key, record }], { withStars: (c) => cleanStars(c.stars) });
+      return res.status(200).json({ comment });
     }
 
     return res.status(400).json({ error: "Action inconnue." });

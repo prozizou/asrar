@@ -18,6 +18,7 @@
 
 const { verifyUser } = require("../../server/access");
 const { vendorKey } = require("../../lib/market");
+const { photoCountError, MAX_PHOTOS } = require("../../lib/productPhotos");
 const { app } = require("../../server/grant");
 const { getSeller, isActiveSeller, getBoutiqueByEmail } = require("../../server/sellers");
 const { setCors, parseBody, safeUrl } = require("../../server/http");
@@ -170,14 +171,17 @@ export default async function handler(req, res) {
         ? ((seller && seller.shop && seller.shop.phone) || "")
         : ((boutique && boutique.number) || "");
 
-      // Galerie : 2 images minimum, 5 maximum (contrôle aussi côté serveur).
-      // safeUrl() rejette toute URL piégée (quotes, chevrons, javascript:, …) :
-      // impossible d'injecter du code via une URL d'image.
-      const images = Array.isArray(product.images)
-        ? product.images.map((u) => safeUrl(u, 500)).filter(Boolean).slice(0, 5)
-        : [];
-      if (images.length < 2) {
-        return res.status(400).json({ error: "Ajoutez au moins 2 images valides (https) du produit." });
+      // Photos : 1 obligatoire, 5 au maximum (lib/productPhotos.js, même
+      // règle que le formulaire). Six photos envoyées sont refusées, pas
+      // tronquées. safeUrl() rejette toute URL piégée (quotes, chevrons,
+      // javascript:, …) : impossible d'injecter du code via une URL d'image.
+      const sent = Array.isArray(product.images) ? product.images : [];
+      if (sent.length > MAX_PHOTOS) {
+        return res.status(400).json({ error: photoCountError(sent.length) });
+      }
+      const images = sent.map((u) => safeUrl(u, 500)).filter(Boolean);
+      if (photoCountError(images.length)) {
+        return res.status(400).json({ error: "Ajoutez au moins 1 photo valide (https) du produit." });
       }
       if (!str(product.description, 1000)) {
         return res.status(400).json({ error: "La description est requise." });
@@ -205,7 +209,7 @@ export default async function handler(req, res) {
         produit: nom,
         Prix: prix,
         devise: str(product.devise, 8) || "FCFA",
-        images: images,              // galerie (2 à 5)
+        images: images,              // galerie (1 à 5), la première est la principale
         Image: images[0],            // compat : image principale
         description: str(product.description, 1000),
         number: digits(shopPhone, 20),   // téléphone repris de la fiche boutique
