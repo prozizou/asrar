@@ -206,7 +206,41 @@ test('téléchargement automatique des vocaux, lecture immédiate', async ({ bro
   // La progression avance pendant la lecture (barres allumées).
   await voices.nth(2).getByRole('button', { name: 'Lire le message vocal' }).click();
   await expect.poll(() => voices.nth(2).locator('.ac-voice-wave span.on').count(), { timeout: 4000 }).toBeGreaterThan(5);
-  await voices.nth(2).getByRole('button', { name: 'Mettre en pause' }).click();
+  // Glissement sur la forme d'onde pendant la lecture : position visée
+  // affichée, aucun chargement, compteur et curseur d'accord, lecture
+  // poursuivie depuis la position choisie.
+  const v = voices.nth(2);
+  const wave = v.locator('.ac-voice-wave');
+  const box = (await wave.boundingBox())!;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(box.x + box.width * 0.1, y);
+  await page.mouse.down();
+  for (const f of [0.3, 0.6, 0.9, 0.5]) {
+    await page.mouse.move(box.x + box.width * f, y, { steps: 4 });
+    await expect(v.locator('.ac-voice-time')).toHaveText(`0:0${Math.round(f * 4)}`);
+    await expect(wave).toHaveAttribute('aria-valuenow', String(Math.round(f * 4)));
+    await expect(v.getByRole('button', { name: 'Mettre en pause' })).toBeVisible();
+  }
+  await page.mouse.up();
+  await expect(v.getByRole('button', { name: 'Mettre en pause' })).toBeVisible();
+  const at = await page.evaluate(() => [...document.querySelectorAll('audio')].find((a) => !a.paused)?.currentTime ?? -1);
+  expect(at).toBeGreaterThanOrEqual(1.8);
+  expect(at).toBeLessThan(3.5);
+  // Jamais plus que la durée réelle.
+  for (let i = 0; i < 6; i++) {
+    expect(await v.locator('.ac-voice-time').textContent()).toMatch(/^0:0[0-4]$/);
+    await page.waitForTimeout(150);
+  }
+  await v.getByRole('button', { name: 'Mettre en pause' }).click();
+  // En pause : le déplacement garde la pause, puis la lecture repart de là.
+  await page.mouse.click(box.x + box.width * 0.75, y);
+  await expect(v.getByRole('button', { name: 'Lire le message vocal' })).toBeVisible();
+  await expect(v.locator('.ac-voice-time')).toHaveText('0:03');
+  await v.getByRole('button', { name: 'Lire le message vocal' }).click();
+  await expect(v.getByRole('button', { name: 'Mettre en pause' })).toBeVisible();
+  const resumed = await page.evaluate(() => [...document.querySelectorAll('audio')].find((a) => !a.paused)?.currentTime ?? -1);
+  expect(resumed).toBeGreaterThanOrEqual(2.7);
+  await v.getByRole('button', { name: 'Mettre en pause' }).click();
   // Lecture immédiate, sans nouveau téléchargement ni état « Chargement ».
   for (let i = 0; i < 3; i++) {
     const v = voices.nth(i);

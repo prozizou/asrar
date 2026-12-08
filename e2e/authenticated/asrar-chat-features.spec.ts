@@ -195,9 +195,17 @@ test('photo convertie en WebP réduit avant l’envoi', async ({ browser, login 
   const page = await context.newPage();
   await login('seller', page);
   const convs = (await app().database().ref('ac_user_convs/fixture-seller').once('value')).val();
+  // Historique lent : chargement affiché, jamais « Aucun message ».
+  await page.route('**/api/asrar-chat', async (route) => {
+    if (route.request().postData()?.includes('"msg.list"')) await new Promise((r) => setTimeout(r, 1500));
+    return route.fallback();
+  });
   await page.goto('/asrar-chat?c=' + encodeURIComponent(Object.keys(convs)[0]));
   const room = page.getByRole('dialog', { name: 'Cercle du soir' });
+  await expect(room.getByText('Chargement des messages…')).toBeVisible();
+  await expect(room.getByText(/Aucun message|Dites bonjour/)).toHaveCount(0);
   await expect(room.getByText('Bienvenue à tous')).toBeVisible();
+  await expect(room.getByText('Chargement des messages…')).toHaveCount(0);
   // Photo PNG 3000×2000 (dégradé bruité) générée dans le navigateur.
   const png = Buffer.from(await page.evaluate(async () => {
     const c = document.createElement('canvas'); c.width = 3000; c.height = 2000;
