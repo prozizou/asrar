@@ -109,6 +109,23 @@ test('vocaux, réessai, réseau lent et retour au message cité', async ({ brows
   await page.waitForTimeout(300);
   await expect(stallVoice.locator('.ac-voice-wave')).toHaveAttribute('aria-valuenow', before!);
 
+  // Retour dans Asrar Chat (application relancée) : les vocaux déjà écoutés
+  // sont relus depuis l'appareil, sans nouveau téléchargement.
+  const downloaded = { ...hits };
+  await page.goto('/asrar-chat?c=' + encodeURIComponent(cid));
+  await expect(room.getByText('Je réponds à ton premier message')).toBeVisible();
+  for (const v of [room.locator('.ac-voice').nth(0), room.locator('.ac-voice').nth(1)]) {
+    await v.getByRole('button', { name: 'Lire le message vocal' }).click();
+    await expect(v.getByRole('button', { name: 'Mettre en pause' })).toBeVisible({ timeout: 5000 });
+    await expect(v.getByText(/Chargement|Téléchargement/)).toHaveCount(0);
+    await v.getByRole('button', { name: 'Mettre en pause' }).click();
+  }
+  // Ancien vocal sans durée enregistrée : durée relue du cache dès l'affichage.
+  await page.goto('/asrar-chat?c=' + encodeURIComponent(cid));
+  await expect(room.locator('.ac-voice').nth(0).locator('.ac-voice-time')).toHaveText('0:04');
+  expect(hits.ancien).toBe(downloaded.ancien);
+  expect(hits.lent).toBe(downloaded.lent);
+
   // Citation : auteur + aperçu ; toucher → retour au message d'origine (page plus ancienne).
   const quote = room.getByRole('button', { name: 'Voir le message cité de seller' });
   await expect(quote).toContainText('Message d’origine à retrouver');
