@@ -59,6 +59,8 @@ export default function ChatRoom({ cid, thread, onClose }: { cid: string; thread
   const [conv, setConv] = useState<any>(null);
   const [error, setError] = useState('');
   const [messages, setMessages] = useState<any[]>([]);
+  // Historique reçu au moins une fois : avant, chargement (jamais « Aucun message »).
+  const [loaded, setLoaded] = useState(false);
   const [authors, setAuthors] = useState<Record<string, any>>({});
   const [meta, setMeta] = useState<any>({});
   const [hasMore, setHasMore] = useState(false);
@@ -102,6 +104,7 @@ export default function ChatRoom({ cid, thread, onClose }: { cid: string; thread
         return [...older, ...keepMediaUrls(prev, r.messages, Date.now(), staleUrls.current)];
       });
       setAuthors((a) => ({ ...a, ...r.authors }));
+      setLoaded(true);
       setMeta({ peerReadAt: r.peerReadAt || 0, peerReadMid: r.peerReadMid || '', readCount: r.readCount || {} });
       if (first) setHasMore(r.hasMore);
       const last = r.messages[r.messages.length - 1];
@@ -295,7 +298,8 @@ export default function ChatRoom({ cid, thread, onClose }: { cid: string; thread
         {error && !conv ? <ErrorState error={error} onRetry={() => { loadConv(); loadMessages(); }} /> : !conv ? <Loading /> : (
           <>
             {hasMore && <button type="button" className="ac-btn text small ac-older" onClick={loadOlder}>Messages précédents</button>}
-            {visible.length === 0 && !pending.length && <p className="ac-room-empty">{conv.type === 'channel' ? 'Aucune publication pour l’instant.' : 'Aucun message. Dites bonjour !'}</p>}
+            {!loaded && visible.length === 0 && (error ? <ErrorState error={error} onRetry={() => { setError(''); loadMessages(); }} /> : <Loading label="Chargement des messages…" />)}
+            {loaded && visible.length === 0 && !pending.length && <p className="ac-room-empty">{conv.type === 'channel' ? 'Aucune publication pour l’instant.' : 'Aucun message. Dites bonjour !'}</p>}
             {visible.map((m, i) => {
               const prev = visible[i - 1];
               const newDay = !prev || dayKey(prev.at) !== dayKey(m.at);

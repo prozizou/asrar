@@ -46,6 +46,25 @@ async function fromDisk(id: string, media: any): Promise<Cached | null> {
 }
 let current: HTMLAudioElement | null = null; // un seul vocal à la fois
 
+// Vocaux affichés : à la fin d'un vocal, le suivant de la même discussion
+// (le premier qui le suit dans la page) démarre seul, comme sur WhatsApp.
+type Player = { root: () => HTMLElement | null; play: () => void };
+const players = new Set<Player>();
+function playNext(from: HTMLElement | null) {
+  const list = from?.closest('.ac-room-list');
+  if (!from || !list) return;
+  let next: Player | null = null;
+  let nextEl: HTMLElement | null = null;
+  for (const p of players) {
+    const el = p.root();
+    if (!el || !list.contains(el) || !(from.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+    if (!nextEl || el.compareDocumentPosition(nextEl) & Node.DOCUMENT_POSITION_FOLLOWING) { next = p; nextEl = el; }
+  }
+  if (!next || !nextEl) return;
+  nextEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  next.play();
+}
+
 // ── Téléchargement automatique (comme WhatsApp) ────────────────────────────
 // Un vocal qui apparaît à l'écran est téléchargé en arrière-plan puis rangé
 // sur l'appareil : au toucher, il se lit tout de suite. Discret : un échec
@@ -146,10 +165,22 @@ export default function VoiceNote({ id, media, mine, onStale }: {
   const [pct, setPct] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [time, setTime] = useState(0);
-  const [duration, setDuration] = useState<number>(hit?.duration || Number(media.duration) || 0);
+  // Durée de référence, la même pour le compteur et la forme d'onde : celle
+  // du décodage (exacte) l'emporte sur la durée enregistrée, elle-même
+  // préférée aux métadonnées du lecteur (fausses pour un WebM du micro sans
+  // index : 8:23, 30:30… au fil des déplacements).
+  const [duration, setDurationState] = useState<number>(hit?.duration || Number(media.duration) || 0);
+  const exact = useRef(!!hit?.duration);
+  const setDuration = (d: number, isExact = true) => {
+    if (!(Number.isFinite(d) && d > 0)) return;
+    if (isExact) exact.current = true;
+    setDurationState(d);
+  };
+  // Position visée pendant un glissement (aucun déplacement réel avant le relâchement).
+  const [drag, setDrag] = useState<number | null>(null);
+  const bufferTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [peaks, setPeaks] = useState<number[]>(() => hit?.peaks || pseudoPeaks(id, BARS));
   const [rate, setRate] = useState(1);
-  const [scrubbing, setScrubbing] = useState(false);
 
   // Vocal déjà présent sur l'appareil : forme d'onde et durée réelles dès
   // l'affichage, et lecture sans téléchargement.
@@ -167,6 +198,12 @@ export default function VoiceNote({ id, media, mine, onStale }: {
 
   // Téléchargement automatique dès que le vocal approche de l'écran.
   const rootRef = useRef<HTMLDivElement>(null);
+  const playRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    const p: Player = { root: () => rootRef.current, play: () => playRef.current() };
+    players.add(p);
+    return () => { players.delete(p); };
+  }, []);
   useEffect(() => {
     const el = rootRef.current;
     if (!el || cache.has(id) || !autoVoiceEnabled() || typeof IntersectionObserver === 'undefined') return;
@@ -271,8 +308,12 @@ export default function VoiceNote({ id, media, mine, onStale }: {
       a.src = src;
     }
     a.playbackRate = rate;
-    const d = duration || (Number.isFinite(a.duration) ? a.duration : 0);
-    if (pendingSeek.current !== null && d) { a.currentTime = pendingSeek.current * d; pendingSeek.current = null; }
+    if (pendingSeek.current !== null) {
+      const t = pendingSeek.current;
+      pendingSeek.current = null;
+      if (a.readyState >= 1) a.currentTime = t;
+      else a.addEventListener('loadedmetadata', () => { a.currentTime = t; }, { once: true });
+    }
     if (current && current !== a) current.pause();
     current = a;
     try { await a.play(); }
@@ -281,6 +322,8 @@ export default function VoiceNote({ id, media, mine, onStale }: {
       fail(e?.name === 'NotSupportedError' ? 'Format non lu par cet appareil.' : 'Lecture impossible. Touchez pour réessayer.');
     }
   };
+
+  playRef.current = () => { play(); };
 
   const toggle = () => {
     const a = audioRef.current;
@@ -309,18 +352,22 @@ export default function VoiceNote({ id, media, mine, onStale }: {
   }, [media.url]);
 
   const known = duration || 0;
-  // Durée réelle du fichier (métadonnées, fin de lecture) : corrige une durée
-  // enregistrée fausse (anciens vocaux : estimation Cloudinary).
-  const fixDuration = (d: number) => { if (Number.isFinite(d) && d > 0 && (!known || Math.abs(d - known) > 1)) setDuration(d); };
-  const frac = known ? Math.min(1, time / known) : 0;
+  // Métadonnées du lecteur : seulement si aucune autre durée n'est connue.
+  const metaDuration = (d: number) => { if (!known) setDuration(d, false); };
+  const clampTime = (t: number) => Math.max(0, known ? Math.min(t, known) : t);
+  const pos = drag !== null ? drag * known : clampTime(time);
+  const frac = known ? Math.min(1, pos / known) : 0;
 
-  const seek = (f: number) => {
-    const a = audioRef.current;
+  /** Applique une position (fraction) une seule fois, sans changer lecture/pause. */
+  const commit = (f: number) => {
     f = Math.max(0, Math.min(1, f));
-    if (a && srcRef.current && known) { a.currentTime = f * known; setTime(f * known); return; }
-    pendingSeek.current = f;
-    if (known) setTime(f * known);
-    if (status !== 'loading') play();
+    if (!known) return;
+    // Pas tout à fait la fin : sinon le vocal se termine et repart à zéro.
+    const t = Math.min(f * known, Math.max(0, known - 0.25));
+    setTime(t);
+    const a = audioRef.current;
+    if (a && srcRef.current && a.readyState >= 1) { a.currentTime = t; pendingSeek.current = null; }
+    else pendingSeek.current = t; // appliqué à la prochaine lecture
   };
   const fromPointer = (e: React.PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -334,7 +381,7 @@ export default function VoiceNote({ id, media, mine, onStale }: {
   };
 
   const label = status === 'playing' ? 'Mettre en pause' : status === 'error' ? 'Réessayer' : status === 'loading' ? 'Annuler le téléchargement' : 'Lire le message vocal';
-  const shown = status === 'playing' || time > 0 ? time : known;
+  const shown = drag !== null || status === 'playing' || time > 0 ? pos : known;
   return (
     <div ref={rootRef} className={'ac-voice' + (mine ? ' mine' : '') + (status === 'error' ? ' error' : '')} dir="ltr">
       <button type="button" className="ac-voice-btn" aria-label={label} onClick={toggle}>
@@ -344,21 +391,22 @@ export default function VoiceNote({ id, media, mine, onStale }: {
           : <Play size={22} fill="currentColor" aria-hidden="true" />}
       </button>
       <div className="ac-voice-main">
-        <div className={'ac-voice-wave' + (scrubbing ? ' scrubbing' : '')} role="slider" tabIndex={0}
-          aria-label="Position dans le vocal" aria-valuemin={0} aria-valuemax={Math.round(known)} aria-valuenow={Math.round(time)}
-          aria-valuetext={`${formatClock(time)} sur ${formatClock(known)}`}
-          onPointerDown={(e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); setScrubbing(true); seek(fromPointer(e)); }}
-          onPointerMove={(e) => { if (scrubbing) seek(fromPointer(e)); }}
-          onPointerUp={() => setScrubbing(false)} onPointerCancel={() => setScrubbing(false)}
+        <div className={'ac-voice-wave' + (drag !== null ? ' scrubbing' : '')} role="slider" tabIndex={0}
+          aria-label="Position dans le vocal" aria-valuemin={0} aria-valuemax={Math.round(known)} aria-valuenow={Math.round(pos)}
+          aria-valuetext={`${formatClock(pos)} sur ${formatClock(known)}`}
+          onPointerDown={(e) => { e.stopPropagation(); if (!known) return; e.currentTarget.setPointerCapture?.(e.pointerId); setDrag(fromPointer(e)); }}
+          onPointerMove={(e) => { if (drag !== null) setDrag(fromPointer(e)); }}
+          onPointerUp={(e) => { if (drag === null) return; const f = fromPointer(e); setDrag(null); commit(f); }}
+          onPointerCancel={() => setDrag(null)}
           onKeyDown={(e) => {
             if (!known) return;
-            if (e.key === 'ArrowRight') { e.preventDefault(); seek((time + 5) / known); }
-            if (e.key === 'ArrowLeft') { e.preventDefault(); seek((time - 5) / known); }
+            if (e.key === 'ArrowRight') { e.preventDefault(); commit((pos + 5) / known); }
+            if (e.key === 'ArrowLeft') { e.preventDefault(); commit((pos - 5) / known); }
           }}>
           {peaks.map((p, i) => (
             <span key={i} className={(i + 0.5) / peaks.length <= frac ? 'on' : ''} style={{ height: `${Math.round(p * 100)}%` }} />
           ))}
-          {(status === 'playing' || time > 0) && <i className="ac-voice-knob" style={{ left: `${frac * 100}%` }} aria-hidden="true" />}
+          {(drag !== null || status === 'playing' || time > 0) && <i className="ac-voice-knob" style={{ left: `${frac * 100}%` }} aria-hidden="true" />}
         </div>
       </div>
       <span className="ac-voice-time">{known || time ? formatClock(shown) : '–:––'}</span>
@@ -372,12 +420,23 @@ export default function VoiceNote({ id, media, mine, onStale }: {
       <audio ref={audioRef} preload="none" hidden
         onPlay={() => setStatus('playing')}
         onPause={() => setStatus((s) => (s === 'playing' ? 'ready' : s))}
-        onWaiting={() => setStatus((s) => (s === 'playing' ? 'loading' : s))}
-        onPlaying={() => setStatus('playing')}
-        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-        onLoadedMetadata={(e) => fixDuration(e.currentTarget.duration)}
-        onDurationChange={(e) => fixDuration(e.currentTarget.duration)}
-        onEnded={(e) => { fixDuration(e.currentTarget.currentTime); setTime(0); setStatus('ready'); }}
+        onWaiting={() => {
+          // Attente brève (déplacement dans le fichier) : pas d'indicateur de chargement.
+          if (bufferTimer.current) clearTimeout(bufferTimer.current);
+          bufferTimer.current = setTimeout(() => setStatus((s) => (s === 'playing' ? 'loading' : s)), 700);
+        }}
+        onPlaying={() => { if (bufferTimer.current) clearTimeout(bufferTimer.current); setStatus('playing'); }}
+        onSeeked={() => { if (bufferTimer.current) clearTimeout(bufferTimer.current); setStatus((s) => (s === 'loading' && audioRef.current && !audioRef.current.paused ? 'playing' : s)); }}
+        onTimeUpdate={(e) => { if (bufferTimer.current) clearTimeout(bufferTimer.current); setTime(clampTime(e.currentTarget.currentTime)); }}
+        onLoadedMetadata={(e) => metaDuration(e.currentTarget.duration)}
+        onDurationChange={(e) => metaDuration(e.currentTarget.duration)}
+        onEnded={(e) => {
+          // Fin réelle : corrige une durée qui n'a pas été décodée.
+          const t = e.currentTarget.currentTime;
+          if (!exact.current && t > 0.5 && Number.isFinite(t)) setDuration(t, false);
+          setTime(0); setStatus('ready');
+          playNext(rootRef.current);
+        }}
         onError={() => { if (srcRef.current) fail(srcRef.current.startsWith('blob:') ? 'Format non lu par cet appareil.' : 'Lecture impossible. Touchez pour réessayer.', !srcRef.current.startsWith('blob:')); }} />
     </div>
   );
