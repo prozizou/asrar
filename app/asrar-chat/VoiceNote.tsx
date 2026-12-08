@@ -46,6 +46,25 @@ async function fromDisk(id: string, media: any): Promise<Cached | null> {
 }
 let current: HTMLAudioElement | null = null; // un seul vocal à la fois
 
+// Vocaux affichés : à la fin d'un vocal, le suivant de la même discussion
+// (le premier qui le suit dans la page) démarre seul, comme sur WhatsApp.
+type Player = { root: () => HTMLElement | null; play: () => void };
+const players = new Set<Player>();
+function playNext(from: HTMLElement | null) {
+  const list = from?.closest('.ac-room-list');
+  if (!from || !list) return;
+  let next: Player | null = null;
+  let nextEl: HTMLElement | null = null;
+  for (const p of players) {
+    const el = p.root();
+    if (!el || !list.contains(el) || !(from.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+    if (!nextEl || el.compareDocumentPosition(nextEl) & Node.DOCUMENT_POSITION_FOLLOWING) { next = p; nextEl = el; }
+  }
+  if (!next || !nextEl) return;
+  nextEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  next.play();
+}
+
 // ── Téléchargement automatique (comme WhatsApp) ────────────────────────────
 // Un vocal qui apparaît à l'écran est téléchargé en arrière-plan puis rangé
 // sur l'appareil : au toucher, il se lit tout de suite. Discret : un échec
@@ -179,6 +198,12 @@ export default function VoiceNote({ id, media, mine, onStale }: {
 
   // Téléchargement automatique dès que le vocal approche de l'écran.
   const rootRef = useRef<HTMLDivElement>(null);
+  const playRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    const p: Player = { root: () => rootRef.current, play: () => playRef.current() };
+    players.add(p);
+    return () => { players.delete(p); };
+  }, []);
   useEffect(() => {
     const el = rootRef.current;
     if (!el || cache.has(id) || !autoVoiceEnabled() || typeof IntersectionObserver === 'undefined') return;
@@ -298,6 +323,8 @@ export default function VoiceNote({ id, media, mine, onStale }: {
     }
   };
 
+  playRef.current = () => { play(); };
+
   const toggle = () => {
     const a = audioRef.current;
     if (!a) return;
@@ -408,6 +435,7 @@ export default function VoiceNote({ id, media, mine, onStale }: {
           const t = e.currentTarget.currentTime;
           if (!exact.current && t > 0.5 && Number.isFinite(t)) setDuration(t, false);
           setTime(0); setStatus('ready');
+          playNext(rootRef.current);
         }}
         onError={() => { if (srcRef.current) fail(srcRef.current.startsWith('blob:') ? 'Format non lu par cet appareil.' : 'Lecture impossible. Touchez pour réessayer.', !srcRef.current.startsWith('blob:')); }} />
     </div>

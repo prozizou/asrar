@@ -241,6 +241,15 @@ test('téléchargement automatique des vocaux, lecture immédiate', async ({ bro
   const resumed = await page.evaluate(() => [...document.querySelectorAll('audio')].find((a) => !a.paused)?.currentTime ?? -1);
   expect(resumed).toBeGreaterThanOrEqual(2.7);
   await v.getByRole('button', { name: 'Mettre en pause' }).click();
+  // Fin d'un vocal : le suivant démarre seul.
+  const first = voices.nth(0), second = voices.nth(1);
+  await first.getByRole('button', { name: 'Lire le message vocal' }).click();
+  await expect(first.getByRole('button', { name: 'Mettre en pause' })).toBeVisible();
+  const fb = (await first.locator('.ac-voice-wave').boundingBox())!;
+  await page.mouse.click(fb.x + fb.width * 0.98, fb.y + fb.height / 2);
+  await expect(second.getByRole('button', { name: 'Mettre en pause' })).toBeVisible({ timeout: 5000 });
+  await expect(first.getByRole('button', { name: 'Lire le message vocal' })).toBeVisible();
+  await second.getByRole('button', { name: 'Mettre en pause' }).click();
   // Lecture immédiate, sans nouveau téléchargement ni état « Chargement ».
   for (let i = 0; i < 3; i++) {
     const v = voices.nth(i);
