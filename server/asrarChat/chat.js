@@ -12,7 +12,9 @@ const {
   isBlocked, publicProfile, profilesByUid,
 } = require("./core");
 const { deliver, publicUrl } = require("./media");
-const { notifyUsers } = require("../notify");
+const { notifyUsersNow } = require("../notify");
+const { afterResponse } = require("../notificationScheduler");
+const { reportError } = require("../log");
 const {
   normalizeConvInput, CONV_ERRORS, dmId, canPost, canModerate, cleanParagraph, cleanLine, normalizeAsset,
   MESSAGE_MAX, REACTIONS, GROUP_MEMBERS_MAX, assetKind, normalizeHandle,
@@ -393,22 +395,22 @@ async function messageInfo(db, user, body) {
 
 // Notifications façon messagerie : chaque message notifie (regroupés par
 // discussion : même étiquette, la notification est remplacée et ressonne),
-// au plus une fois toutes les NOTIFY_GAP_MS par membre pour une rafale.
+// livrée immédiatement (chemin rapide, après la réponse HTTP).
 // Titre avec le nombre de messages non lus, corps avec les dernières lignes.
 // Seul le premier message d'une série entre dans le centre de notifications
 // (et part sur WhatsApp si activé) ; les suivants ne sont que des push.
-const NOTIFY_GAP_MS = 8_000;
 const UNREAD_WINDOW = 10;
 const NOTIFY_LINES = 4;
 
-async function notifyRecipients(db, cid, c, sender) {
-  const members = (await read(db, `${P.members}/${cid}`)) || {};
-  if (c.type !== "channel") await inboxSignal(db, Object.keys(members));
-  const now = Date.now();
-  const recipients = Object.entries(members)
-    .filter(([uid, v]) => uid !== sender.uid && v && !v.muted && now - (Number(v.notifiedAt) || 0) >= NOTIFY_GAP_MS);
-  if (!recipients.length) return;
-  const snap = await db.ref(P.messages + "/" + cid).limitToLast(UNREAD_WINDOW).once("value");
+async function notifyRecipients(db, cid, c, sender, mid) {
+  // Membres et derniers messages lus en parallèle.
+  const [members, snap] = await Promise.all([
+    read(db, `${P.members}/${cid}`).then((v) => v || {}),
+    db.ref(P.messages + "/" + cid).limitToLast(UNREAD_WINDOW).once("value"),
+  ]);
+  const signalled = c.type !== "channel" ? inboxSignal(db, Object.keys(members)) : null;
+  const recipients = Object.entries(members).filter(([uid, v]) => uid !== sender.uid && v && !v.muted);
+  if (!recipients.length) { await signalled; return; }
   const recent = [];
   snap.forEach((child) => { const v = child.val(); if (v && !v.deleted) recent.push({ ...v, id: child.key }); });
   const dm = c.type === "dm";
@@ -418,7 +420,6 @@ async function notifyRecipients(db, cid, c, sender) {
 
   // Les non-lus d'un membre forment la fin de `recent` : même nombre → même texte.
   const groups = new Map();
-  const updates = {};
   for (const [uid, v] of recipients) {
     const lastRead = Number(v.lastReadAt) || 0;
     // Clés push triées dans le temps ; sans message lu, l'heure d'arrivée suffit.
@@ -430,16 +431,13 @@ async function notifyRecipients(db, cid, c, sender) {
     const k = count + ":" + (first ? 1 : 0);
     if (!groups.has(k)) groups.set(k, { count, first, uids: [] });
     groups.get(k).uids.push(uid);
-    updates[`${P.members}/${cid}/${uid}/notifiedAt`] = now;
   }
-  if (!groups.size) return;
-  await db.ref().update(updates);
-  await Promise.all([...groups.entries()].map(([k, g]) => {
+  await Promise.all([signalled, ...[...groups.entries()].map(([k, g]) => {
     const unread = recent.filter((x) => x.uid !== g.uids[0]).slice(-g.count);
     const more = g.count >= UNREAD_WINDOW;
     const label = g.count > 1 ? ` (${g.count}${more ? "+" : ""} nouveaux messages)` : "";
     const lines = unread.slice(-NOTIFY_LINES).map((x) => (dm ? preview(x) : `${nameOf(x.uid)} : ${preview(x)}`));
-    return notifyUsers(db, g.uids, {
+    return notifyUsersNow(db, g.uids, {
       type: NOTIF_TYPES.ASRAR_CHAT,
       title: (dm ? senderName : c.title || "Asrar-chat") + label,
       body: lines.join("\n"),
@@ -447,8 +445,8 @@ async function notifyRecipients(db, cid, c, sender) {
       targetUrl: "/asrar-chat?c=" + cid,
       meta: { tagSuffix: cid },
       ...(g.first ? {} : { inApp: false, whatsapp: false }),
-    }, { eventId: `ac-msg:${cid}:${now}:${k}` }).catch(() => {});
-  }));
+    }, { eventId: `ac-msg:${cid}:${mid}:${k}` }).catch((error) => reportError("asrar-chat-notify", error));
+  })]);
 }
 
 async function sendMessage(db, user, body) {
@@ -487,7 +485,9 @@ async function sendMessage(db, user, body) {
     [`${P.members}/${cid}/${user.uid}/lastReadMid`]: ref.key,
   });
   await signal(db, cid);
-  await notifyRecipients(db, cid, c, { uid: user.uid, profile });
+  // Sur Vercel : notifications après la réponse, l'expéditeur n'attend pas.
+  await afterResponse(notifyRecipients(db, cid, c, { uid: user.uid, profile }, ref.key)
+    .catch((error) => reportError("asrar-chat-notify", error)));
   return { id: ref.key, at: msg.at };
 }
 

@@ -93,3 +93,24 @@ describe('Livraison indépendante par appareil', () => {
     expect(messages[0].android.ttl).toBe(120000);
   });
 });
+
+describe('Chemin rapide des messages de discussion', () => {
+  it('livre chaque destinataire tout de suite, en parallèle, push urgent compris', async () => {
+    const webSent = [], fcmSent = [];
+    const { db, queue, worker } = fixture({ web: { a: { endpoint: 'a' } },
+      sendWeb: async (sub, payload, options) => { webSent.push(options); },
+      sendFcm: async (message) => { fcmSent.push(message); } });
+    await db.ref('notification_jobs/delivery').remove();
+    const chat = { type: 'asrar_chat', title: 'Élèves', body: 'Vendeur : Salut', targetUrl: '/asrar-chat?c=x', meta: { tagSuffix: 'x' } };
+    const direct = queue.prepareDirectDeliveries(['tester', 'other'], chat, 'ac-msg:x:m1:1:1');
+    expect(direct.ids).toHaveLength(2);
+    await db.ref().update(direct.updates);
+    const stats = await worker.deliverJobsNow(db, direct.ids);
+    expect(stats).toMatchObject({ processed: 2, completed: 2 });
+    expect(webSent).toEqual([expect.objectContaining({ urgency: 'high' })]);
+    expect(fcmSent[0].android.priority).toBe('high');
+    expect(fcmSent[0].android.notification.tag).toBe('asrar_chat:x');
+    expect(Object.keys(db.read('notifications/tester'))).toEqual([direct.id]);
+    for (const id of direct.ids) expect(db.read(`notification_jobs/${id}/status`)).toBe('completed');
+  });
+});

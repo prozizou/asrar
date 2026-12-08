@@ -290,26 +290,28 @@ describe('Messagerie', () => {
     expect((await call(db, U.buyer, 'conv.join', { inviteCode: conv.inviteCode })).code).toBe(403);
   });
 
-  it('notifications de groupe : rafale regroupée, puis titre avec le nombre de messages', async () => {
+  it('notifications de groupe : chaque message notifié, titre avec le nombre de messages', async () => {
     const db = await setup();
     const cid = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Élèves', visibility: 'public' })).id;
     await ok(db, U.buyer, 'conv.join', { cid });
-    const jobs = () => Object.values(db.read('notification_jobs') || {}).map((j) => j.notification).filter((n) => n.type === 'asrar_chat');
+    const jobs = () => Object.values(db.read('notification_jobs') || {})
+      .filter((j) => j.notification?.type === 'asrar_chat').sort((a, b) => a.createdAt - b.createdAt).map((j) => j.notification);
     await ok(db, U.seller, 'msg.send', { cid, text: 'Premier' });
+    // Livraison directe : une tâche par destinataire, prête tout de suite.
+    const [job] = Object.values(db.read('notification_jobs') || {});
+    expect(job).toMatchObject({ kind: 'delivery', uid: U.buyer.uid, status: 'queued', audienceType: 'users' });
     await ok(db, U.seller, 'msg.send', { cid, text: 'Deuxième' });
-    // Rafale : un seul push dans les 8 secondes.
-    expect(jobs()).toHaveLength(1);
+    await ok(db, U.seller, 'msg.send', { cid, text: 'Troisième' });
+    // Plus de délai entre deux notifications : chaque message part.
+    expect(jobs()).toHaveLength(3);
     expect(jobs()[0]).toMatchObject({ title: 'Élèves', body: 'Vendeur : Premier' });
     expect(jobs()[0].inApp).toBeUndefined();
-    await db.ref(`ac_members/${cid}/${U.buyer.uid}/notifiedAt`).set(Date.now() - 60_000);
-    await ok(db, U.seller, 'msg.send', { cid, text: 'Troisième' });
-    const last = jobs().find((n) => n.title.includes('nouveaux messages'));
-    expect(last).toMatchObject({ title: 'Élèves (3 nouveaux messages)', body: 'Vendeur : Premier\nVendeur : Deuxième\nVendeur : Troisième', inApp: false, whatsapp: false });
+    expect(jobs()[1]).toMatchObject({ title: 'Élèves (2 nouveaux messages)', inApp: false, whatsapp: false });
+    expect(jobs()[2]).toMatchObject({ title: 'Élèves (3 nouveaux messages)', body: 'Vendeur : Premier\nVendeur : Deuxième\nVendeur : Troisième', inApp: false, whatsapp: false });
     // Groupe coupé : plus de push.
     await ok(db, U.buyer, 'conv.mute', { cid, muted: true });
-    await db.ref(`ac_members/${cid}/${U.buyer.uid}/notifiedAt`).set(0);
     await ok(db, U.seller, 'msg.send', { cid, text: 'Quatrième' });
-    expect(jobs()).toHaveLength(2);
+    expect(jobs()).toHaveLength(3);
   });
 
   it('infos du message : lu par / pas encore lu, citation avec son auteur', async () => {
