@@ -1,3 +1,9 @@
+## SW v47.29 — Asrar Chat : déplacement fiable dans les vocaux, lecture du vocal suivant
+
+- Vocaux : une seule durée de référence pour le compteur et la forme d'onde (fini 13:18, 8:23, 30:30) ; pendant le glissement, seule la position visée s'affiche, appliquée une fois au relâchement sans changer lecture/pause ; plus de retour à zéro ni de chargement pendant le geste.
+- À la fin d'un vocal, le suivant de la discussion démarre seul.
+- Discussion : « Chargement des messages… » jusqu'à l'arrivée de l'historique (plus de « Aucun message » trompeur).
+
 ## SW v47.28 — Vocaux corrigés, fichiers allégés, notifications effacées après 24 h
 
 - Asrar Chat : durée et progression des vocaux corrigées (30 s affichées 30:30, progression bloquée à 0) ; durée mesurée à l'enregistrement, durée réelle du fichier à la lecture (corrige aussi les anciens vocaux).
