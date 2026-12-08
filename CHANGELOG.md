@@ -1,3 +1,9 @@
+## SW v47.22 — Notifications instantanées ; Zikr collectif à l'image d'Asrar Chat ; boutiques du Marché lisibles
+
+- Notifications : chaque message d'Asrar Chat et du Zikr collectif est notifié tout de suite (plus de pause de 8 s entre deux notifications). Livraison directe par destinataire, en parallèle, après la réponse HTTP ; le cron ne reprend que les échecs. Web push urgent pour les discussions.
+- Zikr collectif : bulles, date, citation de vocal, coches, vocal et réactions sous la bulle comme Asrar Chat.
+- Marché : favori de boutique dans sa propre colonne ; nom et sous-titre sur deux lignes au lieu d'être tronqués.
+
 ## SW v47.21 — Asrar Chat : réactions ajustées à leur contenu
 
 - Les réactions (❤️ 🙏…) ne s'étirent plus sur toute la largeur sous la bulle : pastille compacte, à gauche sous les messages reçus et à droite sous les vôtres.
