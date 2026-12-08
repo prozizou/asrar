@@ -146,7 +146,7 @@ export default function VoiceNote({ id, media, mine, onStale }: {
   const [pct, setPct] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [time, setTime] = useState(0);
-  const [duration, setDuration] = useState<number>(Number(media.duration) || hit?.duration || 0);
+  const [duration, setDuration] = useState<number>(hit?.duration || Number(media.duration) || 0);
   const [peaks, setPeaks] = useState<number[]>(() => hit?.peaks || pseudoPeaks(id, BARS));
   const [rate, setRate] = useState(1);
   const [scrubbing, setScrubbing] = useState(false);
@@ -159,7 +159,7 @@ export default function VoiceNote({ id, media, mine, onStale }: {
     fromDisk(id, media).then((entry) => {
       if (!alive || !entry) return;
       if (entry.peaks) setPeaks(entry.peaks);
-      if (!Number(media.duration) && entry.duration) setDuration(entry.duration);
+      if (entry.duration) setDuration(entry.duration);
     });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- une seule lecture par message
@@ -177,7 +177,7 @@ export default function VoiceNote({ id, media, mine, onStale }: {
       autoDownload(id, media, urlRef.current).then((entry) => {
         if (!alive || !entry) return;
         if (entry.peaks) setPeaks(entry.peaks);
-        if (!Number(media.duration) && entry.duration) setDuration(entry.duration);
+        if (entry.duration) setDuration(entry.duration);
       });
     }, { rootMargin: '300px 0px' });
     io.observe(el);
@@ -242,7 +242,7 @@ export default function VoiceNote({ id, media, mine, onStale }: {
         if (!r) return;
         entry.peaks = r.peaks; entry.duration = r.duration;
         setPeaks(r.peaks);
-        if (!Number(media.duration) && Number.isFinite(r.duration)) setDuration(r.duration);
+        if (Number.isFinite(r.duration) && r.duration > 0) setDuration(r.duration);
       });
       return entry.src;
     } catch {
@@ -309,6 +309,9 @@ export default function VoiceNote({ id, media, mine, onStale }: {
   }, [media.url]);
 
   const known = duration || 0;
+  // Durée réelle du fichier (métadonnées, fin de lecture) : corrige une durée
+  // enregistrée fausse (anciens vocaux : estimation Cloudinary).
+  const fixDuration = (d: number) => { if (Number.isFinite(d) && d > 0 && (!known || Math.abs(d - known) > 1)) setDuration(d); };
   const frac = known ? Math.min(1, time / known) : 0;
 
   const seek = (f: number) => {
@@ -372,9 +375,9 @@ export default function VoiceNote({ id, media, mine, onStale }: {
         onWaiting={() => setStatus((s) => (s === 'playing' ? 'loading' : s))}
         onPlaying={() => setStatus('playing')}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-        onLoadedMetadata={(e) => { const d = e.currentTarget.duration; if (!known && Number.isFinite(d) && d > 0) setDuration(d); }}
-        onDurationChange={(e) => { const d = e.currentTarget.duration; if (!known && Number.isFinite(d) && d > 0) setDuration(d); }}
-        onEnded={(e) => { if (!known) setDuration(e.currentTarget.currentTime); setTime(0); setStatus('ready'); }}
+        onLoadedMetadata={(e) => fixDuration(e.currentTarget.duration)}
+        onDurationChange={(e) => fixDuration(e.currentTarget.duration)}
+        onEnded={(e) => { fixDuration(e.currentTarget.currentTime); setTime(0); setStatus('ready'); }}
         onError={() => { if (srcRef.current) fail(srcRef.current.startsWith('blob:') ? 'Format non lu par cet appareil.' : 'Lecture impossible. Touchez pour réessayer.', !srcRef.current.startsWith('blob:')); }} />
     </div>
   );

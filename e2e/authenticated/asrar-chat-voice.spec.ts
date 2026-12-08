@@ -186,7 +186,13 @@ test('téléchargement automatique des vocaux, lecture immédiate', async ({ bro
     return route.fulfill({ status: 200, body: VOICE, headers: { 'content-type': 'video/webm', 'access-control-allow-origin': '*' } });
   });
   const convs = (await app().database().ref('ac_user_convs/fixture-basic').once('value')).val();
-  await page.goto('/asrar-chat?c=' + encodeURIComponent(Object.keys(convs)[0]));
+  const cid = Object.keys(convs)[0];
+  // Durée enregistrée fausse (estimation Cloudinary d'un WebM du micro :
+  // 61 fois trop) : la durée réelle du fichier la remplace.
+  const msgs = (await app().database().ref('ac_messages/' + cid).once('value')).val();
+  const bad = Object.keys(msgs).find((k) => String(msgs[k].asset?.id || '').endsWith('/bloque'))!;
+  await app().database().ref(`ac_messages/${cid}/${bad}/asset/duration`).set(244);
+  await page.goto('/asrar-chat?c=' + encodeURIComponent(cid));
   const room = page.getByRole('dialog', { name: 'seller' });
   await expect(room.getByText('Je réponds à ton premier message')).toBeVisible();
   const voices = room.locator('.ac-voice');
@@ -196,6 +202,11 @@ test('téléchargement automatique des vocaux, lecture immédiate', async ({ bro
   await expect.poll(() => ['ancien', 'lent', 'bloque'].map((k) => hits[k] || 0)).toEqual([1, 1, 1]);
   // Forme d'onde et durée réelles de l'ancien vocal (sans durée enregistrée).
   await expect(voices.nth(0).locator('.ac-voice-time')).toHaveText('0:04');
+  await expect(voices.nth(2).locator('.ac-voice-time')).toHaveText('0:04');
+  // La progression avance pendant la lecture (barres allumées).
+  await voices.nth(2).getByRole('button', { name: 'Lire le message vocal' }).click();
+  await expect.poll(() => voices.nth(2).locator('.ac-voice-wave span.on').count(), { timeout: 4000 }).toBeGreaterThan(5);
+  await voices.nth(2).getByRole('button', { name: 'Mettre en pause' }).click();
   // Lecture immédiate, sans nouveau téléchargement ni état « Chargement ».
   for (let i = 0; i < 3; i++) {
     const v = voices.nth(i);
