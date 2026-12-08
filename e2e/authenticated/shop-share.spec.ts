@@ -23,7 +23,7 @@ test('le vendeur partage sa boutique et un visiteur l’ouvre depuis le lien', a
     Object.defineProperty(navigator, 'share', { configurable: true, value: async (data: any) => { (window as any).__shared.push(data); } });
   });
   await login('seller'); await page.goto('/boutique');
-  await page.getByRole('button', { name: 'Partager ma boutique', exact: true }).click();
+  await page.getByRole('button', { name: 'Partager', exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as any).__shared.length)).toBe(1);
   const shared = await page.evaluate(() => (window as any).__shared[0]);
   const url = new URL(shared.url);
