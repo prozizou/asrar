@@ -38,6 +38,25 @@ function prepareNotification(audience, notif, eventId = crypto.randomUUID()) {
   };
 }
 
+// Chemin rapide (messages de discussion) : les tâches « delivery » sont
+// écrites directement, une par destinataire, sans passer par l'étape de
+// diffusion (fanout). Renvoie les chemins à écrire et les clés des tâches.
+function prepareDirectDeliveries(uids, notif, eventId) {
+  const job = prepareNotification({ type: "users", uids }, notif, eventId);
+  const updates = {};
+  const ids = [];
+  for (const uid of uids) {
+    const id = eventKey(`${job.id}:${uid}`);
+    ids.push(id);
+    updates[`notification_jobs/${id}`] = {
+      kind: "delivery", uid, notificationId: job.id, notification: job.value.notification,
+      audienceType: "users", status: "queued", attempts: 0,
+      availableAt: job.value.createdAt, createdAt: job.value.createdAt,
+    };
+  }
+  return { id: job.id, ids, updates };
+}
+
 async function enqueueNotification(db, audience, notif, eventId) {
   const job = prepareNotification(audience, notif, eventId);
   // Une nouvelle tentative du même événement ne réinitialise jamais une
@@ -148,5 +167,5 @@ async function retryDeadJob(db, id) {
   return !!tx.committed && tx.snapshot.val()?.status === "queued";
 }
 
-module.exports = { prepareNotification, enqueueNotification, claimJob, updateOwned, ackDelivery, failDevice,
+module.exports = { prepareNotification, prepareDirectDeliveries, enqueueNotification, claimJob, updateOwned, ackDelivery, failDevice,
   expandAudience, retryJob, retryDeadJob, TERMINAL_TIME, MAX_ATTEMPTS, PAGE_SIZE, LEASE_MS };

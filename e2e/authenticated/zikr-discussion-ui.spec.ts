@@ -49,8 +49,8 @@ test('discussion : maquette, groupement, recherche, pas de ⋮ permanent sur mob
   await expect(page.locator('#zk-message-' + m(3))).toHaveClass(/zk-message-continuation/);
   // Pas de « ⋮ » visible sur mobile.
   await expect(page.locator('#zk-message-' + m(5) + ' .zk-message-menu')).toBeHidden();
-  // Statut et réactions dans le pied de bulle.
-  await expect(page.locator('#zk-message-' + m(7) + ' .zk-msg-foot')).toContainText('❤️');
+  // Réactions en pastille sous la bulle (comme Asrar Chat).
+  await expect(page.locator('#zk-message-' + m(7) + ' .zk-message-reactions')).toContainText('❤️');
   await expect(page.locator('#zk-message-' + m(10) + ' .zk-reply-preview')).toContainText('Princee Bello');
   // Bulle ≤ 85 % de la largeur de la liste.
   const list = (await page.locator('.zk-chat-list').boundingBox())!;
@@ -76,6 +76,7 @@ test('discussion : maquette, groupement, recherche, pas de ⋮ permanent sur mob
 
   // Appui long : actions (dont Partager).
   const target = page.locator('#zk-message-' + m(6) + ' .zk-chat-text');
+  await target.scrollIntoViewIfNeeded();
   const box = (await target.boundingBox())!;
   await page.mouse.move(box.x + 20, box.y + 8); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up();
   const actions = page.getByRole('dialog', { name: 'Actions du message' });

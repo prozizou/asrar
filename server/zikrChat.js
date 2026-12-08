@@ -45,6 +45,7 @@ async function quotes(db, gid, messages) {
     const parent = cache.get(message.replyTo);
     return { ...message, reply: parent?.deleted ? { id: message.replyTo, deleted: true } : {
       id: message.replyTo, uid: parent.uid, name: chatDisplayName(parent.email, parent.name), version: parent.version || 0, text: parent.text?.slice(0, 180) || '', mediaType: parent.mediaType || null,
+      ...(parent.mediaType === 'audio' && parent.mediaDuration ? { mediaDuration: Math.round(Number(parent.mediaDuration)) || 0 } : {}),
     } };
   });
 }

@@ -1,7 +1,8 @@
 'use client';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
-import { ArrowDown, Camera, Check, CheckCheck, ChevronDown, ChevronUp, Copy, Forward, Image as ImageIcon, Info, MoreVertical, Plus, Reply, Search, Send, Share2, Trash2, X, Pencil } from 'lucide-react';
+import { ArrowDown, Camera, Check, CheckCheck, ChevronDown, ChevronUp, Copy, Forward, Image as ImageIcon, Info, Mic, MoreVertical, Paperclip, Reply, Search, Send, Share2, Trash2, X, Pencil } from 'lucide-react';
+import { dayLabel as asrarDayLabel, formatClock } from '@/lib/asrarChat/conversation';
 import ModalUntyped from '@/components/Modal';
 import EmojiPickerUntyped from '@/components/EmojiPicker';
 import AudioMessageUntyped from '@/components/AudioMessage';
@@ -26,13 +27,16 @@ type Props = { groupId: string; uid: string; active: boolean; onUnread: Dispatch
 const time = (value: number) => new Date(value).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 const preview = (message: any) => message?.deleted ? 'Message supprimé' : message?.text || (message?.mediaType === 'image' ? 'Photo' : message?.mediaType === 'audio' ? 'Message vocal' : 'Message');
 const merge = mergeChatMessages as (previous: Message[], incoming: Message[]) => Message[];
-// Séparateur de date : « Aujourd’hui », « Hier », sinon jj/mm/aaaa.
-const dayLabel = (value: number) => {
-  const d = new Date(value), today = new Date(), yesterday = new Date(Date.now() - 86400000);
-  if (d.toDateString() === today.toDateString()) return 'Aujourd’hui';
-  if (d.toDateString() === yesterday.toDateString()) return 'Hier';
-  return d.toLocaleDateString('fr-FR');
-};
+// Séparateur de date identique à Asrar Chat : « 23 novembre ».
+const dayLabel = (value: number) => asrarDayLabel(value);
+// Aperçu d'une citation : texte, sinon icône + type (+ durée d'un vocal).
+function QuoteText({ quote }: { quote: any }) {
+  if (quote.deleted) return <span>Message supprimé</span>;
+  if (quote.text) return <span dir="auto">{quote.text}</span>;
+  if (quote.mediaType === 'audio') return <span className="zk-quote-kind"><Mic size={15} aria-hidden="true" /> Message vocal{quote.mediaDuration ? ` · ${formatClock(quote.mediaDuration)}` : ''}</span>;
+  if (quote.mediaType === 'image') return <span className="zk-quote-kind"><ImageIcon size={15} aria-hidden="true" /> Photo</span>;
+  return <span>{preview(quote)}</span>;
+}
 // Vignette allégée dans la liste (l'image complète reste pour l'agrandissement).
 const thumb = (url: string) => url.includes('res.cloudinary.com') && url.includes('/image/upload/') && !url.includes('/image/upload/f_auto') ? url.replace('/image/upload/', '/image/upload/f_auto,q_auto,c_limit,w_720/') : url;
 const fold = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -328,10 +332,10 @@ export default function ZikrMessenger({ groupId, uid, active, onUnread, notify, 
             <div className="zk-chat-bubbles">
               {!mine && first && <span className="zk-chat-author">{chatDisplayName(message.email, message.name)}</span>}
               <div className={'zk-chat-msg' + (message.deleted ? ' deleted' : '')}>
-                {message.deleted ? <p className="zk-chat-text">Message supprimé</p> : <>
+                {message.deleted ? <p className="zk-chat-text zk-deleted-text"><Trash2 size={17} aria-hidden="true" /> Message supprimé</p> : <>
                   {message.forwarded && <small className="zk-forwarded"><Forward size={12} aria-hidden="true" /> Transféré</small>}
                   {quote && <button type="button" className="zk-reply-preview" onClick={() => jump(message.replyTo!)}>
-                    <strong>{quote.deleted ? '' : chatDisplayName(quote.email, quote.name)}</strong><span>{preview(quote)}</span>
+                    {!quote.deleted && <strong dir="auto">{quote.uid === uid ? 'Vous' : chatDisplayName(quote.email, quote.name)}</strong>}<QuoteText quote={quote} />
                   </button>}
                   {message.mediaType === 'image' && message.mediaUrl && <button type="button" className="zk-photo-open" onClick={() => { setZoom(1); setZoomed(message); }} aria-label="Agrandir la photo">
                     {/* eslint-disable-next-line @next/next/no-img-element -- Public Cloudinary image. */}
@@ -343,17 +347,17 @@ export default function ZikrMessenger({ groupId, uid, active, onUnread, notify, 
                   {message.text && <p className="zk-chat-text" dir="auto">{message.text}</p>}
                   <button type="button" className="zk-message-menu" aria-label={`Actions du message de ${mine ? 'vous' : chatDisplayName(message.email, message.name)}`} onClick={() => setMenu(message)}><MoreVertical size={17} aria-hidden="true" /></button>
                 </>}
-                <div className="zk-msg-foot">
-                  {!message.deleted && message.reactions && <div className="zk-message-reactions">{Object.entries(Object.values(message.reactions).reduce((values: Record<string, number>, emoji) => ({ ...values, [emoji]: (values[emoji] || 0) + 1 }), {})).map(([emoji, count]) =>
-                    <button type="button" key={emoji} aria-label={`Réaction ${emoji} : ${count}`} aria-pressed={message.reactions?.[uid] === emoji} onClick={() => perform(async () => { const data = await reactChatMessage(groupId, message.id, emoji); setMessages((previous) => merge(previous, [data.message])); })}>{emoji}{count > 1 ? <span>{count}</span> : null}</button>)}</div>}
+                {!message.deleted && <div className="zk-msg-foot">
                   <div className="zk-message-meta"><span>{message.editedAt ? 'Modifié · ' : ''}{time(message.at)}</span>
                     {mine && !message.deleted && <button type="button" className={'zk-read-state' + (counts[message.id] ? ' read' : '')} onClick={() => openInfo(message)} aria-label="Informations de lecture">
-                      {counts[message.id] ? <CheckCheck size={15} aria-hidden="true" /> : <Check size={15} aria-hidden="true" />}
+                      {counts[message.id] ? <CheckCheck size={17} aria-hidden="true" /> : <Check size={17} aria-hidden="true" />}
                       <span className="sr-only">{counts[message.id] ? `Vu par ${counts[message.id]}` : 'Envoyé'}</span>
                     </button>}
                   </div>
-                </div>
+                </div>}
               </div>
+              {!message.deleted && message.reactions && Object.keys(message.reactions).length > 0 && <div className="zk-message-reactions">{Object.entries(Object.values(message.reactions).reduce((values: Record<string, number>, emoji) => ({ ...values, [emoji]: (values[emoji] || 0) + 1 }), {})).map(([emoji, count]) =>
+                    <button type="button" key={emoji} aria-label={`Réaction ${emoji} : ${count}`} aria-pressed={message.reactions?.[uid] === emoji} onClick={() => perform(async () => { const data = await reactChatMessage(groupId, message.id, emoji); setMessages((previous) => merge(previous, [data.message])); })}>{emoji}{count > 1 ? <span>{count}</span> : null}</button>)}</div>}
             </div>
           </article>
         </div>;
@@ -372,12 +376,12 @@ export default function ZikrMessenger({ groupId, uid, active, onUnread, notify, 
       <div className="zk-composer-body" style={{ display: voice.recording ? 'none' : 'contents' }}>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={(event) => { chooseImage(event.target.files?.[0]); event.target.value = ''; }} />
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" hidden onChange={(event) => { chooseImage(event.target.files?.[0]); event.target.value = ''; }} />
-      <details className="zk-attach-menu"><summary className="zk-chat-tool zk-chat-plus" aria-label="Joindre une pièce"><Plus size={22} /></summary><div className="zk-attach-popover">
+      <details className="zk-attach-menu"><summary className="zk-chat-tool zk-chat-plus" aria-label="Joindre une pièce"><Paperclip size={22} /></summary><div className="zk-attach-popover">
         <button type="button" disabled={busy} onClick={(event) => { event.currentTarget.closest('details')!.open = false; fileRef.current?.click(); }}><ImageIcon size={16} /> Choisir une photo</button>
         <button type="button" disabled={busy} onClick={(event) => { event.currentTarget.closest('details')!.open = false; cameraRef.current?.click(); }}><Camera size={16} /> Prendre une photo</button>
       </div></details>
       <div className="zk-chat-field"><EmojiPicker onPick={(emoji: string) => setText((value) => (value + emoji).slice(0, CHAT_MESSAGE_MAX))} />
-        <textarea dir="auto" ref={inputRef} aria-label="Écrire un message" rows={1} enterKeyHint="enter" maxLength={CHAT_MESSAGE_MAX} value={text} placeholder="Écrire un message…" onChange={(event) => setText(event.target.value)} onKeyDown={(event) => {
+        <textarea dir="auto" ref={inputRef} aria-label="Écrire un message" rows={1} enterKeyHint="enter" maxLength={CHAT_MESSAGE_MAX} value={text} placeholder="Message" onChange={(event) => setText(event.target.value)} onKeyDown={(event) => {
           // Téléphone/tablette (écran tactile) : Entrée = retour à la ligne,
           // l'envoi passe par le bouton ➤ (comme WhatsApp). Ordinateur :
           // Entrée envoie, Maj+Entrée revient à la ligne.

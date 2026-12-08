@@ -1099,7 +1099,7 @@ async function notifyNewMessage(db, gid, senderUid, senderEmail, senderDisplayNa
     senderName,
     targetUrl: '/zikr?item=' + gid,
     meta: { gid, groupName, tagSuffix: gid },
-  }, { uids: targets, eventId: 'zikr-message:' + gid + ':' + messageId });
+  }, { uids: targets, eventId: 'zikr-message:' + gid + ':' + messageId, immediate: true });
 }
 
 // Vérifie que l'appelant est bien le créateur du groupe, sinon lève une erreur

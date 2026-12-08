@@ -1585,3 +1585,67 @@ body:has(.zk-has-bottom-nav) .toast { bottom: calc(var(--zk-nav-h) + 16px); }
   .zd-tab { font-size: .84rem; }
   .zd-action { padding: 0 12px; }
 }
+
+/* ── Aspect Asrar Chat (sombre et orange) ─────────────────────────────────
+   Même rendu que la messagerie Asrar Chat (app/asrar-chat/asrar-chat.css) :
+   pas d'avatar, nom de l'auteur en orange, bulles arrondies et aérées,
+   heure sur sa propre ligne, coches orange, citation avec icône, vocal
+   « lecture · onde · durée », réactions en pastille sous la bulle. */
+.zk-messenger {
+  --zm-in: color-mix(in srgb, var(--text-main) 9%, var(--bg-deep, #111));
+  --zm-in-ink: var(--text-main);
+  --zm-out: color-mix(in srgb, var(--accent) 22%, var(--bg-deep, #111));
+  --zm-out-ink: var(--text-main);
+  --zm-meta: var(--text-dim, color-mix(in srgb, currentColor 62%, transparent));
+  --zm-read: var(--accent);
+  --zm-radius: 18px;
+}
+[data-theme="light"] .zk-messenger { --zm-in: #ffffff; --zm-in-ink: #1d1d22; --zm-out: color-mix(in srgb, var(--accent) 18%, #fff); --zm-out-ink: #1d1d22; --zm-read: var(--accent); }
+.zk-messenger .zk-chat-list { gap: 10px; padding: 12px 6px 16px; }
+.zk-messenger .zk-chat-avatar { display: none; }
+.zk-messenger .zk-chat-group:not(.me) { padding-inline-start: 0; }
+.zk-messenger .zk-chat-group.zk-group-first { margin-top: 8px; }
+.zk-messenger .zk-chat-bubbles { max-width: 80%; gap: 0; }
+.zk-messenger .zk-chat-author { margin: 0 0 8px 8px; padding: 0; font-size: .84rem; font-weight: 600; color: var(--accent); }
+.zk-messenger .zk-chat-msg,
+.zk-messenger .zk-chat-group.zk-message-continuation .zk-chat-msg,
+.zk-messenger .zk-group-first:not(.me) .zk-chat-msg,
+.zk-messenger .zk-group-first.me .zk-chat-msg { border-radius: 18px; padding: 10px 14px 8px; min-width: 80px; }
+.zk-messenger .zk-chat-group .zk-chat-text { font-size: .96rem; line-height: 1.4; }
+.zk-messenger .zk-msg-foot { margin-top: 6px; }
+.zk-messenger .zk-msg-foot .zk-message-meta { font-size: .7rem; gap: 5px; }
+.zk-message-meta .zk-read-state, .zk-message-meta .zk-read-state.read { color: var(--accent); }
+/* Message supprimé : corbeille + italique, sans heure. */
+.zk-messenger .zk-chat-msg.deleted, .zk-messenger .zk-chat-group.me .zk-chat-msg.deleted { background: var(--zm-in); border-color: transparent; padding: 9px 16px; }
+.zk-messenger .zk-deleted-text { display: flex; align-items: center; gap: 10px; font-style: italic; font-size: .88rem; color: var(--text-dim); }
+.zk-messenger .zk-chat-msg.deleted .zk-chat-text { opacity: 1; }
+/* Date : pastille seule, centrée. */
+.zk-messenger .zk-chat-date { display: block; width: fit-content; margin: 18px auto 14px; padding: 0; text-align: center; }
+.zk-messenger .zk-chat-date::before, .zk-messenger .zk-chat-date::after { content: none; }
+.zk-messenger .zk-chat-date span { display: inline-block; padding: 7px 18px; border-radius: 14px; background: var(--zm-in); color: var(--text-muted); font-size: .8rem; font-weight: 600; }
+/* Citation : encadré, barre orange, auteur orange, aperçu ou icône + durée. */
+.zk-messenger .zk-reply-preview { width: 100%; gap: 4px; margin: 0 0 6px; padding: 8px 12px; border-radius: 10px; border-inline-start: 4px solid var(--accent); background: color-mix(in srgb, var(--text-main) 7%, transparent); font-size: .86rem; color: var(--text-muted); }
+.zk-messenger .zk-reply-preview strong { color: var(--accent); font-size: .84rem; font-weight: 600; }
+.zk-messenger .zk-reply-preview span { font-weight: 400; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+.zk-messenger .zk-quote-kind { display: flex !important; align-items: center; gap: 6px; }
+.zk-messenger .zk-quote-kind svg { flex-shrink: 0; color: var(--text-main); }
+.zk-messenger .zk-compose-reply { background: var(--zm-in); border: 0; border-inline-start: 4px solid var(--accent); border-radius: 10px; }
+.zk-messenger .zk-compose-reply strong { color: var(--accent); }
+/* Réactions : pastille compacte sous la bulle. */
+.zk-messenger .zk-chat-bubbles > .zk-message-reactions { align-self: flex-start; display: inline-flex; flex-wrap: wrap; gap: 2px; width: auto; max-width: calc(100% - 20px); margin: -8px 10px 0; padding: 1px 4px; border: 1px solid var(--bg-deep, #111); border-radius: 12px; background: var(--zm-in); position: relative; z-index: 1; }
+.zk-messenger .zk-chat-group.me .zk-chat-bubbles > .zk-message-reactions { align-self: flex-end; }
+.zk-messenger .zk-chat-bubbles > .zk-message-reactions button { min-height: 22px; padding: 0 3px; border: 0; background: transparent; font-size: .8rem; }
+.zk-messenger .zk-chat-bubbles > .zk-message-reactions button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 22%, transparent); border-radius: 10px; }
+/* Vocal : [lecture orange] [forme d'onde] [durée]. */
+.zk-messenger .zk-audio-wrapper { width: min(300px, 100%); }
+.zk-messenger .zk-audio-player { gap: 14px; min-height: 48px; padding: 2px 0; }
+.zk-messenger .zk-audio-play, .zk-messenger .zk-chat-group.me .zk-audio-play { width: 46px; height: 46px; min-width: 46px; border: 0; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; }
+.zk-messenger .zk-audio-play svg { transform: translateX(1px); }
+.zk-messenger .zk-audio-wave svg rect { fill: color-mix(in srgb, var(--text-main) 40%, transparent); }
+.zk-messenger .zk-audio-wave svg rect.on { fill: var(--accent); }
+.zk-messenger .zk-audio-time, .zk-messenger .zk-chat-group.me .zk-audio-time { font-size: .94rem; opacity: 1; color: var(--text-main); min-width: 36px; text-align: right; font-variant-numeric: tabular-nums; }
+/* Saisie : trombone, champ plein arrondi, micro / envoyer orange. */
+.zk-messenger .zk-attach-menu > summary.zk-chat-plus { border: 0; background: transparent; color: var(--text-main); }
+.zk-messenger .zk-chat-field { border: 0; background: var(--zm-in); border-radius: 23px; }
+.zk-messenger .zk-chat-field:focus-within { border: 0; outline: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 55%, transparent); }
+.zk-messenger .zk-record-trigger, .zk-messenger .zk-chat-send { width: 50px; height: 50px; min-width: 50px; border: 0; border-radius: 50%; background: var(--accent); color: #fff; }

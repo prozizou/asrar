@@ -76,7 +76,7 @@ test('réponse, appui long, réaction, édition, transfert et suppression synchr
   await page.getByRole('button', { name: 'Annuler la réponse' }).click();
   await source.getByRole('button', { name: /Actions du message/ }).click();
   await page.getByRole('dialog', { name: 'Actions du message' }).getByRole('button', { name: 'Répondre', exact: true }).click();
-  await page.getByPlaceholder('Écrire un message…').fill('Ma réponse');
+  await page.getByRole('textbox', { name: 'Écrire un message', exact: true }).fill('Ma réponse');
   await page.getByRole('button', { name: 'Envoyer', exact: true }).click();
   await expect(page.locator('.zk-chat-text').getByText('Ma réponse', { exact: true })).toBeVisible();
   const db = app().database();
@@ -113,6 +113,7 @@ test('éditeur d’image local, aperçu zoomable et vitesse du vocal', async ({ 
   await page.route('**/api/cloudinary-sign', (route) => route.fulfill({ json: { cloudName: 'fixture', apiKey: 'fixture-only', timestamp: 1, signature: 'fixture-only', folder: 'zikr_chat/' + gid, uploadPreset: 'fixture-only' } }));
   await page.route('https://api.cloudinary.com/**', (route) => route.fulfill({ json: { secure_url: 'https://res.cloudinary.com/fixture/image/upload/test.jpg' } }));
   await page.route('https://res.cloudinary.com/fixture/image/upload/test.jpg', (route) => route.fulfill({ contentType: 'image/png', body: png }));
+  await page.route('https://res.cloudinary.com/fixture/video/upload/vocal.wav', (route) => route.fulfill({ contentType: 'audio/webm', body: require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'fixtures', 'voice.webm')) }));
   await page.locator('.zk-messenger input[type=file]').first().setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: png });
   const editor = page.getByRole('dialog', { name: 'Modifier l’image', exact: true }); await expect(editor).toBeVisible();
   await expect.poll(async () => editor.locator('canvas').getAttribute('width')).toBe('640');
@@ -129,6 +130,8 @@ test('éditeur d’image local, aperçu zoomable et vitesse du vocal', async ({ 
   const db = app().database();
   await db.ref('zikr_chat/' + gid + '/vocal').set({ uid: 'fixture-premium', name: 'Participant', text: '', at: Date.now(), mediaType: 'audio', mediaUrl: 'https://res.cloudinary.com/fixture/video/upload/vocal.wav', mediaDuration: 3, mediaWaveform: Array(40).fill(50) });
   await db.ref('zikr_chat_signals/' + gid).set({ at: Date.now(), nonce: 'vocal' });
+  // Vitesse proposée pendant la lecture (comme Asrar Chat).
+  await page.getByRole('button', { name: 'Écouter', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Vitesse du vocal : 1 fois' })).toBeVisible();
   await page.getByRole('button', { name: 'Vitesse du vocal : 1 fois' }).click();
   expect(await page.locator('.zk-audio-player audio').evaluate((audio: HTMLAudioElement) => audio.playbackRate)).toBe(1.5);
@@ -172,10 +175,10 @@ test('reste compact de 320 px au bureau et dégage la saisie avec le clavier', a
     for (const bubble of await page.locator('.zk-chat-bubbles').all()) expect((await bubble.boundingBox())!.width).toBeLessThanOrEqual(list!.width * .8 + 2);
   }
   await page.setViewportSize({ width: 390, height: 850 });
-  await page.getByPlaceholder('Écrire un message…').fill('Brouillon avec clavier');
+  await page.getByRole('textbox', { name: 'Écrire un message', exact: true }).fill('Brouillon avec clavier');
   await page.setViewportSize({ width: 390, height: 520 });
   await expect(page.locator('html')).toHaveClass(/kb-open/);
-  const field = await page.getByPlaceholder('Écrire un message…').boundingBox(); expect(field!.y + field!.height).toBeLessThanOrEqual(520);
+  const field = await page.getByRole('textbox', { name: 'Écrire un message', exact: true }).boundingBox(); expect(field!.y + field!.height).toBeLessThanOrEqual(520);
   await expect(page.getByRole('navigation', { name: 'Navigation du zikr collectif' })).toBeHidden();
 });
 
@@ -185,7 +188,7 @@ test('conserve le brouillon suivant lorsqu’un envoi est lent', async ({ page, 
     if (route.request().postDataJSON()?.action === 'sendMessage') await new Promise((resolve) => setTimeout(resolve, 700));
     await route.continue();
   });
-  const field = page.getByPlaceholder('Écrire un message…');
+  const field = page.getByRole('textbox', { name: 'Écrire un message', exact: true });
   await field.fill('Premier message'); await page.getByRole('button', { name: 'Envoyer', exact: true }).click();
   await field.fill('Brouillon suivant à conserver');
   await expect(page.locator('.zk-chat-text').getByText('Premier message', { exact: true })).toBeVisible();
