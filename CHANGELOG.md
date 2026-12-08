@@ -1,3 +1,7 @@
+## SW v47.26 — Barres système Android lisibles en thème clair
+
+- Les icônes de la barre d'état et de la barre de navigation suivent le thème de l'app (sombres en thème clair, claires en thème sombre) au lieu du thème du téléphone ; theme-color du navigateur aussi.
+
 ## SW v47.25 — Asrar Chat : téléchargement automatique des vocaux
 
 - Comme WhatsApp : un vocal qui approche de l'écran est téléchargé en arrière-plan (deux à la fois) puis rangé sur l'appareil ; au toucher, lecture immédiate. Un toucher pendant le téléchargement l'attend au lieu de le doubler. Coupé en mode Économiseur de données.

@@ -16,6 +16,7 @@ import Providers from '@/components/Providers';
 import PwaGate from '@/components/PwaGate';
 import InstallBanner from '@/components/InstallBanner';
 import KeyboardInsets from '@/components/KeyboardInsets';
+import SystemBarsTheme from '@/components/SystemBarsTheme';
 import NativeUpdateGate from '@/components/NativeUpdateGate';
 
 // Site public — sert de base aux URLs ABSOLUES des balises Open Graph
@@ -109,6 +110,7 @@ export default function RootLayout({ children }) {
       </head>
       <body>
         <KeyboardInsets />
+        <SystemBarsTheme />
         {/* Hors de PwaGate/Providers : bloque aussi avant connexion. */}
         <NativeUpdateGate />
         <PwaGate>
