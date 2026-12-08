@@ -19,7 +19,7 @@ test('un canal audio non configuré ne demande pas la permission du micro', asyn
   await page.getByRole('button', { name: 'Enregistrer un vocal' }).click();
   await expect(page.locator('.zk-chat-panel').getByRole('alert')).toContainText('L’envoi de vocaux n’est pas activé');
   expect(await page.evaluate(() => (window as any).microphoneRequested)).toBe(false);
-  await expect(page.getByPlaceholder('Écrire un message…')).toBeEnabled();
+  await expect(page.getByRole('textbox', { name: 'Écrire un message', exact: true })).toBeEnabled();
   // Une lecture réussie de nouveaux messages ne doit pas effacer l'erreur
   // d'une action du compositeur (course observée dans la suite CI).
   await page.route('**/api/zikr', async (route) => {

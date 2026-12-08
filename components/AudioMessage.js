@@ -38,21 +38,21 @@ export default function AudioMessage({ src, duration, onListened, waveform }) {
         onEnded={() => { setPlaying(false); setCurrent(0); onListened?.(); }}
         onError={() => { setPlaying(false); setError('Ce vocal ne peut pas être lu pour le moment.'); }} />
       <button type="button" className="zk-audio-play" onClick={toggle} aria-label={playing ? 'Mettre en pause' : 'Écouter'}>
-        {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+        {playing ? <Pause size={22} fill="currentColor" aria-hidden="true" /> : <Play size={22} fill="currentColor" aria-hidden="true" />}
       </button>
       <div className="zk-audio-wave">
         <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">{(waveform?.length ? waveform : Array(32).fill(12)).map((level, index, levels) => {
           const height = Math.max(3, Math.min(30, level * .3));
-          return <rect key={index} x={index * 100 / levels.length} y={(32 - height) / 2} width={Math.max(1, 70 / levels.length)} height={height} rx="1" fill={total > 0 && index / levels.length < current / total ? '#7450a3' : '#94909f'} />;
+          return <rect key={index} x={index * 100 / levels.length} y={(32 - height) / 2} width={Math.max(1, 70 / levels.length)} height={height} rx="1" className={total > 0 && index / levels.length < current / total ? 'on' : undefined} fill={total > 0 && index / levels.length < current / total ? '#7450a3' : '#94909f'} />;
         })}</svg>
       <input className="zk-audio-seek" type="range" min="0" max={total || 1} step=".1" value={Math.min(current, total || 1)} aria-label="Position dans le vocal"
         onChange={(e) => { if (audioRef.current && total > 0) { audioRef.current.currentTime = Number(e.target.value); setCurrent(Number(e.target.value)); } }} />
       </div>
       <span className="zk-audio-time">{fmtTime(current > 0 ? current : total)}</span>
-      <button type="button" className="zk-audio-speed" aria-label={`Vitesse du vocal : ${speed} fois`} onClick={() => {
+      {(playing || speed !== 1) && <button type="button" className="zk-audio-speed" aria-label={`Vitesse du vocal : ${speed} fois`} onClick={() => {
         const next = speed === 1 ? 1.5 : speed === 1.5 ? 2 : 1;
         setSpeed(next); if (audioRef.current) audioRef.current.playbackRate = next;
-      }}>{speed}×</button>
+      }}>{speed}×</button>}
     </div>
     {error && <p role="alert" className="zk-audio-error">{error}</p>}
   </div>;
