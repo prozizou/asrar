@@ -1,3 +1,9 @@
+## SW v47.28 — Vocaux corrigés, fichiers allégés, notifications effacées après 24 h
+
+- Asrar Chat : durée et progression des vocaux corrigées (30 s affichées 30:30, progression bloquée à 0) ; durée mesurée à l'enregistrement, durée réelle du fichier à la lecture (corrige aussi les anciens vocaux).
+- Photos converties en WebP et réduites à 2048 px avant l'envoi ; vocaux en Opus mono 24 kbit/s (≈ 180 Ko par minute), micro avec réduction de bruit.
+- Notifications effacées 24 h après leur création (nouvelle notification, ouverture du centre, cron toutes les 5 min sur tous les comptes) ; tâches d'envoi terminées gardées 24 h au lieu de 30 jours.
+
 ## SW v47.27 — Asrar Chat : en ligne, vocal en pause, envoi confirmé, commentaires, sondages, messages payants, emojis et stickers
 
 - Nombre de membres en ligne dans l'en-tête et liste « En ligne · N » ; présence du correspondant en privé.
