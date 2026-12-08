@@ -20,7 +20,7 @@
 // (forme interne propre à ce module), même principe que dans les batches
 // précédents (#120, #122). useAccess() suit le même traitement (cast) que
 // dans les batches précédents.
-import { ArrowLeft, X, History, TriangleAlert, Search, CirclePause, SearchX, CircleCheck, Star, Check } from 'lucide-react';
+import { ArrowLeft, X, History, TriangleAlert, Search, CirclePause, SearchX, CircleCheck, Star, Check, Copy, ChevronRight } from 'lucide-react';
 import AccessibleModalUntyped from '@/components/Modal';
 import './combinaisons.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -53,7 +53,7 @@ const FAVORITES_KEY = 'cc_favorites';
 
 type Combo = number[]; // indices dans NAMES_SORTED
 
-// Fiche de nom (revue design, point 9) — voir ResultCard/onNameClick.
+// Fiche de nom : ouverte depuis une ligne du panneau de combinaison.
 interface NameSheetData {
   display: string;
   translit: string;
@@ -447,7 +447,6 @@ export default function CombinaisonsPage() {
                     key={idx}
                     indices={sortedResults[idx]}
                     isFav={favorites.has(sortedResults[idx].join(','))}
-                    onNameClick={setNameSheet}
                     onToggleFav={toggleFavorite}
                     onDetails={setComboSheet}
                     onCopy={copyCombo}
@@ -481,13 +480,13 @@ export default function CombinaisonsPage() {
         <footer>Les 99 Noms d'Allah · Poids Abjad (حساب الجُمَّل الكبير)</footer>
       </div>
 
-      {/* Fiche de nom (revue design, point 9) : touchée depuis une carte de
-          résultat (voir ResultCard.onNameClick ci-dessous) — crée une vraie
-          continuité entre les résultats et le formulaire de recherche, sans
-          quitter la page. */}
+      {/* Fiche de nom : touchée depuis une ligne du panneau de combinaison —
+          « Utiliser … comme cible » renseigne le formulaire sans quitter la
+          page. */}
       {nameSheet && (
-        <AccessibleModal className="name-sheet-overlay" onClose={() => setNameSheet(null)} label="Détail de la combinaison">
-          <div className="name-sheet" onClick={(e) => e.stopPropagation()}>
+        <AccessibleModal className="cc-sheet-overlay" onClose={() => setNameSheet(null)} label="Détail du nom">
+          <div className="cc-sheet name-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="cc-sheet-grip" aria-hidden="true" />
             <div className="name-sheet-ar" dir="rtl">
               {nameSheet.display}
             </div>
@@ -513,7 +512,12 @@ export default function CombinaisonsPage() {
           carte entière ; détaille TOUS les noms de la combinaison, pas un
           seul, contrairement à la fiche de nom ci-dessus. */}
       {comboSheet && (
-        <ComboSheet indices={comboSheet} onClose={() => setComboSheet(null)} onCopy={copyCombo} />
+        <ComboSheet
+          indices={comboSheet}
+          onClose={() => setComboSheet(null)}
+          onCopy={copyCombo}
+          onName={(n) => { setComboSheet(null); setNameSheet(n); }}
+        />
       )}
     </div>
   );
@@ -595,31 +599,29 @@ function CalcDetails({ elapsed, pruned, k }: { elapsed: string | number; pruned:
   );
 }
 
-// Carte de résultat (revue design v2) : l'équation est désormais associée
-// directement aux noms plutôt qu'isolée en haut de carte — arabe →
-// transcription → sens → équation, dans cet ordre de lecture. Une rangée
-// d'actions compactes (Détails/Copier/Favori) clôt la carte ; toute la carte
-// est elle-même tactile et ouvre la fiche de combinaison (revue design,
-// point 3 : « ajouter une action aux résultats »).
+// Carte de résultat compacte : noms arabes (RTL) et translittération à
+// gauche, total en évidence à droite. Un appui sur la carte ouvre le panneau
+// de détails ; Copier et Favori restent deux actions distinctes qui
+// n'ouvrent pas le panneau.
 function ResultCard({
   indices,
   isFav,
-  onNameClick,
   onToggleFav,
   onDetails,
   onCopy,
 }: {
   indices: Combo;
   isFav: boolean;
-  onNameClick: (n: NameSheetData) => void;
   onToggleFav: (signature: string) => void;
   onDetails: (indices: Combo) => void;
   onCopy: (indices: Combo) => Promise<boolean>;
 }) {
   const [copied, setCopied] = useState(false);
-  const { names, formula, isAllah } = describeCombo(indices);
+  const { names, total, isAllah } = describeCombo(indices);
   const parts = names.map((nn: any) => splitFr(nn.fr));
   const signature = indices.join(',');
+  const arabic = names.map((nn: any) => nn.display).join(' + ');
+  const translit = parts.map((p: any) => p.translit).join(' + ');
 
   const handleCopy = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -629,103 +631,103 @@ function ResultCard({
   };
 
   return (
-    <div className={'result-card' + (isAllah ? ' has-allah' : '')} onClick={() => onDetails(indices)}>
-      {/* dir="rtl" explicite (revue design, point 6) sur le conteneur — les
-          noms restent dans l'ordre de lecture arabe naturel, le signe "+"
-          entre eux (neutre bidi) ne provoque pas d'inversion visuelle. */}
-      <div className="rc-arabic" dir="rtl">
-        {names.map((nn: any, i: number) => (
-          <span key={i}>
-            <button
-              type="button"
-              className="rc-name-btn"
-              onClick={(e) => {
-                e.stopPropagation();
-                onNameClick({ display: nn.display, translit: parts[i].translit, desc: parts[i].desc, weight: nn.weight });
-              }}
-            >
-              {nn.display}
-            </button>
-            {i < names.length - 1 && '  +  '}
+    <div className={'result-card' + (isAllah ? ' has-allah' : '')}>
+      <button type="button" className="rc-open" onClick={() => onDetails(indices)} aria-label={`Détails : ${translit}, total ${total}`}>
+        <span className="rc-main">
+          <span className="rc-arabic" dir="rtl" lang="ar">
+            {isAllah && <Star size={12} fill="currentColor" className="rc-allah-star" aria-label="Contient الله" />}
+            {arabic}
           </span>
-        ))}
-        {isAllah && <span className="rc-allah-badge"><Star size={12} fill="currentColor" aria-hidden="true" /> الله</span>}
-      </div>
-      <div className="rc-translit">{parts.map((p: any) => p.translit).join(' + ')}</div>
-      <div className="rc-desc">{parts.map((p: any) => p.desc).join(' · ')}</div>
-
-      <div className="rc-footer">
-        <span className="rc-formula" dir="ltr">
-          {formula}
+          <span className="rc-translit" dir="ltr">{translit}</span>
         </span>
-        <div className="rc-actions" onClick={(e) => e.stopPropagation()}>
-          <button type="button" className="rc-action" onClick={() => onDetails(indices)}>
-            Détails
-          </button>
-          <button type="button" className="rc-action" onClick={handleCopy}>
-            {copied ? <>Copié <Check size={14} aria-hidden="true" /></> : 'Copier'}
-          </button>
-          <button
-            type="button"
-            className={'rc-action rc-fav' + (isFav ? ' active' : '')}
-            onClick={() => onToggleFav(signature)}
-            aria-label={isFav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-            aria-pressed={isFav}
-          >
-            <Star size={16} fill={isFav ? 'currentColor' : 'none'} aria-hidden="true" />
-          </button>
-        </div>
+        <span className="rc-total" dir="ltr"><small>Total</small>{total}</span>
+      </button>
+      <div className="rc-actions">
+        <button type="button" className={'rc-action' + (copied ? ' done' : '')} onClick={handleCopy}
+          aria-label={copied ? 'Combinaison copiée' : 'Copier la combinaison'}>
+          {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+          <span>{copied ? 'Copiée' : 'Copier'}</span>
+        </button>
+        <button
+          type="button"
+          className={'rc-action rc-fav' + (isFav ? ' active' : '')}
+          onClick={(e) => { e.stopPropagation(); onToggleFav(signature); }}
+          aria-label={isFav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+          aria-pressed={isFav}
+        >
+          <Star size={18} fill={isFav ? 'currentColor' : 'none'} aria-hidden="true" />
+        </button>
       </div>
     </div>
   );
 }
 
-// Fiche de combinaison (revue design v2, point 3) : détaille TOUS les noms
-// de la combinaison (arabe, transcription, sens, poids) puis la formule
-// complète — pendant de la fiche de nom (name-sheet) mais pour l'ensemble
-// de la combinaison plutôt qu'un seul nom.
-function ComboSheet({ indices, onClose, onCopy }: { indices: Combo; onClose: () => void; onCopy: (indices: Combo) => Promise<boolean> }) {
+// Panneau inférieur de détails : une ligne par nom (translittération et sens
+// à gauche, arabe RTL et valeur à droite), total en évidence, calcul en LTR,
+// et « Copier la combinaison » avec confirmation. Toucher un nom ouvre sa
+// fiche (« Utiliser … comme cible »).
+function ComboSheet({
+  indices,
+  onClose,
+  onCopy,
+  onName,
+}: {
+  indices: Combo;
+  onClose: () => void;
+  onCopy: (indices: Combo) => Promise<boolean>;
+  onName: (n: NameSheetData) => void;
+}) {
   const [copied, setCopied] = useState(false);
-  const { names, formula, isAllah } = describeCombo(indices);
+  const { names, total, formula, isAllah } = describeCombo(indices);
   const parts = names.map((nn: any) => splitFr(nn.fr));
 
   const handleCopy = async () => {
     await onCopy(indices);
     setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   return (
-    <AccessibleModal className="name-sheet-overlay" onClose={onClose} label="Détail de la combinaison">
-      <div className="name-sheet combo-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="combo-sheet-list">
+    <AccessibleModal className="cc-sheet-overlay" onClose={onClose} label="Détail de la combinaison">
+      <div className="cc-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="cc-sheet-grip" aria-hidden="true" />
+        <div className="cc-sheet-head">
+          <h2 className="cc-sheet-title">
+            Détail de la combinaison
+            {isAllah && <span className="rc-allah-badge"><Star size={12} fill="currentColor" aria-hidden="true" /> الله</span>}
+          </h2>
+          <button type="button" className="cc-sheet-close" onClick={onClose} aria-label="Fermer">
+            <X size={20} aria-hidden="true" />
+          </button>
+        </div>
+        <ul className="cc-sheet-list">
           {names.map((nn: any, i: number) => (
-            <div className="combo-sheet-item" key={i}>
-              <div className="combo-sheet-ar" dir="rtl">
-                {nn.display}
-              </div>
-              <div className="combo-sheet-meta">
-                <span className="combo-sheet-translit">{parts[i].translit}</span>
-                <span className="combo-sheet-weight" dir="ltr">
-                  {nn.weight}
+            <li key={i}>
+              <button
+                type="button"
+                className="cc-sheet-row"
+                onClick={() => onName({ display: nn.display, translit: parts[i].translit, desc: parts[i].desc, weight: nn.weight })}
+              >
+                <span className="cc-row-fr" dir="ltr">
+                  <span className="cc-row-translit">{parts[i].translit}</span>
+                  {parts[i].desc && <span className="cc-row-desc">{parts[i].desc}</span>}
                 </span>
-              </div>
-              {parts[i].desc && <div className="combo-sheet-desc">{parts[i].desc}</div>}
-            </div>
+                <span className="cc-row-ar" dir="rtl" lang="ar">{nn.display}</span>
+                <span className="cc-row-value" dir="ltr">{nn.weight}</span>
+                <ChevronRight size={16} className="cc-row-chevron" aria-hidden="true" />
+              </button>
+            </li>
           ))}
+        </ul>
+        <div className="cc-sheet-total">
+          <span>Total</span>
+          <strong dir="ltr">{total}</strong>
         </div>
-        {isAllah && <div className="rc-allah-badge combo-sheet-allah"><Star size={12} fill="currentColor" aria-hidden="true" /> الله</div>}
-        <div className="name-sheet-weight" dir="ltr">
-          {formula}
-        </div>
-        <div className="name-sheet-actions">
-          <button className="name-sheet-use" onClick={handleCopy}>
-            {copied ? <>Copié <Check size={14} aria-hidden="true" /></> : 'Copier la combinaison'}
-          </button>
-          <button className="name-sheet-close" onClick={onClose}>
-            Fermer
-          </button>
-        </div>
+        <div className="cc-sheet-formula" dir="ltr">{formula}</div>
+        <button type="button" className={'cc-sheet-copy' + (copied ? ' done' : '')} onClick={handleCopy}>
+          {copied ? <><Check size={18} aria-hidden="true" /> Combinaison copiée</> : <><Copy size={18} aria-hidden="true" /> Copier la combinaison</>}
+        </button>
+        <p className="cc-sr-only" role="status" aria-live="polite">{copied ? 'Combinaison copiée' : ''}</p>
       </div>
     </AccessibleModal>
   );

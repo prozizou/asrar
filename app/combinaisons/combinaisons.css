@@ -292,143 +292,6 @@
   font-size: 0.78rem;
 }
 .cc-page .results-list { display: flex; flex-direction: column; gap: 0.6rem; }
-.cc-page .result-card {
-  background: var(--gold-pale);
-  border: 1px solid var(--gold-border);
-  border-radius: 10px;
-  padding: 0.85rem 1rem;
-  cursor: pointer;
-  animation: cc-slideIn 0.25s ease;
-}
-@keyframes cc-slideIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
-.cc-page .rc-arabic {
-  font-family: var(--font-ar);
-  font-size: 1.2rem;
-  color: var(--cc-heading);
-  font-weight: 700;
-  direction: rtl;
-  text-align: right;
-  margin-bottom: 0.2rem;
-  line-height: 1.6;
-}
-/* Carte de résultat compacte (revue design) : nom combiné → transcription →
-   sens, jointes par « · » — quel que soit k (2 à 11 noms), toujours 3 lignes
-   fixes plutôt qu'une ligne par nom. L'équation clôt la carte, associée
-   directement aux actions (revue design v2, point 2 : « l'équation devrait
-   être immédiatement associée aux deux noms », juste au-dessus). */
-.cc-page .rc-translit { font-size: 0.82rem; color: var(--cc-heading); font-weight: 600; }
-.cc-page .rc-desc { font-size: 0.78rem; color: var(--muted); line-height: 1.4; margin-top: 0.1rem; }
-
-.cc-page .rc-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  margin-top: 0.55rem;
-  padding-top: 0.5rem;
-  border-top: 1px dashed var(--gold-border);
-  flex-wrap: wrap;
-}
-.cc-page .rc-formula { font-size: 0.82rem; color: var(--cc-heading); font-weight: 700; font-family: monospace; }
-
-/* Trois actions compactes (revue design v2, point 3 : « ajouter une action
-   aux résultats ») — Détails/Copier/Favori, sans pilule ni fond propre. */
-.cc-page .rc-actions { display: flex; align-items: center; gap: 0.9rem; }
-.cc-page .rc-action {
-  background: none;
-  border: none;
-  padding: 0;
-  color: var(--gold);
-  font-family: var(--font-ui);
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.cc-page .rc-action:hover { text-decoration: underline; }
-.cc-page .rc-fav { font-size: 1rem; color: var(--muted); line-height: 1; }
-.cc-page .rc-fav.active { color: var(--gold); }
-
-/* Noms individuellement cliquables dans la ligne arabe (revue design,
-   point 9) : ouvre la fiche du nom (voir .name-sheet-* plus bas). */
-.cc-page .rc-name-btn {
-  background: none; border: none; padding: 0; margin: 0;
-  font: inherit; color: inherit; cursor: pointer;
-  border-bottom: 1px dashed transparent;
-  transition: border-color 0.15s;
-}
-.cc-page .rc-name-btn:hover, .cc-page .rc-name-btn:focus-visible { border-bottom-color: currentColor; }
-
-/* Fiche de nom (point 9) : petite fenêtre modale, cohérente avec le reste du
-   module plutôt qu'un popover positionné (plus robuste sur mobile — pas de
-   calcul de placement près des bords d'écran). */
-.cc-page .name-sheet-overlay {
-  position: fixed; inset: 0; z-index: 500;
-  background: rgba(0, 0, 0, 0.55);
-  display: flex; align-items: center; justify-content: center;
-  padding: 1.2rem;
-}
-.cc-page .name-sheet {
-  background: var(--card-bg);
-  border: 1px solid var(--gold-border);
-  border-radius: 14px;
-  padding: 1.4rem;
-  max-width: 340px;
-  width: 100%;
-  box-shadow: var(--shadow);
-  text-align: center;
-}
-.cc-page .name-sheet-ar { font-family: var(--font-ar); font-size: 2rem; color: var(--cc-heading); font-weight: 700; margin-bottom: 0.3rem; }
-.cc-page .name-sheet-translit { font-size: 1rem; font-weight: 600; color: var(--gold); margin-bottom: 0.6rem; }
-.cc-page .name-sheet-desc { font-size: 0.88rem; color: var(--muted); margin-bottom: 0.9rem; line-height: 1.5; }
-.cc-page .name-sheet-weight {
-  display: inline-block;
-  background: var(--cc-soft);
-  color: var(--cc-heading);
-  font-family: monospace;
-  font-weight: 700;
-  padding: 0.3em 0.9em;
-  border-radius: 99px;
-  margin-bottom: 1rem;
-}
-.cc-page .name-sheet-actions { display: flex; flex-direction: column; gap: 0.6rem; }
-.cc-page .name-sheet-use {
-  background: var(--accent);
-  color: var(--button-ink);
-  border: none;
-  border-radius: 9px;
-  padding: 0.7rem 1rem;
-  font-family: var(--font-ui);
-  font-weight: 600;
-  font-size: 0.9rem;
-  cursor: pointer;
-}
-.cc-page .name-sheet-close {
-  background: none;
-  border: none;
-  color: var(--muted);
-  font-size: 0.82rem;
-  cursor: pointer;
-  padding: 0.3rem;
-}
-
-/* Fiche de combinaison (revue design v2, point 3) — même fenêtre modale que
-   la fiche de nom (.name-sheet), mais alignée à gauche et un peu plus large
-   pour porter la liste des noms de la combinaison. */
-.cc-page .combo-sheet { max-width: 380px; text-align: left; }
-.cc-page .combo-sheet-list { display: flex; flex-direction: column; gap: 0.7rem; margin-bottom: 0.9rem; }
-.cc-page .combo-sheet-item { padding-bottom: 0.7rem; border-bottom: 1px dashed var(--gold-border); }
-.cc-page .combo-sheet-item:last-child { border-bottom: none; padding-bottom: 0; }
-.cc-page .combo-sheet-ar { font-family: var(--font-ar); font-size: 1.3rem; color: var(--cc-heading); font-weight: 700; direction: rtl; text-align: right; }
-.cc-page .combo-sheet-meta { display: flex; justify-content: space-between; align-items: baseline; margin-top: 0.15rem; }
-.cc-page .combo-sheet-translit { font-size: 0.9rem; font-weight: 600; color: var(--gold); }
-.cc-page .combo-sheet-weight { font-family: monospace; font-weight: 700; color: var(--cc-heading); }
-.cc-page .combo-sheet-desc { font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
-.cc-page .combo-sheet-allah { display: block; text-align: center; margin: 0 0 0.8rem; }
-.cc-page .combo-sheet .name-sheet-weight { display: block; text-align: center; }
-
-
-
 /* Tableau des 99 noms, intégré dans la même carte que la calculatrice
    (revue design v2, point 7) — plus de carte indépendante en bas de page. */
 
@@ -472,11 +335,7 @@
   vertical-align: middle;
   font-family: var(--font-ui);
 }
-.cc-page .result-card.has-allah {
-  border-color: var(--gold);
-  background: var(--gold-pale);
-  box-shadow: 0 0 0 1px var(--gold), 0 2px 12px rgba(0, 0, 0, 0.18);
-}
+
 
 /* PAGINATION */
 .cc-page .pagination-wrap { display: flex; justify-content: center; align-items: center; gap: 0.5rem; margin-top: 1.1rem; flex-wrap: wrap; }
@@ -559,5 +418,133 @@
 
 /* Icônes SVG en ligne (remplacent 💾 ⚠️ ⏸ 🔎 ✓). */
 .cc-inline-icon { display: inline-block; vertical-align: -3px; margin-right: 4px; flex-shrink: 0; }
-.rc-allah-badge svg, .rc-action svg { vertical-align: -2px; }
-.rc-fav { display: inline-flex; align-items: center; justify-content: center; }
+.rc-allah-badge svg { vertical-align: -2px; }
+
+/* ═══════ Résultats compacts + panneau de détails (refonte) ═══════ */
+.cc-page {
+  --cc-sheet-bg: #1c1c1f;      /* anthracite opaque */
+  --cc-sheet-line: rgba(255, 255, 255, 0.08);
+  --cc-row-bg: rgba(255, 255, 255, 0.035);
+}
+html[data-theme="light"] .cc-page {
+  --cc-sheet-bg: #ffffff;
+  --cc-sheet-line: rgba(0, 0, 0, 0.08);
+  --cc-row-bg: #f4f4f5;
+}
+.cc-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Carte : [noms arabes / translittération | total] puis Copier · Favori. */
+.cc-page .result-card {
+  display: flex; align-items: stretch; gap: 4px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  padding: 4px 4px 4px 0; overflow: hidden;
+  animation: cc-slideIn 0.25s ease;
+}
+@keyframes cc-slideIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+.cc-page .result-card.has-allah { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
+.cc-page .rc-open {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
+  padding: 10px 6px 10px 14px; border: 0; background: none; color: inherit;
+  font: inherit; text-align: left; cursor: pointer; border-radius: 12px;
+}
+.cc-page .rc-open:active { background: var(--surface-2); }
+.cc-page .rc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cc-page .rc-arabic {
+  font-family: var(--font-ar); font-size: 1.2rem; font-weight: 700; line-height: 1.55;
+  color: var(--text-main); text-align: right; overflow-wrap: anywhere;
+}
+.cc-page .rc-allah-star { color: var(--accent); margin-inline-start: 6px; vertical-align: 1px; }
+.cc-page .rc-translit { font-size: 0.8rem; font-weight: 600; color: var(--text-dim); line-height: 1.35; overflow-wrap: anywhere; }
+.cc-page .rc-total {
+  flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 58px; padding: 6px 8px; border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent);
+  font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1;
+}
+.cc-page .rc-total small { font-size: 0.58rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
+.cc-page .rc-actions {
+  flex: none; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  border-left: 1px solid var(--border); padding-left: 4px;
+}
+.cc-page .rc-action {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  width: 52px; min-height: 44px; padding: 2px; border: 0; border-radius: 10px;
+  background: none; color: var(--text-dim); font: inherit; font-size: 0.62rem; font-weight: 600; cursor: pointer;
+}
+.cc-page .rc-action:hover { background: var(--surface-2); color: var(--text-main); }
+.cc-page .rc-action.done { color: var(--accent); }
+.cc-page .rc-fav.active { color: var(--accent); }
+
+/* Panneau inférieur : fond assombri, feuille anthracite opaque. */
+.cc-page .cc-sheet-overlay {
+  display: flex; align-items: flex-end; justify-content: center; padding: 0;
+  background: rgba(0, 0, 0, 0.62);
+}
+.cc-page .cc-sheet {
+  width: 100%; max-width: 560px; max-height: calc(100dvh - var(--sat, 0px) - 24px); overflow-y: auto;
+  background: var(--cc-sheet-bg); color: var(--text-main);
+  border: 1px solid var(--cc-sheet-line); border-bottom: 0; border-radius: 22px 22px 0 0;
+  padding: 6px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cc-page .cc-sheet { animation: cc-sheet-in .22s ease-out; }
+  @keyframes cc-sheet-in { from { transform: translateY(32px); opacity: .6; } to { transform: none; opacity: 1; } }
+}
+.cc-page .cc-sheet-grip { width: 40px; height: 4px; border-radius: 99px; background: var(--cc-sheet-line); margin: 4px auto 6px; filter: brightness(2.2); }
+.cc-page .cc-sheet-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.cc-page .cc-sheet-title { flex: 1; margin: 0; font-family: var(--font-ui); font-size: 1.05rem; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 4px; }
+.cc-page .cc-sheet-close {
+  flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 0; display: flex; align-items: center; justify-content: center;
+  background: var(--cc-row-bg); color: var(--text-main); cursor: pointer;
+}
+.cc-page .cc-sheet-close svg, .cc-page .rc-action svg, .cc-page .cc-sheet-copy svg { flex: none; }
+.cc-page .cc-sheet-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cc-page .cc-sheet-row {
+  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto auto 14px; align-items: center; gap: 10px;
+  padding: 10px 10px 10px 12px; border: 0; border-radius: 12px; background: var(--cc-row-bg);
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.cc-page .cc-row-fr { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cc-page .cc-row-translit { font-size: 0.92rem; font-weight: 700; color: var(--text-main); }
+.cc-page .cc-row-desc { font-size: 0.76rem; color: var(--text-dim); line-height: 1.35; }
+.cc-page .cc-row-ar { font-family: var(--font-ar); font-size: 1.3rem; font-weight: 700; color: var(--text-main); text-align: right; line-height: 1.5; }
+.cc-page .cc-row-value {
+  min-width: 46px; text-align: right; font-weight: 800; color: var(--accent);
+  font-variant-numeric: tabular-nums; font-size: 0.98rem;
+}
+.cc-page .cc-row-chevron { color: var(--text-dim); opacity: .6; }
+.cc-page .cc-sheet-total {
+  display: flex; align-items: center; justify-content: space-between; margin-top: 12px;
+  padding: 12px 14px; border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.cc-page .cc-sheet-total span { font-size: 0.82rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.cc-page .cc-sheet-total strong { font-size: 1.7rem; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1; }
+.cc-page .cc-sheet-formula {
+  margin: 8px 2px 0; text-align: left; unicode-bidi: isolate;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem; color: var(--text-dim); overflow-wrap: anywhere;
+}
+.cc-page .cc-sheet-copy {
+  width: 100%; min-height: 50px; margin-top: 14px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  border: 0; border-radius: 14px; background: var(--accent); color: var(--button-ink);
+  font: inherit; font-weight: 700; font-size: 0.98rem; cursor: pointer;
+}
+.cc-page .cc-sheet-copy.done { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+
+/* Fiche d'un nom (même panneau). */
+.cc-page .name-sheet { text-align: center; }
+.cc-page .name-sheet-ar { font-family: var(--font-ar); font-size: 2rem; color: var(--text-main); font-weight: 700; margin: 6px 0 0.3rem; }
+.cc-page .name-sheet-translit { font-size: 1rem; font-weight: 600; color: var(--accent); margin-bottom: 0.6rem; }
+.cc-page .name-sheet-desc { font-size: 0.88rem; color: var(--text-dim); margin-bottom: 0.9rem; line-height: 1.5; }
+.cc-page .name-sheet-weight {
+  display: inline-block; background: var(--cc-row-bg); color: var(--text-main);
+  font-weight: 700; font-variant-numeric: tabular-nums; padding: 0.3em 0.9em; border-radius: 99px; margin-bottom: 1rem;
+}
+.cc-page .name-sheet-actions { display: flex; flex-direction: column; gap: 0.6rem; }
+.cc-page .name-sheet-use {
+  min-height: 48px; background: var(--accent); color: var(--button-ink); border: none; border-radius: 14px;
+  padding: 0.7rem 1rem; font-family: var(--font-ui); font-weight: 700; font-size: 0.95rem; cursor: pointer;
+}
+.cc-page .name-sheet-close { background: none; border: none; color: var(--text-dim); font-size: 0.85rem; cursor: pointer; padding: 0.5rem; min-height: 44px; }
