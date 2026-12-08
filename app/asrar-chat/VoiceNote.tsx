@@ -46,6 +46,72 @@ async function fromDisk(id: string, media: any): Promise<Cached | null> {
 }
 let current: HTMLAudioElement | null = null; // un seul vocal à la fois
 
+// ── Téléchargement automatique (comme WhatsApp) ────────────────────────────
+// Un vocal qui apparaît à l'écran est téléchargé en arrière-plan puis rangé
+// sur l'appareil : au toucher, il se lit tout de suite. Discret : un échec
+// n'affiche rien (le toucher relance le téléchargement habituel, avec
+// progression et messages d'erreur). Deux à la fois au plus ; désactivé en
+// mode « Économiseur de données » ou si localStorage « ac-auto-voice » = "0".
+const AUTO_PARALLEL = 2;
+const AUTO_TIMEOUT_MS = 60_000;
+const inflight = new Map<string, Promise<Cached | null>>();
+let active = 0;
+const waiting: (() => void)[] = [];
+const slot = () => new Promise<void>((resolve) => {
+  if (active < AUTO_PARALLEL) { active++; resolve(); } else waiting.push(() => { active++; resolve(); });
+});
+const release = () => { active--; waiting.shift()?.(); };
+
+export function autoVoiceEnabled() {
+  try {
+    if ((navigator as any).connection?.saveData) return false;
+    return localStorage.getItem('ac-auto-voice') !== '0';
+  } catch { return true; }
+}
+
+const mimeOf = (media: any, res?: Response) => MIME[String(media.fmt || '').toLowerCase()] || res?.headers.get('content-type') || 'audio/webm';
+
+/** Range un vocal téléchargé (mémoire + appareil) ; forme d'onde calculée. */
+async function keep(id: string, media: any, blob: Blob): Promise<Cached> {
+  const entry: Cached = { src: URL.createObjectURL(blob) };
+  cache.set(id, entry);
+  const r = await analyse(blob);
+  if (r) { entry.peaks = r.peaks; entry.duration = r.duration; }
+  saveMedia(id, media, blob, r || undefined);
+  return entry;
+}
+
+function autoDownload(id: string, media: any, url: string): Promise<Cached | null> {
+  const known = cache.get(id);
+  if (known) return Promise.resolve(known);
+  const pending = inflight.get(id);
+  if (pending) return pending;
+  const job = (async () => {
+    try {
+      const disk = await fromDisk(id, media);
+      if (disk) return disk;
+      await slot();
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), AUTO_TIMEOUT_MS);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal, credentials: 'omit' });
+        if (!res.ok) return null;
+        const blob = new Blob([await res.blob()], { type: mimeOf(media, res) });
+        return blob.size ? await keep(id, media, blob) : null;
+      } catch {
+        return null;
+      } finally {
+        clearTimeout(timer);
+        release();
+      }
+    } finally {
+      inflight.delete(id);
+    }
+  })();
+  inflight.set(id, job);
+  return job;
+}
+
 async function analyse(blob: Blob) {
   try {
     const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
@@ -99,6 +165,26 @@ export default function VoiceNote({ id, media, mine, onStale }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- une seule lecture par message
   }, [id]);
 
+  // Téléchargement automatique dès que le vocal approche de l'écran.
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || cache.has(id) || !autoVoiceEnabled() || typeof IntersectionObserver === 'undefined') return;
+    let alive = true;
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      autoDownload(id, media, urlRef.current).then((entry) => {
+        if (!alive || !entry) return;
+        if (entry.peaks) setPeaks(entry.peaks);
+        if (!Number(media.duration) && entry.duration) setDuration(entry.duration);
+      });
+    }, { rootMargin: '300px 0px' });
+    io.observe(el);
+    return () => { alive = false; io.disconnect(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- une fois par message
+  }, [id]);
+
   useEffect(() => () => {
     abortRef.current?.abort();
     const a = audioRef.current;
@@ -116,6 +202,13 @@ export default function VoiceNote({ id, media, mine, onStale }: {
   const download = async (): Promise<string | null> => {
     const cached = await fromDisk(id, media);
     if (cached) return cached.src;
+    // Téléchargement automatique en cours : on l'attend plutôt que de doubler.
+    const pending = inflight.get(id);
+    if (pending) {
+      setStatus('loading'); setPct(null); setError('');
+      const entry = await pending;
+      if (entry) return entry.src;
+    }
     setStatus('loading'); setPct(0); setError('');
     const ctrl = new AbortController();
     abortRef.current = ctrl;
@@ -126,7 +219,7 @@ export default function VoiceNote({ id, media, mine, onStale }: {
       const res = await fetch(urlRef.current, { signal: ctrl.signal, credentials: 'omit' });
       if (!res.ok) { fail(res.status === 404 ? 'Vocal introuvable.' : 'Lien expiré. Touchez pour réessayer.', true); return null; }
       const total = Number(res.headers.get('content-length')) || Number(media.bytes) || 0;
-      const type = MIME[String(media.fmt || '').toLowerCase()] || res.headers.get('content-type') || 'audio/webm';
+      const type = mimeOf(media, res);
       let blob: Blob;
       const reader = res.body?.getReader?.();
       if (reader) {
@@ -240,7 +333,7 @@ export default function VoiceNote({ id, media, mine, onStale }: {
   const label = status === 'playing' ? 'Mettre en pause' : status === 'error' ? 'Réessayer' : status === 'loading' ? 'Annuler le téléchargement' : 'Lire le message vocal';
   const shown = status === 'playing' || time > 0 ? time : known;
   return (
-    <div className={'ac-voice' + (mine ? ' mine' : '') + (status === 'error' ? ' error' : '')} dir="ltr">
+    <div ref={rootRef} className={'ac-voice' + (mine ? ' mine' : '') + (status === 'error' ? ' error' : '')} dir="ltr">
       <button type="button" className="ac-voice-btn" aria-label={label} onClick={toggle}>
         {status === 'loading' ? <Loader2 size={22} className="ac-spin" aria-hidden="true" />
           : status === 'playing' ? <Pause size={22} fill="currentColor" aria-hidden="true" />

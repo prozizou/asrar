@@ -26,6 +26,9 @@ test('vocaux, réessai, réseau lent et retour au message cité', async ({ brows
   await expect(seller.getByRole('button', { name: 'Discussions', exact: true })).toBeVisible();
   await seller.close();
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  // Ce scénario teste le téléchargement au toucher (lien expiré, réseau lent,
+  // blocage) : téléchargement automatique coupé (testé plus bas).
+  await page.addInitScript(() => localStorage.setItem('ac-auto-voice', '0'));
   await login('basic', page);
   await page.goto('/asrar-chat');
   await expect(page.getByRole('button', { name: 'Discussions', exact: true })).toBeVisible();
@@ -168,6 +171,40 @@ test('vocaux, réessai, réseau lent et retour au message cité', async ({ brows
   // Message daté d'avant la dernière lecture du correspondant : lu.
   await expect(info.getByText('Lu', { exact: true })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('vocal-5-infos.png') });
+});
+
+test('téléchargement automatique des vocaux, lecture immédiate', async ({ browser, login }) => {
+  test.setTimeout(60_000);
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await login('basic', page);
+  const hits: Record<string, number> = {};
+  await page.route('https://api.cloudinary.com/**', async (route) => {
+    const id = new URL(route.request().url()).searchParams.get('public_id')!.split('/').pop()!;
+    hits[id] = (hits[id] || 0) + 1;
+    if (id === 'photo') return route.fulfill({ status: 200, body: PNG, headers: { 'content-type': 'image/png', 'access-control-allow-origin': '*' } });
+    if (id === 'lent') await new Promise((r) => setTimeout(r, 1500));
+    return route.fulfill({ status: 200, body: VOICE, headers: { 'content-type': 'video/webm', 'access-control-allow-origin': '*' } });
+  });
+  const convs = (await app().database().ref('ac_user_convs/fixture-basic').once('value')).val();
+  await page.goto('/asrar-chat?c=' + encodeURIComponent(Object.keys(convs)[0]));
+  const room = page.getByRole('dialog', { name: 'seller' });
+  await expect(room.getByText('Je réponds à ton premier message')).toBeVisible();
+  const voices = room.locator('.ac-voice');
+  await expect(voices).toHaveCount(3);
+  // Sans aucun toucher : chaque vocal affiché est téléchargé une fois.
+  for (let i = 0; i < 3; i++) await voices.nth(i).scrollIntoViewIfNeeded();
+  await expect.poll(() => ['ancien', 'lent', 'bloque'].map((k) => hits[k] || 0)).toEqual([1, 1, 1]);
+  // Forme d'onde et durée réelles de l'ancien vocal (sans durée enregistrée).
+  await expect(voices.nth(0).locator('.ac-voice-time')).toHaveText('0:04');
+  // Lecture immédiate, sans nouveau téléchargement ni état « Chargement ».
+  for (let i = 0; i < 3; i++) {
+    const v = voices.nth(i);
+    await v.getByRole('button', { name: 'Lire le message vocal' }).click();
+    await expect(v.getByRole('button', { name: 'Mettre en pause' })).toBeVisible({ timeout: 3000 });
+    await v.getByRole('button', { name: 'Mettre en pause' }).click();
+  }
+  expect(['ancien', 'lent', 'bloque'].map((k) => hits[k])).toEqual([1, 1, 1]);
+  await page.close();
 });
 
 test('écran tactile : appui long, micro/envoyer, chronomètre et annulation du vocal', async ({ browser, login }) => {
