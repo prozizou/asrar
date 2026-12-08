@@ -5,13 +5,14 @@
 // stabilisés entre deux relectures (keepMediaUrls) et renouvelés sur échec.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft, MoreVertical, Send, Paperclip, Mic, X, Reply, Copy, Forward, Pencil, Trash2, Flag, Smile,
-  Check, CheckCheck, FileText, Download, Megaphone, Users, Ban, BellOff, Bell, Link2, LogOut, Info, PlusSquare,
+  ArrowLeft, MoreVertical, Paperclip, Mic, X, Reply, Copy, Forward, Pencil, Trash2, Flag, Smile,
+  Check, CheckCheck, FileText, Megaphone, Users, Ban, BellOff, Bell, Link2, LogOut, Info, PlusSquare,
   ShieldCheck, UserMinus, Loader2, Lock, Camera, ChevronDown, Image as ImageIcon, Video, Newspaper,
+  MessagesSquare, BarChart3, Clock3, AlertCircle, RotateCw,
 } from 'lucide-react';
 import { ac } from '@/lib/asrarChat/client';
 import { uploadAsset } from '@/lib/asrarChat/upload';
-import { subscribeConv, subscribeTyping, sendTyping } from '@/lib/asrarChat/live';
+import { subscribeConv, subscribeTyping } from '@/lib/asrarChat/live';
 import { startVisiblePolling } from '@/lib/visiblePolling';
 import { REACTIONS, fcfa } from '@/lib/asrarChat/logic';
 import { dayKey, dayLabel, clockTime, groupPosition, keepMediaUrls, readStatus, formatClock } from '@/lib/asrarChat/conversation';
@@ -19,12 +20,20 @@ import { useAc } from './context';
 import { Avatar, Loading, ErrorState, Sheet, Modal, presence, bytes, PostCard, useNow, dateTime } from './ui';
 import ReportSheet from './ReportSheet';
 import VoiceNote from './VoiceNote';
+import Composer, { type QueueItem } from './Composer';
+import ThreadSheet from './ThreadSheet';
+import { PollCard } from './Poll';
+import { Sticker } from './EmojiPanel';
 import { StoredImage, StoredDocument } from './StoredMedia';
 
 const POLL_MS = 10000;
 const JUMP_MAX_PAGES = 8; // pages anciennes chargées au plus pour retrouver un message cité
-const KIND_LABEL: Record<string, string> = { image: 'Photo', video: 'Vidéo', audio: 'Message vocal', document: 'Document', post: 'Publication' };
-const KIND_ICON: Record<string, any> = { image: ImageIcon, video: Video, audio: Mic, document: FileText, post: Newspaper };
+const KIND_LABEL: Record<string, string> = { image: 'Photo', video: 'Vidéo', audio: 'Message vocal', document: 'Document', post: 'Publication', poll: 'Sondage', sticker: 'Sticker' };
+const KIND_ICON: Record<string, any> = { image: ImageIcon, video: Video, audio: Mic, document: FileText, post: Newspaper, poll: BarChart3, sticker: Smile };
+const ONLINE_POLL_MS = 60_000;
+
+/** Envoi en cours (bulle provisoire) : confirmé par la coche du vrai message. */
+type Pending = QueueItem & { id: string; status: 'sending' | 'failed'; progress: number | null; error?: string; retry: () => void };
 
 /** Aperçu d'un message cité : texte, sinon icône + type (+ durée d'un vocal). */
 function QuotePreview({ reply }: { reply: any }) {
@@ -45,7 +54,7 @@ const mergeById = (prev: any[], incoming: any[]) => {
   return [...byId.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 };
 
-export default function ChatRoom({ cid, onClose }: { cid: string; onClose: () => void }) {
+export default function ChatRoom({ cid, thread, onClose }: { cid: string; thread?: string | null; onClose: () => void }) {
   const { me, notify, openProfile, openPost, publishIn } = useAc();
   const [conv, setConv] = useState<any>(null);
   const [error, setError] = useState('');
@@ -55,7 +64,7 @@ export default function ChatRoom({ cid, onClose }: { cid: string; onClose: () =>
   const [hasMore, setHasMore] = useState(false);
   const [typing, setTyping] = useState<string[]>([]);
   const [menu, setMenu] = useState(false);
-  const [sheet, setSheet] = useState<null | 'info' | 'members' | 'report'>(null);
+  const [sheet, setSheet] = useState<null | 'info' | 'members' | 'report' | 'online'>(null);
   const [selected, setSelected] = useState<any>(null);
   const [infoFor, setInfoFor] = useState<any>(null);
   const [replyTo, setReplyTo] = useState<any>(null);
@@ -64,6 +73,9 @@ export default function ChatRoom({ cid, onClose }: { cid: string; onClose: () =>
   const [reporting, setReporting] = useState<any>(null);
   const [viewer, setViewer] = useState<string | null>(null);
   const [flash, setFlash] = useState('');
+  const [online, setOnline] = useState<{ count: number; members?: any[]; peerLastSeenAt?: number } | null>(null);
+  const [pending, setPending] = useState<Pending[]>([]);
+  const [threadFor, setThreadFor] = useState<string | null>(thread || null);
   const listRef = useRef<HTMLDivElement>(null);
   const lastSeenId = useRef<string>('');
   const messagesRef = useRef<any[]>([]);
@@ -107,6 +119,31 @@ export default function ChatRoom({ cid, onClose }: { cid: string; onClose: () =>
   // d'une discussion publique se contente du sondage, sans refus de règles.
   useEffect(() => (conv?.role ? subscribeConv(cid, loadMessages) : undefined), [cid, loadMessages, conv?.role]);
   useEffect(() => (conv?.role ? subscribeTyping(cid, me.uid, setTyping) : undefined), [cid, me.uid, conv?.role]);
+  // Membres en ligne (et présence du correspondant) : relus chaque minute.
+  const loadOnline = useCallback(async () => {
+    try { setOnline(await ac('conv.online', { cid })); } catch { /* indicatif : silencieux */ }
+  }, [cid]);
+  useEffect(() => (conv ? startVisiblePolling(loadOnline, ONLINE_POLL_MS) : undefined), [loadOnline, !!conv]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // File d'envoi : bulle provisoire immédiate, retirée quand le message
+  // confirmé (avec sa coche) arrive ; en cas d'échec, « Réessayer ».
+  const queue = useCallback((item: QueueItem, job: (progress: (n: number) => void) => Promise<void>) => {
+    const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const patch = (fields: Partial<Pending>) => setPending((list) => list.map((p) => (p.id === id ? { ...p, ...fields } : p)));
+    const run = async () => {
+      patch({ status: 'sending', progress: null, error: '' });
+      nearBottom.current = true;
+      try {
+        await job((n) => patch({ progress: n }));
+        await loadMessages();
+        setPending((list) => list.filter((p) => p.id !== id));
+      } catch (e: any) {
+        patch({ status: 'failed', progress: null, error: e?.message || 'Envoi impossible.' });
+      }
+    };
+    setPending((list) => [...list, { ...item, id, status: 'sending', progress: null, retry: run }]);
+    run();
+  }, [loadMessages]);
 
   // Nouveau message : on descend si l'on était déjà en bas (ou si c'est le
   // mien), sans arracher la lecture d'anciens messages.
@@ -115,7 +152,7 @@ export default function ChatRoom({ cid, onClose }: { cid: string; onClose: () =>
   useEffect(() => {
     const el = listRef.current;
     if (el && (nearBottom.current || lastMsg?.uid === me.uid)) el.scrollTop = el.scrollHeight;
-  }, [lastMsg?.id, lastMsg?.uid, me.uid]);
+  }, [lastMsg?.id, lastMsg?.uid, me.uid, pending.length]);
   // Pages anciennes ajoutées en tête : la vue reste sur le même message.
   const firstId = messages[0]?.id;
   useLayoutEffect(() => {
@@ -192,10 +229,11 @@ export default function ChatRoom({ cid, onClose }: { cid: string; onClose: () =>
       const names = typing.map((uid) => authors[uid]?.displayName || 'Quelqu’un');
       return names.length === 1 ? `${names[0]} écrit…` : `${names.length} personnes écrivent…`;
     }
-    if (conv.type === 'dm') return conv.blockedMe ? '' : presence(conv.peer?.lastSeenAt || 0);
-    return `${conv.membersCount} ${conv.type === 'channel' ? 'abonné' : 'membre'}${conv.membersCount > 1 ? 's' : ''}`;
+    if (conv.type === 'dm') return conv.blockedMe ? '' : presence(online?.peerLastSeenAt || conv.peer?.lastSeenAt || 0);
+    const members = `${conv.membersCount} ${conv.type === 'channel' ? 'abonné' : 'membre'}${conv.membersCount > 1 ? 's' : ''}`;
+    return online && online.count > 0 ? `${members} · ${online.count} en ligne` : members;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `now` rafraîchit la présence
-  }, [conv, typing, authors, now]);
+  }, [conv, typing, authors, now, online]);
 
   const copyInvite = async () => {
     const url = `${window.location.origin}/asrar-chat?join=${encodeURIComponent(conv.inviteCode)}`;
@@ -220,6 +258,8 @@ export default function ChatRoom({ cid, onClose }: { cid: string; onClose: () =>
   };
 
   const nameOf = (uid: string) => (uid === me.uid ? 'Vous' : authors[uid]?.displayName || 'Membre');
+  // Messages supprimés : retirés de la discussion (aucune trace « supprimé »).
+  const visible = useMemo(() => messages.filter((m) => !m.deleted), [messages]);
 
   return (
     <div className="ac-room" role="dialog" aria-modal="true" aria-label={conv?.title || 'Discussion'}>
@@ -238,6 +278,7 @@ export default function ChatRoom({ cid, onClose }: { cid: string; onClose: () =>
         {menu && conv && (
           <div className="ac-popover" role="menu" onClick={() => setMenu(false)}>
             {conv.type !== 'dm' && <button role="menuitem" type="button" onClick={() => setSheet('info')}><Info size={18} /> Infos</button>}
+            {conv.type !== 'dm' && online?.members && <button role="menuitem" type="button" onClick={() => setSheet('online')}><span className="ac-online-dot" aria-hidden="true" /> En ligne · {online.count}</button>}
             {conv.type !== 'dm' && (conv.type === 'group' || conv.canModerate) && conv.role && <button role="menuitem" type="button" onClick={() => setSheet('members')}><Users size={18} /> Membres</button>}
             {conv.canPost && <button role="menuitem" type="button" onClick={() => publishIn(cid)}><PlusSquare size={18} /> Publier un contenu</button>}
             {conv.canModerate && conv.inviteCode && <button role="menuitem" type="button" onClick={copyInvite}><Link2 size={18} /> Copier le lien d’invitation</button>}
@@ -254,12 +295,12 @@ export default function ChatRoom({ cid, onClose }: { cid: string; onClose: () =>
         {error && !conv ? <ErrorState error={error} onRetry={() => { loadConv(); loadMessages(); }} /> : !conv ? <Loading /> : (
           <>
             {hasMore && <button type="button" className="ac-btn text small ac-older" onClick={loadOlder}>Messages précédents</button>}
-            {messages.length === 0 && <p className="ac-room-empty">{conv.type === 'channel' ? 'Aucune publication pour l’instant.' : 'Aucun message. Dites bonjour !'}</p>}
-            {messages.map((m, i) => {
-              const prev = messages[i - 1];
+            {visible.length === 0 && !pending.length && <p className="ac-room-empty">{conv.type === 'channel' ? 'Aucune publication pour l’instant.' : 'Aucun message. Dites bonjour !'}</p>}
+            {visible.map((m, i) => {
+              const prev = visible[i - 1];
               const newDay = !prev || dayKey(prev.at) !== dayKey(m.at);
               const mine = m.uid === me.uid;
-              const pos = groupPosition(messages, i);
+              const pos = groupPosition(visible, i);
               return [
                 newDay ? <div className="ac-day" key={'d' + m.id} role="separator"><span>{dayLabel(m.at, now)}</span></div> : null,
                 <Bubble key={m.id} m={m} mine={mine} author={authors[m.uid]} first={pos.first} last={pos.last} flash={flash === m.id}
@@ -268,9 +309,12 @@ export default function ChatRoom({ cid, onClose }: { cid: string; onClose: () =>
                   status={mine ? readStatus({ m, convType: conv.type, meta, membersCount: conv.membersCount }) : null}
                   readCount={meta.readCount?.[m.id] || 0}
                   onMenu={() => setSelected(m)} onOpenPost={openPost} onView={setViewer} onAuthor={() => openProfile(m.uid)}
-                  onJump={jumpTo} onStale={refreshMedia} />,
+                  onJump={jumpTo} onStale={refreshMedia}
+                  cid={cid} canVote={!!conv.role} onComments={() => setThreadFor(m.id)}
+                  onVoted={(poll: any) => setMessages((list) => list.map((x) => (x.id === m.id ? { ...x, poll } : x)))} />,
               ];
             })}
+            {pending.map((p) => <PendingBubble key={p.id} p={p} onDiscard={() => setPending((list) => list.filter((x) => x.id !== p.id))} />)}
           </>
         )}
       </div>
@@ -281,7 +325,7 @@ export default function ChatRoom({ cid, onClose }: { cid: string; onClose: () =>
       {conv && conv.role && !conv.canPost && <div className="ac-join-bar muted">Seuls les administrateurs publient dans cette chaîne.</div>}
       {conv && conv.role && conv.canPost && (conv.blocked || conv.blockedMe) && <div className="ac-join-bar muted">{conv.blocked ? 'Vous avez bloqué ce compte.' : 'Vous ne pouvez pas répondre à ce compte.'}</div>}
       {conv && conv.role && conv.canPost && !conv.blocked && !conv.blockedMe && (
-        <Composer cid={cid} replyTo={replyTo} editing={editing} quoteName={replyTo ? nameOf(replyTo.uid) : ''}
+        <Composer cid={cid} conv={conv} replyTo={replyTo} editing={editing} quoteName={replyTo ? nameOf(replyTo.uid) : ''} queue={queue}
           onCancelReply={() => setReplyTo(null)} onCancelEdit={() => setEditing(null)}
           onSent={async () => { setReplyTo(null); setEditing(null); nearBottom.current = true; await loadMessages(); }} />
       )}
@@ -290,6 +334,7 @@ export default function ChatRoom({ cid, onClose }: { cid: string; onClose: () =>
         <MessageActions m={selected} mine={selected.uid === me.uid} canModerate={!!conv?.canModerate} canPost={!!conv?.canPost} myUid={me.uid}
           onClose={() => setSelected(null)}
           onReply={() => { setReplyTo(selected); setSelected(null); }}
+          onComment={() => { setThreadFor(selected.id); setSelected(null); }}
           onReact={(emoji: string | null) => { act('msg.react', { mid: selected.id, emoji }); setSelected(null); }}
           onEdit={() => { setEditing(selected); setSelected(null); }}
           onInfo={() => { setInfoFor(selected); setSelected(null); }}
@@ -303,6 +348,8 @@ export default function ChatRoom({ cid, onClose }: { cid: string; onClose: () =>
       {reporting && <ReportSheet target={reporting} onClose={() => setReporting(null)} />}
       {sheet === 'info' && conv && <InfoSheet conv={conv} onClose={() => setSheet(null)} onSaved={loadConv} onCopyInvite={copyInvite} />}
       {sheet === 'members' && conv && <MembersSheet conv={conv} onClose={() => setSheet(null)} onChanged={loadConv} />}
+      {sheet === 'online' && online?.members && <OnlineSheet members={online.members} onClose={() => setSheet(null)} />}
+      {threadFor && <ThreadSheet cid={cid} mid={threadFor} onClose={() => setThreadFor(null)} onChanged={loadMessages} />}
       {viewer && (
         <Modal className="ac-viewer" label="Image" onClose={() => setViewer(null)}>
           <button type="button" className="ac-icon-btn ac-viewer-close" aria-label="Fermer" onClick={() => setViewer(null)}><X size={22} /></button>
@@ -357,7 +404,7 @@ function Ticks({ status, readCount }: { status: string | null; readCount: number
   return null;
 }
 
-function Bubble({ m, mine, author, first, last, flash, showAuthor, quoteName, status, readCount, onMenu, onOpenPost, onView, onAuthor, onJump, onStale }: any) {
+function Bubble({ m, mine, author, first, last, flash, showAuthor, quoteName, status, readCount, onMenu, onOpenPost, onView, onAuthor, onJump, onStale, cid, canVote, onComments, onVoted }: any) {
   const press = useLongPress(onMenu);
   const reactions = Object.values(m.reactions || {}).filter(Boolean) as string[];
   const counts = reactions.reduce((acc: Record<string, number>, r) => ({ ...acc, [r]: (acc[r] || 0) + 1 }), {});
@@ -366,7 +413,7 @@ function Bubble({ m, mine, author, first, last, flash, showAuthor, quoteName, st
     return <div id={'ac-m-' + m.id} className={cls}><div className="ac-bubble deleted"><Trash2 size={17} aria-hidden="true" /> Message supprimé</div></div>;
   }
   const media = m.media;
-  const visual = media && (media.kind === 'image' || media.kind === 'video');
+  const visual = (media && (media.kind === 'image' || media.kind === 'video')) || !!m.sticker;
   // Heure posée sur l'image quand il n'y a pas de texte (comme WhatsApp).
   const overlay = visual && !m.text && !m.post;
   const meta = (
@@ -377,7 +424,7 @@ function Bubble({ m, mine, author, first, last, flash, showAuthor, quoteName, st
     </span>
   );
   return (
-    <div id={'ac-m-' + m.id} className={cls + (m.post ? ' has-post' : '') + (visual ? ' has-media' : '') + (media?.kind === 'audio' ? ' has-voice' : '')}>
+    <div id={'ac-m-' + m.id} className={cls + (m.post ? ' has-post' : '') + (visual ? ' has-media' : '') + (media?.kind === 'audio' ? ' has-voice' : '') + (m.sticker ? ' has-sticker' : '') + (m.poll ? ' has-poll' : '')}>
       {showAuthor && <button type="button" className="ac-msg-author" onClick={onAuthor} dir="auto">{author?.displayName || 'Membre'}</button>}
       <div className="ac-bubble" {...press}>
         {m.forwarded && <span className="ac-fwd"><Forward size={12} aria-hidden="true" /> Transféré</span>}
@@ -392,6 +439,8 @@ function Bubble({ m, mine, author, first, last, flash, showAuthor, quoteName, st
             )
         )}
         <Media m={m} mine={mine} onView={onView} onStale={onStale} />
+        {m.sticker && <Sticker id={m.sticker} />}
+        {m.poll && <PollCard cid={cid} mid={m.id} poll={m.poll} canVote={canVote} onVoted={onVoted} />}
         {m.post && (
           <div className="ac-msg-post">
             <PostCard post={m.post} compact onOpen={() => onOpenPost(m.post.id)} />
@@ -409,11 +458,59 @@ function Bubble({ m, mine, author, first, last, flash, showAuthor, quoteName, st
           {Object.entries(counts).map(([emoji, n]) => <span key={emoji} className="ac-reaction">{emoji}{n > 1 ? ' ' + n : ''}</span>)}
         </button>
       )}
+      {m.comments > 0 && (
+        <button type="button" className="ac-comments-link" onClick={onComments}>
+          <MessagesSquare size={14} aria-hidden="true" /> {m.comments} commentaire{m.comments > 1 ? 's' : ''}
+        </button>
+      )}
     </div>
   );
 }
 
-function MessageActions({ m, mine, myUid, canModerate, canPost, onClose, onReply, onReact, onEdit, onInfo, onDelete, onForward, onReport, onCopy }: any) {
+function PendingBubble({ p, onDiscard }: { p: Pending; onDiscard: () => void }) {
+  const failed = p.status === 'failed';
+  return (
+    <div className={'ac-msg mine first last pending' + (failed ? ' failed' : '') + (p.sticker ? ' has-media has-sticker' : '')} aria-live="polite">
+      <div className="ac-bubble">
+        {p.sticker ? <Sticker id={p.sticker} /> : p.kind === 'text' ? <p className="ac-text" dir="auto">{p.text}</p> : (
+          <p className="ac-text kind" dir="auto">{p.kind === 'voice' ? <Mic size={15} aria-hidden="true" /> : <Paperclip size={15} aria-hidden="true" />} {p.label}</p>
+        )}
+        <span className="ac-meta">
+          {failed ? <span className="ac-pending-err">Non envoyé</span>
+            : <span>{p.progress !== null && p.progress < 100 ? `Envoi ${p.progress} %` : 'Envoi…'}</span>}
+          {failed ? <AlertCircle size={15} className="ac-tick failed" aria-label="Échec de l’envoi" /> : <Clock3 size={14} className="ac-tick" aria-label="En cours d’envoi" />}
+        </span>
+      </div>
+      {failed && (
+        <div className="ac-pending-actions">
+          <span className="ac-pending-msg" role="alert">{p.error}</span>
+          <button type="button" className="ac-btn text small" onClick={p.retry}><RotateCw size={14} aria-hidden="true" /> Réessayer</button>
+          <button type="button" className="ac-btn text small" onClick={onDiscard}>Annuler</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function OnlineSheet({ members, onClose }: { members: any[]; onClose: () => void }) {
+  const { me, openProfile } = useAc();
+  return (
+    <Sheet title={`En ligne · ${members.length}`} onClose={onClose} compact>
+      {members.length === 0 ? <p className="ac-hint">Personne pour l’instant.</p> : (
+        <ul className="ac-list">
+          {members.map((u) => (
+            <li key={u.uid}><button type="button" className="ac-row" onClick={() => { onClose(); openProfile(u.uid); }}>
+              <span className="ac-avatar-wrap"><Avatar name={u.displayName} photo={u.photo} seed={u.uid} size={38} /><span className="ac-online-dot on-avatar" aria-label="En ligne" /></span>
+              <span className="ac-row-main"><span className="ac-row-title" dir="auto">{u.displayName}{u.uid === me.uid ? ' (vous)' : ''}</span><span className="ac-row-sub">@{u.handle}</span></span>
+            </button></li>
+          ))}
+        </ul>
+      )}
+    </Sheet>
+  );
+}
+
+function MessageActions({ m, mine, myUid, canModerate, canPost, onClose, onReply, onComment, onReact, onEdit, onInfo, onDelete, onForward, onReport, onCopy }: any) {
   const myReaction = m.reactions?.[myUid];
   return (
     <Sheet title="Message" onClose={onClose} compact>
@@ -423,8 +520,9 @@ function MessageActions({ m, mine, myUid, canModerate, canPost, onClose, onReply
       </div>
       <div className="ac-menu-list">
         {canPost && <button type="button" onClick={onReply}><Reply size={18} aria-hidden="true" /> Répondre</button>}
+        <button type="button" onClick={onComment}><MessagesSquare size={18} aria-hidden="true" /> Commenter{m.comments ? ` · ${m.comments}` : ''}</button>
         {m.text && <button type="button" onClick={onCopy}><Copy size={18} aria-hidden="true" /> Copier le texte</button>}
-        <button type="button" onClick={onForward}><Forward size={18} aria-hidden="true" /> Transférer</button>
+        {!m.poll && <button type="button" onClick={onForward}><Forward size={18} aria-hidden="true" /> Transférer</button>}
         {mine && <button type="button" onClick={onInfo}><Info size={18} aria-hidden="true" /> Infos du message</button>}
         {mine && !m.post && !!m.text && <button type="button" onClick={onEdit}><Pencil size={18} aria-hidden="true" /> Modifier</button>}
         {(mine || canModerate) && <button type="button" className="danger" onClick={onDelete}><Trash2 size={18} aria-hidden="true" /> Supprimer pour tous</button>}
@@ -479,147 +577,6 @@ function MessageInfoSheet({ cid, m, convType, status, onClose }: any) {
         </div>
       )}
     </Sheet>
-  );
-}
-
-const REC_MAX_S = 15 * 60;
-
-function Composer({ cid, replyTo, editing, quoteName, onCancelReply, onCancelEdit, onSent }: any) {
-  const { me, notify } = useAc();
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState<number | null>(null);
-  const [recording, setRecording] = useState<{ recorder: MediaRecorder; started: number } | null>(null);
-  const [elapsed, setElapsed] = useState(0);
-  const cancelled = useRef(false);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const areaRef = useRef<HTMLTextAreaElement>(null);
-
-  useEffect(() => { if (editing) { setText(editing.text || ''); areaRef.current?.focus(); } }, [editing]);
-  useEffect(() => { if (replyTo) areaRef.current?.focus(); }, [replyTo]);
-  // Chronomètre de l'enregistrement ; arrêt automatique à REC_MAX_S.
-  useEffect(() => {
-    if (!recording) return undefined;
-    const t = setInterval(() => {
-      const s = (Date.now() - recording.started) / 1000;
-      setElapsed(s);
-      if (s >= REC_MAX_S && recording.recorder.state === 'recording') recording.recorder.stop();
-    }, 250);
-    return () => clearInterval(t);
-  }, [recording]);
-  // Quitter la discussion pendant un enregistrement : rien n'est envoyé.
-  const recRef = useRef<MediaRecorder | null>(null);
-  recRef.current = recording?.recorder || null;
-  useEffect(() => () => { if (recRef.current?.state === 'recording') { cancelled.current = true; recRef.current.stop(); } }, []);
-  // Champ qui grandit avec le texte (jusqu'au max-height CSS).
-  useEffect(() => {
-    const el = areaRef.current;
-    if (el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
-  }, [text]);
-
-  const send = async (extra: any = {}) => {
-    const value = text.trim();
-    if (!value && !extra.asset) return;
-    setBusy(true);
-    try {
-      if (editing) await ac('msg.edit', { cid, mid: editing.id, text: value });
-      else await ac('msg.send', { cid, text: value, replyTo: replyTo?.id, ...extra });
-      setText('');
-      await onSent();
-    } catch (e: any) { notify(e.message, 'error'); }
-    finally { setBusy(false); }
-  };
-
-  const attach = async (file: File | undefined) => {
-    if (!file) return;
-    setProgress(0);
-    try {
-      const asset = await uploadAsset(file, { visibility: 'private', onProgress: setProgress });
-      await send({ asset });
-    } catch (e: any) { notify(e.message, 'error'); }
-    finally { setProgress(null); if (fileRef.current) fileRef.current.value = ''; }
-  };
-
-  const startRecording = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const type = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'].find((t) => (window as any).MediaRecorder?.isTypeSupported?.(t)) || '';
-      const recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
-      const chunks: Blob[] = [];
-      const started = Date.now();
-      const replyId = replyTo?.id;
-      cancelled.current = false;
-      recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-      recorder.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
-        setRecording(null); setElapsed(0);
-        if (cancelled.current) return;
-        const secs = Math.round((Date.now() - started) / 1000);
-        if (secs < 1) { notify('Vocal trop court : maintenez l’enregistrement au moins une seconde.', 'error'); return; }
-        const mime = recorder.mimeType || 'audio/webm';
-        const ext = mime.includes('ogg') ? 'ogg' : mime.includes('mp4') ? 'm4a' : 'webm';
-        const file = new File(chunks, `vocal.${ext}`, { type: mime.split(';')[0] });
-        setProgress(0);
-        try {
-          const asset = await uploadAsset(file, { visibility: 'private', rt: 'video', duration: secs, onProgress: setProgress });
-          await ac('msg.send', { cid, replyTo: replyId, asset: { ...asset, audio: true } });
-          await onSent();
-        } catch (e: any) { notify(e.message, 'error'); }
-        finally { setProgress(null); }
-      };
-      recorder.start(1000);
-      setElapsed(0);
-      setRecording({ recorder, started });
-    } catch {
-      notify('Micro indisponible : autorisez l’accès au microphone.', 'error');
-    }
-  };
-  const stopRecording = (cancel: boolean) => {
-    cancelled.current = cancel;
-    if (recording?.recorder.state === 'recording') recording.recorder.stop();
-  };
-
-  return (
-    <div className="ac-composer-wrap">
-      {(replyTo || editing) && (
-        <div className="ac-composer-ctx">
-          {editing ? <Pencil size={16} aria-hidden="true" /> : <Reply size={16} aria-hidden="true" />}
-          <span><strong dir="auto">{editing ? 'Modifier le message' : `Réponse à ${quoteName}`}</strong>{replyTo && <small dir="auto">{replyTo.text || KIND_LABEL[replyTo.media?.kind] || 'Pièce jointe'}</small>}</span>
-          <button type="button" className="ac-icon-btn" aria-label="Annuler" onClick={() => { if (editing) { setText(''); onCancelEdit(); } else onCancelReply(); }}><X size={18} /></button>
-        </div>
-      )}
-      {progress !== null && <div className="ac-progress" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Envoi du fichier"><span style={{ width: progress + '%' }} /></div>}
-      <form className="ac-composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
-        {recording ? (
-          <>
-            <button type="button" className="ac-icon-btn ac-rec-cancel" aria-label="Annuler le vocal" onClick={() => stopRecording(true)}><Trash2 size={21} /></button>
-            <span className="ac-recording" role="timer" aria-live="off">
-              <span className="ac-rec-dot" aria-hidden="true" />
-              <span className="ac-rec-time">{formatClock(elapsed)}</span>
-              <span className="ac-rec-hint">Enregistrement…</span>
-            </span>
-            <button type="button" className="ac-send" aria-label="Envoyer le vocal" onClick={() => stopRecording(false)}><Send size={20} /></button>
-          </>
-        ) : (
-          <>
-            {!editing && (
-              <>
-                <input ref={fileRef} type="file" hidden accept="image/*,video/*,audio/*,.pdf,.epub,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip" onChange={(e) => attach(e.target.files?.[0])} />
-                <button type="button" className="ac-icon-btn" aria-label="Joindre un fichier" disabled={busy || progress !== null} onClick={() => fileRef.current?.click()}><Paperclip size={21} /></button>
-              </>
-            )}
-            <textarea ref={areaRef} value={text} rows={1} placeholder="Message" aria-label="Message" maxLength={4000} dir="auto"
-              onChange={(e) => { setText(e.target.value); if (e.target.value) sendTyping(cid, me.uid); }}
-              onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(); } }} />
-            {text.trim() || editing ? (
-              <button type="submit" className="ac-send" aria-label={editing ? 'Enregistrer' : 'Envoyer'} disabled={busy}>{busy ? <Loader2 size={20} className="ac-spin" /> : editing ? <Check size={20} /> : <Send size={20} />}</button>
-            ) : (
-              <button type="button" className="ac-send" aria-label="Enregistrer un message vocal" disabled={busy || progress !== null} onClick={startRecording}><Mic size={20} /></button>
-            )}
-          </>
-        )}
-      </form>
-    </div>
   );
 }
 
@@ -725,8 +682,8 @@ function MembersSheet({ conv, onClose, onChanged }: any) {
           {members.map((u) => (
             <li key={u.uid} className="ac-member">
               <button type="button" className="ac-row" onClick={() => openProfile(u.uid)}>
-                <Avatar name={u.displayName} photo={u.photo} seed={u.uid} size={38} />
-                <span className="ac-row-main"><span className="ac-row-title">{u.displayName}{u.uid === me.uid ? ' (vous)' : ''}</span><span className="ac-row-sub">@{u.handle}{ROLE[u.role] ? ' · ' + ROLE[u.role] : ''}</span></span>
+                <span className="ac-avatar-wrap"><Avatar name={u.displayName} photo={u.photo} seed={u.uid} size={38} />{u.online && <span className="ac-online-dot on-avatar" aria-label="En ligne" />}</span>
+                <span className="ac-row-main"><span className="ac-row-title">{u.displayName}{u.uid === me.uid ? ' (vous)' : ''}</span><span className="ac-row-sub">@{u.handle}{ROLE[u.role] ? ' · ' + ROLE[u.role] : ''}{u.online ? ' · en ligne' : ''}</span></span>
               </button>
               {u.uid !== me.uid && u.role !== 'owner' && (
                 <span className="ac-member-actions">

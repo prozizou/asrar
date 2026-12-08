@@ -2,7 +2,9 @@
 // et chaînes (seuls propriétaire/admins publient), publics ou privés.
 //
 // Messages : ac_messages/{cid}/{mid} = { uid, at, text?, asset?, replyTo?,
-// forwarded?, editedAt?, deleted?, reactions?, postId? }. Les pièces jointes
+// forwarded?, editedAt?, deleted?, reactions?, postId?, poll?, sticker?,
+// comments? }. Sondage : { q, opts, multi, endsAt } (votes dans
+// ac_poll_votes) ; commentaires (discussion parallèle) dans ac_threads. Les pièces jointes
 // sont privées (dossier ac/{uid}/private) et servies par lien signé
 // temporaire, uniquement à qui peut lire la discussion.
 const crypto = require("crypto");
@@ -18,6 +20,7 @@ const { reportError } = require("../log");
 const {
   normalizeConvInput, CONV_ERRORS, dmId, canPost, canModerate, cleanParagraph, cleanLine, normalizeAsset,
   MESSAGE_MAX, REACTIONS, GROUP_MEMBERS_MAX, assetKind, normalizeHandle,
+  isOnline, normalizePoll, POLL_ERRORS, normalizeVote, pollResults, stickerById, COMMENT_MAX,
 } = require("../../lib/asrarChat/logic");
 const { NOTIF_TYPES } = require("../../lib/notifyTemplates");
 
@@ -52,6 +55,16 @@ async function requireReader(db, cid, uid) {
 async function touchPresence(db, uid) {
   const at = Number(await read(db, "ac_presence/" + uid)) || 0;
   if (Date.now() - at > PRESENCE_EVERY_MS) await db.ref("ac_presence/" + uid).set(Date.now()).catch(() => {});
+}
+
+const ONLINE_SCAN = 1000;
+
+/** Membres en ligne d'une discussion : nombre, et uids (au plus ONLINE_SCAN membres lus). */
+async function onlineMembers(db, cid) {
+  const members = Object.keys((await read(db, `${P.members}/${cid}`)) || {}).slice(0, ONLINE_SCAN);
+  const now = Date.now();
+  const seen = await Promise.all(members.map((uid) => read(db, "ac_presence/" + uid).then((at) => [uid, Number(at) || 0])));
+  return seen.filter(([, at]) => isOnline(at, now)).map(([uid]) => uid);
 }
 
 function convSummary(cid, c, m, extra = {}) {
@@ -257,8 +270,10 @@ async function listMembers(db, user, body) {
   const members = (await read(db, `${P.members}/${cid}`)) || {};
   const uids = Object.keys(members).slice(0, 500);
   const profiles = await profilesByUid(db, uids);
+  const now = Date.now();
+  const seen = Object.fromEntries(await Promise.all(uids.map((uid) => read(db, "ac_presence/" + uid).then((at) => [uid, Number(at) || 0]))));
   return {
-    members: uids.filter((uid) => profiles[uid]).map((uid) => ({ ...profiles[uid], role: members[uid].role, joinedAt: members[uid].joinedAt || 0 }))
+    members: uids.filter((uid) => profiles[uid]).map((uid) => ({ ...profiles[uid], role: members[uid].role, joinedAt: members[uid].joinedAt || 0, online: isOnline(seen[uid], now), lastSeenAt: seen[uid] || 0 }))
       .sort((a, b) => ["owner", "admin", "member"].indexOf(a.role) - ["owner", "admin", "member"].indexOf(b.role) || a.joinedAt - b.joinedAt),
   };
 }
@@ -303,23 +318,30 @@ async function setMuted(db, user, body) {
 // ── Messages ───────────────────────────────────────────────────────────────
 function preview(msg) {
   if (msg.postId) return "Publication";
+  if (msg.poll) return "📊 " + cleanLine(msg.poll.q, 70);
+  if (msg.sticker) { const st = stickerById(msg.sticker); return st ? "Sticker " + (st.emoji || st.fr) : "Sticker"; }
   if (msg.text) return cleanLine(msg.text, 80);
   const kind = assetKind(msg.asset);
   return { image: "Photo", video: "Vidéo", audio: "Message vocal", document: "Document" }[kind] || "Message";
 }
+
+const replyKind = (parent) => (parent.postId ? "post" : parent.poll ? "poll" : parent.sticker ? "sticker" : assetKind(parent.asset));
 
 async function messageOut(db, cid, id, v, viewerUid, postCard) {
   const base = { id, uid: v.uid || "", at: v.at || 0 };
   if (v.deleted) return { ...base, deleted: true };
   const out = { ...base, text: v.text || "" };
   if (v.asset) out.media = deliver(v.asset);
+  if (v.sticker && stickerById(v.sticker)) out.sticker = v.sticker;
+  if (v.poll) out.poll = pollResults(v.poll, await read(db, `${P.pollVotes}/${cid}/${id}`), viewerUid, Date.now());
+  if (Number(v.comments) > 0) out.comments = Number(v.comments);
   if (v.forwarded) out.forwarded = true;
   if (v.editedAt) out.editedAt = v.editedAt;
   if (v.reactions) out.reactions = v.reactions;
   if (v.replyTo) {
     const parent = await read(db, `${P.messages}/${cid}/${v.replyTo}`);
     out.reply = parent && !parent.deleted
-      ? { id: v.replyTo, uid: parent.uid, text: cleanLine(parent.text, 140), kind: parent.postId ? "post" : assetKind(parent.asset),
+      ? { id: v.replyTo, uid: parent.uid, text: cleanLine(parent.text || (parent.poll ? parent.poll.q : ""), 140), kind: replyKind(parent),
         ...(parent.asset?.duration ? { duration: Math.round(Number(parent.asset.duration)) || 0 } : {}) }
       : { id: v.replyTo, deleted: true };
   }
@@ -330,6 +352,8 @@ async function messageOut(db, cid, id, v, viewerUid, postCard) {
 async function listMessages(db, user, body, postCard) {
   const cid = key(body.cid, "Discussion");
   const { c, m } = await requireReader(db, cid, user.uid);
+  // Discussion ouverte (sondée régulièrement) : l'utilisateur est en ligne.
+  await touchPresence(db, user.uid);
   let q = db.ref(P.messages + "/" + cid).orderByKey();
   if (body.before && isValidKey(body.before)) q = q.endBefore(body.before);
   const snap = await q.limitToLast(PAGE).once("value");
@@ -474,7 +498,20 @@ async function sendMessage(db, user, body) {
     if (post.sellerUid !== user.uid && !body.forwarded) fail(403, "Vous ne pouvez publier que vos propres contenus.");
     msg.postId = body.postId;
   }
-  if (!msg.text && !msg.asset && !msg.postId) fail(400, "Message vide.");
+  if (body.poll) {
+    const poll = normalizePoll(body.poll, msg.at);
+    if (poll.error) fail(400, POLL_ERRORS[poll.error]);
+    msg.poll = poll.value;
+    delete msg.text;
+    delete msg.asset;
+  }
+  if (body.sticker != null) {
+    if (!stickerById(body.sticker)) fail(400, "Sticker inconnu.");
+    msg.sticker = body.sticker;
+    delete msg.text;
+    delete msg.asset;
+  }
+  if (!msg.text && !msg.asset && !msg.postId && !msg.poll && !msg.sticker) fail(400, "Message vide.");
   if (body.replyTo && isValidKey(body.replyTo) && (await read(db, `${P.messages}/${cid}/${body.replyTo}`))) msg.replyTo = body.replyTo;
   const ref = db.ref(P.messages + "/" + cid).push();
   await db.ref().update({
@@ -506,7 +543,12 @@ async function mutateMessage(db, user, body, kind) {
     await ref.update({ text, editedAt: Date.now() });
   } else if (kind === "delete") {
     if (current.uid !== user.uid && !canModerate(m)) fail(403, "Seul l'auteur ou un administrateur peut supprimer ce message.");
-    await ref.set({ uid: current.uid, at: current.at, deleted: true, deletedBy: user.uid });
+    await db.ref().update({
+      [`${P.messages}/${cid}/${mid}`]: { uid: current.uid, at: current.at, deleted: true, deletedBy: user.uid },
+      [`${P.threads}/${cid}/${mid}`]: null,
+      [`${P.pollVotes}/${cid}/${mid}`]: null,
+    });
+    await refreshLastPreview(db, cid);
     if (current.uid !== user.uid) await audit(db, user.uid, "message.delete", { cid, mid, author: current.uid });
   } else if (kind === "react") {
     const emoji = body.emoji == null ? null : String(body.emoji);
@@ -518,12 +560,21 @@ async function mutateMessage(db, user, body, kind) {
   return { ok: true };
 }
 
+// Aperçu de la discussion (liste) : dernier message encore visible.
+async function refreshLastPreview(db, cid) {
+  const snap = await db.ref(P.messages + "/" + cid).orderByKey().limitToLast(20).once("value");
+  let last = null;
+  snap.forEach((child) => { const v = child.val(); if (v && !v.deleted) last = v; });
+  await db.ref(P.convs + "/" + cid).update({ lastPreview: last ? preview(last) : "" });
+}
+
 async function forwardMessage(db, user, body) {
   const from = key(body.cid, "Discussion");
   const mid = key(body.mid, "Message");
   await requireReader(db, from, user.uid);
   const source = await read(db, `${P.messages}/${from}/${mid}`);
   if (!source || source.deleted) fail(404, "Message introuvable.");
+  if (source.poll) fail(400, "Un sondage ne peut pas être transféré.");
   const targets = (Array.isArray(body.to) ? body.to : [body.to]).filter(isValidKey).slice(0, 5);
   if (!targets.length) fail(400, "Choisissez une discussion.");
   const results = [];
@@ -534,6 +585,7 @@ async function forwardMessage(db, user, body) {
     if (source.text) msg.text = source.text;
     if (source.asset) msg.asset = source.asset;
     if (source.postId) msg.postId = source.postId;
+    if (source.sticker) msg.sticker = source.sticker;
     const ref = db.ref(P.messages + "/" + to).push();
     await db.ref().update({
       [`${P.messages}/${to}/${ref.key}`]: msg,
@@ -546,6 +598,123 @@ async function forwardMessage(db, user, body) {
     results.push(ref.key);
   }
   return { ok: true, ids: results };
+}
+
+// ── Présence ───────────────────────────────────────────────────────────────
+// En ligne dans la discussion : nombre (et liste pour qui peut voir les
+// membres : groupe, ou administrateurs d'une chaîne), présence du
+// correspondant d'une discussion privée.
+async function onlineStatus(db, user, body) {
+  const cid = key(body.cid, "Discussion");
+  const { c, m } = await requireReader(db, cid, user.uid);
+  await touchPresence(db, user.uid);
+  if (c.type === "dm") {
+    const other = (c.dmUids || []).find((u) => u !== user.uid);
+    const at = other ? Number(await read(db, "ac_presence/" + other)) || 0 : 0;
+    return { count: isOnline(at, Date.now()) ? 2 : 1, peerLastSeenAt: at };
+  }
+  const uids = await onlineMembers(db, cid);
+  const out = { count: uids.length };
+  if (m && (c.type === "group" || canModerate(m))) {
+    const profiles = await profilesByUid(db, uids.slice(0, 200));
+    out.members = uids.map((uid) => profiles[uid]).filter(Boolean)
+      .map((p) => ({ uid: p.uid, displayName: p.displayName, handle: p.handle, photo: p.photo || "" }));
+  }
+  return out;
+}
+
+// ── Sondages ───────────────────────────────────────────────────────────────
+async function votePoll(db, user, body) {
+  const cid = key(body.cid, "Discussion");
+  const mid = key(body.mid, "Message");
+  await requireMember(db, cid, user.uid);
+  await assertNotSuspended(db, user.uid);
+  const msg = await read(db, `${P.messages}/${cid}/${mid}`);
+  if (!msg || msg.deleted || !msg.poll) fail(404, "Sondage introuvable.");
+  if (Date.now() >= msg.poll.endsAt) fail(409, "Ce sondage est terminé.");
+  const choices = normalizeVote(body.choices, msg.poll);
+  if (!choices) fail(400, "Une seule réponse possible.");
+  await db.ref(`${P.pollVotes}/${cid}/${mid}/${user.uid}`).set(choices.length ? choices : null);
+  await signal(db, cid);
+  const votes = await read(db, `${P.pollVotes}/${cid}/${mid}`);
+  return { poll: pollResults(msg.poll, votes, user.uid, Date.now()) };
+}
+
+// ── Discussion parallèle : commentaires d'un message ───────────────────────
+const THREAD_PAGE = 200;
+
+async function listThread(db, user, body, postCard) {
+  const cid = key(body.cid, "Discussion");
+  const mid = key(body.mid, "Message");
+  const { m, c } = await requireReader(db, cid, user.uid);
+  const parent = await read(db, `${P.messages}/${cid}/${mid}`);
+  if (!parent || parent.deleted) fail(404, "Message introuvable.");
+  const snap = await db.ref(`${P.threads}/${cid}/${mid}`).orderByKey().limitToLast(THREAD_PAGE).once("value");
+  const blocked = (await read(db, `${P.blocks}/${user.uid}`)) || {};
+  const comments = [];
+  snap.forEach((child) => {
+    const v = child.val();
+    if (v && !blocked[v.uid]) comments.push({ id: child.key, uid: v.uid, at: v.at, text: v.text || "" });
+  });
+  const message = await messageOut(db, cid, mid, parent, user.uid, postCard);
+  const authors = await profilesByUid(db, [parent.uid, ...comments.map((x) => x.uid)]);
+  return { message, comments, authors, canComment: !!m, canModerate: canModerate(m), convType: c.type };
+}
+
+async function sendComment(db, user, body) {
+  const profile = await requireProfile(db, user);
+  await assertNotSuspended(db, user.uid);
+  const cid = key(body.cid, "Discussion");
+  const mid = key(body.mid, "Message");
+  const { c } = await requireMember(db, cid, user.uid);
+  const parent = await read(db, `${P.messages}/${cid}/${mid}`);
+  if (!parent || parent.deleted) fail(404, "Message introuvable.");
+  if (c.type === "dm") {
+    const other = (c.dmUids || []).find((u) => u !== user.uid);
+    if (await isBlocked(db, other, user.uid)) fail(403, "Ce compte n'accepte pas vos messages.");
+  }
+  const text = cleanParagraph(body.text, COMMENT_MAX);
+  if (!text) fail(400, "Commentaire vide.");
+  const at = Date.now();
+  const ref = db.ref(`${P.threads}/${cid}/${mid}`).push();
+  await ref.set({ uid: user.uid, at, text });
+  await db.ref(`${P.messages}/${cid}/${mid}/comments`).transaction((n) => (Number(n) || 0) + 1);
+  await signal(db, cid);
+  // L'auteur du message est prévenu (sauf s'il commente lui-même, ou a coupé la discussion).
+  if (parent.uid !== user.uid) {
+    const pm = await membership(db, cid, parent.uid);
+    if (pm && !pm.muted) {
+      const name = profile.displayName || profile.handle || "Un membre";
+      await afterResponse(notifyUsersNow(db, [parent.uid], {
+        type: NOTIF_TYPES.ASRAR_CHAT,
+        title: `${name} a commenté votre message` + (c.type !== "dm" && c.title ? ` · ${c.title}` : ""),
+        body: cleanLine(text, 140),
+        senderName: name,
+        targetUrl: "/asrar-chat?c=" + cid + "&t=" + mid,
+        meta: { tagSuffix: cid + "-t" },
+      }, { eventId: `ac-comment:${cid}:${mid}:${ref.key}` }).catch((error) => reportError("asrar-chat-notify", error)));
+    }
+  }
+  return { id: ref.key, at };
+}
+
+async function deleteComment(db, user, body) {
+  const cid = key(body.cid, "Discussion");
+  const mid = key(body.mid, "Message");
+  const tid = key(body.tid, "Commentaire");
+  const { m } = await requireMember(db, cid, user.uid);
+  const current = await read(db, `${P.threads}/${cid}/${mid}/${tid}`);
+  if (!current) fail(404, "Commentaire introuvable.");
+  if (current.uid !== user.uid && !canModerate(m)) fail(403, "Seul l'auteur ou un administrateur peut supprimer ce commentaire.");
+  await db.ref(`${P.threads}/${cid}/${mid}/${tid}`).remove();
+  await db.ref(`${P.messages}/${cid}/${mid}/comments`).transaction((n) => {
+    if (n === null) return n; // message supprimé entre-temps : rien à recréer
+    const next = Math.max(0, (Number(n) || 0) - 1);
+    return next || null;
+  });
+  if (current.uid !== user.uid) await audit(db, user.uid, "comment.delete", { cid, mid, tid, author: current.uid });
+  await signal(db, cid);
+  return { ok: true };
 }
 
 async function markRead(db, user, body) {
@@ -568,5 +737,5 @@ async function markRead(db, user, body) {
 module.exports = {
   listConvs, openDm, createConv, getConv, joinConv, leaveConv, updateConv, listMembers, setMemberRole,
   removeMember, setMuted, listMessages, sendMessage, mutateMessage, forwardMessage, markRead, messageInfo,
-  requireReader, membership,
+  requireReader, membership, onlineStatus, votePoll, listThread, sendComment, deleteComment,
 };

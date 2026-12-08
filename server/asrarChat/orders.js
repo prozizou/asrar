@@ -16,7 +16,7 @@ const { P, fail, key, read, audit, getProfile, requireProfile, assertNotSuspende
 const { postCard } = require("./posts");
 const { notifyUsers } = require("../notify");
 const {
-  canTransition, orderRef, commissionOf, waveCheckoutUrl, cleanLine, PAYMENT_METHODS, PAYMENT_REF_MAX,
+  canTransition, orderRef, commissionOf, waveCheckoutUrl, cleanLine, PAYMENT_METHODS, PAYMENT_REF_MAX, ORANGE_USSD,
   ORDER_LABELS, fcfa, entitlementActive,
 } = require("../../lib/asrarChat/logic");
 const { NOTIF_TYPES } = require("../../lib/notifyTemplates");
@@ -50,6 +50,13 @@ function instructions(order, seller) {
     text = out.waveUrl
       ? `Assalamou aleykoum, je viens de payer par Wave ${what}.`
       : `Assalamou aleykoum, je souhaite payer par Wave ${what}. Comment dois-je procéder ?`;
+  }
+  if (order.method === "orange") {
+    // Orange Money : transfert au numéro du vendeur (application Max it ou
+    // menu #144#), puis la référence de la transaction est déclarée.
+    out.orangePhone = s.orangePhone || "";
+    out.orangeUssd = ORANGE_USSD;
+    text = `Assalamou aleykoum, je paie par Orange Money ${what}.`;
   }
   if (order.method === "pispi") {
     out.pispiAlias = s.pispiAlias || "";
@@ -86,7 +93,7 @@ async function createOrder(db, user, body) {
   const seller = await getProfile(db, post.sellerUid);
   const s = (seller && seller.seller) || {};
   if (!s.enabled) fail(409, "Ce vendeur n'accepte pas de paiement pour le moment.");
-  const available = { wave: !!(s.waveLink || s.wavePhone), pispi: !!s.pispiAlias, whatsapp: !!sellerWhatsapp(s) };
+  const available = { wave: !!(s.waveLink || s.wavePhone), orange: !!s.orangePhone, pispi: !!s.pispiAlias, whatsapp: !!sellerWhatsapp(s) };
   if (!available[method]) fail(400, "Ce moyen de paiement n'est pas proposé par le vendeur.");
 
   // Une seule commande ouverte par acheteur et par publication (pas de doublon).

@@ -1,3 +1,11 @@
+## SW v47.27 — Asrar Chat : en ligne, vocal en pause, envoi confirmé, commentaires, sondages, messages payants, emojis et stickers
+
+- Nombre de membres en ligne dans l'en-tête et liste « En ligne · N » ; présence du correspondant en privé.
+- Vocal : pause, écoute avant l'envoi, reprise. Envoi confirmé : « Envoi… », puis coche, ou « Non envoyé » avec Réessayer/Annuler.
+- Commentaires sous chaque message (discussion parallèle, auteur notifié). Messages supprimés retirés de la discussion et de l'aperçu.
+- Menu « Joindre » : document, photo, galerie, sondage (2 à 10 réponses, date de fin), message gratuit ou payant (propriétaire et administrateurs ; aperçu flouté, paiement Wave, Orange Money, PI-SPI ou WhatsApp). Orange Money ajouté aux moyens de paiement des vendeurs.
+- Sélecteur d'emojis et de stickers (formules arabes, grands emojis) à côté du champ message.
+
 ## SW v47.26 — Barres système Android lisibles en thème clair
 
 - Les icônes de la barre d'état et de la barre de navigation suivent le thème de l'app (sombres en thème clair, claires en thème sombre) au lieu du thème du téléphone ; theme-color du navigateur aussi.

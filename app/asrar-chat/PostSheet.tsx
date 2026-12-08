@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Lock, Heart, Star, Share2, Flag, MessageCircle, Wallet, Landmark, Copy, ExternalLink, Clock, CheckCircle2, AlertTriangle,
-  FileText, Download, Trash2, ShieldCheck,
+  FileText, Download, Trash2, ShieldCheck, Smartphone, Phone,
 } from 'lucide-react';
 import { ac } from '@/lib/asrarChat/client';
 import { handleExternalLinkClick, reserveExternalWindow, reserveWhatsAppWindow } from '@/lib/externalWindow';
@@ -15,7 +15,7 @@ import { useAc } from './context';
 import { Sheet, Loading, ErrorState, Avatar, Stars, bytes, dateTime, Modal } from './ui';
 import ReportSheet from './ReportSheet';
 
-const METHOD_ICONS: Record<string, any> = { wave: Wallet, pispi: Landmark, whatsapp: MessageCircle };
+const METHOD_ICONS: Record<string, any> = { wave: Wallet, orange: Smartphone, pispi: Landmark, whatsapp: MessageCircle };
 
 export default function PostSheet({ pid, moderation = false, onClose }: { pid: string; moderation?: boolean; onClose: () => void }) {
   const { notify, openProfile, openChat, openOrder } = useAc();
@@ -253,6 +253,15 @@ function Unlock({ data, onChanged, onOrder }: { data: any; onChanged: () => Prom
               <a className="ac-btn filled wave" href={pay.waveUrl} target="_blank" rel="noopener noreferrer" onClick={(e) => handleExternalLinkClick(e, pay.waveUrl)}>
                 <Wallet size={17} aria-hidden="true" /> Payer {fcfa(pay.amount)} avec Wave <ExternalLink size={14} aria-hidden="true" />
               </a>
+            )}
+            {order.method === 'orange' && pay.orangePhone && (
+              <div className="ac-alias">
+                <span>Numéro Orange Money du vendeur</span>
+                <code>+{pay.orangePhone}</code>
+                <button type="button" className="ac-btn tonal small" onClick={() => copy(pay.orangePhone)}><Copy size={15} aria-hidden="true" /> Copier le numéro</button>
+                <a className="ac-btn filled orange" href={'tel:' + encodeURIComponent(pay.orangeUssd || '#144#')}><Phone size={16} aria-hidden="true" /> Ouvrir Orange Money ({pay.orangeUssd || '#144#'})</a>
+                <small>Envoyez {fcfa(pay.amount)} à ce numéro (transfert d’argent), motif {pay.ref}.</small>
+              </div>
             )}
             {order.method === 'pispi' && pay.pispiAlias && (
               <div className="ac-alias">

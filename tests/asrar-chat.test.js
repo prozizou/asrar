@@ -372,6 +372,131 @@ describe('Messagerie', () => {
   });
 });
 
+describe('Asrar Chat : présence, sondages, commentaires, stickers', () => {
+  async function group(db) {
+    const cid = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Élèves', visibility: 'public' })).id;
+    await ok(db, U.buyer, 'conv.join', { cid });
+    await ok(db, U.other, 'conv.join', { cid });
+    return cid;
+  }
+
+  it('en ligne : nombre et liste des membres vus il y a moins de 2 min 30', async () => {
+    const db = await setup();
+    const cid = await group(db);
+    await ok(db, U.buyer, 'msg.list', { cid });
+    await db.ref('ac_presence/' + U.other.uid).set(Date.now() - 10 * 60_000); // vu il y a 10 min
+    const online = await ok(db, U.seller, 'conv.online', { cid });
+    expect(online.count).toBe(2);
+    expect(online.members.map((m) => m.uid).sort()).toEqual([U.buyer.uid, U.seller.uid].sort());
+    const { members } = await ok(db, U.seller, 'conv.members', { cid });
+    expect(members.find((m) => m.uid === U.other.uid).online).toBe(false);
+    expect(members.find((m) => m.uid === U.buyer.uid).online).toBe(true);
+    // Chaîne : les abonnés ne voient que le nombre.
+    const ch = (await ok(db, U.seller, 'conv.create', { type: 'channel', title: 'Annonces', visibility: 'public' })).id;
+    await ok(db, U.buyer, 'conv.join', { cid: ch });
+    const sub = await ok(db, U.buyer, 'conv.online', { cid: ch });
+    expect(sub.count).toBe(2);
+    expect(sub.members).toBeUndefined();
+  });
+
+  it('sondage : échéance, un vote par membre, choix unique ou multiple, clos à la date', async () => {
+    const db = await setup();
+    const cid = await group(db);
+    const now = Date.now();
+    expect((await call(db, U.seller, 'msg.send', { cid, poll: { question: 'Jour du cours ?', options: ['Lundi'], endsAt: now + 3600_000 } })).code).toBe(400);
+    expect((await call(db, U.seller, 'msg.send', { cid, poll: { question: 'Jour du cours ?', options: ['Lundi', 'Mardi'], endsAt: now + 60_000 } })).code).toBe(400);
+    const mid = (await ok(db, U.seller, 'msg.send', { cid, poll: { question: 'Jour du cours ?', options: ['Lundi', 'Mardi', 'lundi '], endsAt: now + 3600_000 } }).catch(() => null))?.id;
+    expect(mid).toBeUndefined(); // réponses identiques refusées
+    const pid = (await ok(db, U.seller, 'msg.send', { cid, poll: { question: 'Jour du cours ?', options: ['Lundi', 'Mardi', 'Jeudi'], endsAt: now + 3600_000 } })).id;
+    expect((await call(db, U.buyer, 'poll.vote', { cid, mid: pid, choices: [0, 1] })).code).toBe(400);
+    await ok(db, U.buyer, 'poll.vote', { cid, mid: pid, choices: [1] });
+    const voted = await ok(db, U.other, 'poll.vote', { cid, mid: pid, choices: [1] });
+    expect(voted.poll).toMatchObject({ question: 'Jour du cours ?', voters: 2, closed: false, mine: [1] });
+    expect(voted.poll.options.map((o) => o.votes)).toEqual([0, 2, 0]);
+    // Changer d'avis, puis retirer son vote.
+    await ok(db, U.other, 'poll.vote', { cid, mid: pid, choices: [2] });
+    await ok(db, U.buyer, 'poll.vote', { cid, mid: pid, choices: [] });
+    const list = await ok(db, U.seller, 'msg.list', { cid });
+    const poll = list.messages.find((m) => m.id === pid).poll;
+    expect(poll.options.map((o) => o.votes)).toEqual([0, 0, 1]);
+    expect(poll.voters).toBe(1);
+    expect((await ok(db, U.seller, 'conv.list')).convs[0].lastPreview).toBe('📊 Jour du cours ?');
+    // Échéance passée : vote refusé, sondage clos.
+    await db.ref(`ac_messages/${cid}/${pid}/poll/endsAt`).set(Date.now() - 1000);
+    expect((await call(db, U.buyer, 'poll.vote', { cid, mid: pid, choices: [0] })).code).toBe(409);
+    expect((await ok(db, U.buyer, 'msg.list', { cid })).messages.find((m) => m.id === pid).poll.closed).toBe(true);
+    // Choix multiple.
+    const multi = (await ok(db, U.seller, 'msg.send', { cid, poll: { question: 'Matières ?', options: ['Fiqh', 'Tafsir', 'Sira'], multiple: true, endsAt: now + 3600_000 } })).id;
+    expect((await ok(db, U.buyer, 'poll.vote', { cid, mid: multi, choices: [0, 2, 2, 9] })).poll.mine).toEqual([0, 2]);
+    // Non-membre : pas de vote ; sondage non transférable.
+    const outsider = { uid: 'x1', email: 'x@example.test', name: 'X' };
+    await ok(db, outsider, 'profile.save', { handle: 'exterieur', displayName: 'X', bio: '' });
+    expect((await call(db, outsider, 'poll.vote', { cid, mid: multi, choices: [0] })).code).toBe(403);
+    const dm = (await ok(db, U.buyer, 'conv.dm', { handle: 'vendeur' })).id;
+    expect((await call(db, U.buyer, 'msg.forward', { cid, mid: multi, to: dm })).code).toBe(400);
+  });
+
+  it('commentaires : discussion parallèle sous un message, auteur prévenu', async () => {
+    const db = await setup();
+    const cid = (await ok(db, U.seller, 'conv.create', { type: 'channel', title: 'Annonces', visibility: 'public' })).id;
+    await ok(db, U.buyer, 'conv.join', { cid });
+    const mid = (await ok(db, U.seller, 'msg.send', { cid, text: 'Cours de ce soir' })).id;
+    // Les abonnés d'une chaîne commentent, sans publier.
+    const tid = (await ok(db, U.buyer, 'thread.send', { cid, mid, text: 'À quelle heure ?' })).id;
+    await ok(db, U.seller, 'thread.send', { cid, mid, text: '20 h' });
+    expect((await call(db, U.buyer, 'thread.send', { cid, mid, text: '   ' })).code).toBe(400);
+    expect((await call(db, U.other, 'thread.send', { cid, mid, text: 'intrus' })).code).toBe(403);
+    const thread = await ok(db, U.other, 'thread.list', { cid, mid }); // lecture : chaîne publique
+    expect(thread.comments.map((c) => c.text)).toEqual(['À quelle heure ?', '20 h']);
+    expect(thread.message.text).toBe('Cours de ce soir');
+    expect(thread.canComment).toBe(false);
+    expect(thread.authors[U.buyer.uid].displayName).toBe('Acheteur');
+    expect((await ok(db, U.buyer, 'msg.list', { cid })).messages[0].comments).toBe(2);
+    const notes = Object.values(db.read('notification_jobs') || {}).map((j) => j.notification).filter((n) => n?.title?.includes('a commenté'));
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ title: 'Acheteur a commenté votre message · Annonces', body: 'À quelle heure ?', targetUrl: `/asrar-chat?c=${cid}&t=${mid}` });
+    // Suppression : auteur du commentaire ou administrateur seulement.
+    const sid = (await ok(db, U.seller, 'thread.list', { cid, mid })).comments[1].id;
+    expect((await call(db, U.buyer, 'thread.delete', { cid, mid, tid: sid })).code).toBe(403);
+    await ok(db, U.buyer, 'thread.delete', { cid, mid, tid });
+    expect((await ok(db, U.buyer, 'msg.list', { cid })).messages[0].comments).toBe(1);
+    // Message supprimé : commentaires effacés avec lui.
+    await ok(db, U.seller, 'msg.delete', { cid, mid });
+    expect(db.read(`ac_threads/${cid}/${mid}`)).toBeFalsy();
+    expect((await call(db, U.buyer, 'thread.list', { cid, mid })).code).toBe(404);
+  });
+
+  it('message supprimé : aperçu de la discussion revenu au message précédent', async () => {
+    const db = await setup();
+    const cid = await group(db);
+    await ok(db, U.buyer, 'msg.send', { cid, text: 'Bonjour à tous' });
+    const mid = (await ok(db, U.buyer, 'msg.send', { cid, text: 'Message regretté' })).id;
+    await ok(db, U.buyer, 'msg.delete', { cid, mid });
+    expect((await ok(db, U.seller, 'conv.list')).convs[0].lastPreview).toBe('Bonjour à tous');
+  });
+
+  it('stickers : liste fermée, transférables', async () => {
+    const db = await setup();
+    const cid = await group(db);
+    expect((await call(db, U.buyer, 'msg.send', { cid, sticker: '<img>' })).code).toBe(400);
+    const mid = (await ok(db, U.buyer, 'msg.send', { cid, sticker: 'mashallah', text: 'ignoré' })).id;
+    const m = (await ok(db, U.seller, 'msg.list', { cid })).messages.find((x) => x.id === mid);
+    expect(m).toMatchObject({ sticker: 'mashallah', text: '' });
+    expect((await ok(db, U.seller, 'conv.list')).convs[0].lastPreview).toBe('Sticker Machallah');
+  });
+
+  it('Orange Money : numéro du vendeur et menu #144# proposés', async () => {
+    const db = await setup();
+    await ok(db, U.seller, 'seller.save', { orangePhone: '221771112233', whatsapp: '221770000000', acceptTerms: true });
+    const pid = await publishVideo(db);
+    expect((await ok(db, U.buyer, 'post.open', { pid })).paymentMethods).toEqual(['orange', 'whatsapp']);
+    const { pay } = await ok(db, U.buyer, 'order.create', { pid, method: 'orange' });
+    expect(pay).toMatchObject({ method: 'orange', orangePhone: '221771112233', orangeUssd: '#144#' });
+    expect(new URL(pay.whatsappUrl).searchParams.get('text')).toContain('Orange Money');
+    expect((await call(db, U.buyer, 'order.create', { pid, method: 'pispi' })).code).toBe(400);
+  });
+});
+
 describe('Modération', () => {
   it('signalement d’un message privé : copie du seul message, retrait et suspension', async () => {
     const db = await setup();

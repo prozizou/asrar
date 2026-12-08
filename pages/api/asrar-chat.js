@@ -56,6 +56,11 @@ const ACTIONS = {
   "msg.forward": ["send", (db, u, b) => chat.forwardMessage(db, u, b)],
   "msg.read": ["read", (db, u, b) => chat.markRead(db, u, b)],
   "msg.info": ["read", (db, u, b) => chat.messageInfo(db, u, b)],
+  "conv.online": ["read", (db, u, b) => chat.onlineStatus(db, u, b)],
+  "poll.vote": ["write", (db, u, b) => chat.votePoll(db, u, b)],
+  "thread.list": ["read", (db, u, b) => chat.listThread(db, u, b, (d, pid, uid) => posts.postCard(d, pid, uid))],
+  "thread.send": ["send", (db, u, b) => chat.sendComment(db, u, b)],
+  "thread.delete": ["write", (db, u, b) => chat.deleteComment(db, u, b)],
 
   "post.save": ["write", (db, u, b, admin) => posts.savePost(db, u, b, admin)],
   "post.delete": ["write", (db, u, b, admin) => posts.deletePost(db, u, b, admin)],
