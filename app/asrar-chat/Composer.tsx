@@ -14,6 +14,7 @@ import {
   FileText, Camera, Image as ImageIcon, BarChart3, Lock,
 } from 'lucide-react';
 import { ac } from '@/lib/asrarChat/client';
+import { VOICE_BITRATE, VOICE_CONSTRAINTS } from '@/lib/asrarChat/compress';
 import { uploadAsset } from '@/lib/asrarChat/upload';
 import { sendTyping } from '@/lib/asrarChat/live';
 import { formatClock } from '@/lib/asrarChat/conversation';
@@ -106,9 +107,9 @@ export default function Composer({ cid, conv, replyTo, editing, quoteName, onCan
   const startRecording = async () => {
     setEmoji(false); setMenu(false);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: VOICE_CONSTRAINTS });
       const type = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'].find((t) => (window as any).MediaRecorder?.isTypeSupported?.(t)) || '';
-      const recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+      const recorder = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: VOICE_BITRATE });
       const r: Rec = { recorder, stream, chunks: [], activeMs: 0, resumedAt: Date.now(), replyId: replyTo?.id };
       cancelled.current = false;
       recorder.ondataavailable = (e) => { if (e.data.size) r.chunks.push(e.data); };

@@ -6,7 +6,7 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
 describe('Volume des lectures RTDB', () => {
   it('le badge conserve le bon total en lisant moins de 6 % de l’historique du scénario', async () => {
     const db = database({ notifications: { tester: Object.fromEntries(Array.from({ length: 200 }, (_, i) =>
-      ['n' + i, { createdAt: i, read: i < 190, body: 'x'.repeat(1000) }])) } });
+      ['n' + i, { createdAt: Date.now() - 200_000 + i, read: i < 190, body: 'x'.repeat(1000) }])) } });
     const handler = runtime(db)('pages/api/notifications.js').default;
     const list = await invoke(handler, { action: 'list' });
     const baseline = db.metrics.readBytes;
@@ -16,8 +16,10 @@ describe('Volume des lectures RTDB', () => {
     expect(db.metrics.readBytes - baseline).toBeLessThan(baseline * 0.06);
   });
 
-  it('inclut les anciennes notifications sans champ read', async () => {
-    const db = database({ notifications: { tester: { legacy: { body: 'Ancienne' }, read: { read: true }, fresh: { read: false } } } });
+  it('inclut les notifications sans champ read, pas celles de plus de 24 h', async () => {
+    const now = Date.now();
+    const db = database({ notifications: { tester: { legacy: { body: 'Sans read', createdAt: now - 1000 }, read: { read: true, createdAt: now },
+      fresh: { read: false, createdAt: now }, old: { read: false, createdAt: now - 25 * 3600_000 }, undated: { read: false } } } });
     expect((await invoke(runtime(db)('pages/api/notifications.js').default, { action: 'badge' })).body.unread).toBe(2);
   });
 

@@ -1,16 +1,19 @@
 import { test, expect } from './fixtures';
 const { app } = require('../../server/grant');
 
-test('le badge indexé conserve les notifications anciennes non lues sans renvoyer l’historique', async ({ postAs }) => {
+test('badge et liste : non lues des dernières 24 h, plus anciennes effacées', async ({ postAs }) => {
+  const now = Date.now();
   await app().database().ref('notifications/fixture-seller').set({
-    legacy: { title: 'Ancienne', createdAt: 1 },
-    read: { title: 'Lue', read: true, createdAt: 2 },
-    unread: { title: 'Nouvelle', read: false, createdAt: 3 },
+    legacy: { title: 'Sans champ read', createdAt: now - 3000 },
+    read: { title: 'Lue', read: true, createdAt: now - 2000 },
+    unread: { title: 'Nouvelle', read: false, createdAt: now - 1000 },
+    old: { title: 'Avant-hier', read: false, createdAt: now - 48 * 3600_000 },
   });
   const badge = await postAs('seller', 'notifications', { action: 'badge' });
   expect(badge.status()).toBe(200);
   expect(await badge.json()).toEqual({ unread: 2 });
   expect((await (await postAs('seller', 'notifications', { action: 'list' })).json()).unread).toBe(2);
+  expect((await app().database().ref('notifications/fixture-seller/old').once('value')).exists()).toBe(false);
 });
 
 test('la discussion incrémentale ne renvoie que les nouveaux messages et revérifie l’adhésion', async ({ postAs }) => {

@@ -140,7 +140,7 @@ describe('Crédit de filleul : déduplication et reprise', () => {
 
 describe('Notifications : lecture, arrivée et purge', () => {
   it('le badge reste cohérent après deux lectures concurrentes', async () => {
-    const db = database({ notifications: { tester: { n1: { read: false }, n2: { read: false } } },
+    const db = database({ notifications: { tester: { n1: { read: false, createdAt: Date.now() }, n2: { read: false, createdAt: Date.now() } } },
       notifications_meta: { tester: { unread: 99 } } });
     const handler = runtime(db)('pages/api/notifications.js').default;
     await Promise.all([invoke(handler, { action: 'markRead', notifId: 'n1' }), invoke(handler, { action: 'markRead', notifId: 'n1' })]);
@@ -148,9 +148,9 @@ describe('Notifications : lecture, arrivée et purge', () => {
   });
   it('la purge conserve exactement 200 notifications avec un badge de 200', async () => {
     const db = database({ notifications: { tester: Object.fromEntries(Array.from({ length: 201 }, (_, i) =>
-      ['n' + i, { read: false, createdAt: i }])) } });
+      ['n' + i, { read: false, createdAt: Date.now() - 10_000 + i }])) } });
     const load = runtime(db);
-    await load('server/notificationStore.js').storeNotification(db, 'tester', { read: false, createdAt: 500 });
+    await load('server/notificationStore.js').storeNotification(db, 'tester', { read: false, createdAt: Date.now() });
     expect(Object.keys(db.read('notifications/tester'))).toHaveLength(200);
     const result = await invoke(load('pages/api/notifications.js').default, { action: 'list' });
     expect(result.body.unread).toBe(200);

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { database, runtime, invoke } from './support/runtime';
 
-const notification = { type: 'product_request', title: 'Nouvelle demande de produit de Awa', body: 'Bague\nen argent', targetUrl: '/?shop=v_abc' };
+const notification = { type: 'product_request', title: 'Nouvelle demande de produit de Awa', body: 'Bague\nen argent', targetUrl: '/?shop=v_abc', createdAt: Date.now() };
 afterEach(() => vi.unstubAllEnvs());
 
 function configure() {

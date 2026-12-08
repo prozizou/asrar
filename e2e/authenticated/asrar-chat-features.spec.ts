@@ -188,3 +188,48 @@ test('vocal : pause, écoute avant l’envoi, reprise puis envoi', async ({ brow
   await expect(room.locator('.ac-voice')).toHaveCount(1);
   await context.close();
 });
+
+test('photo convertie en WebP réduit avant l’envoi', async ({ browser, login }) => {
+  test.setTimeout(60_000);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await login('seller', page);
+  const convs = (await app().database().ref('ac_user_convs/fixture-seller').once('value')).val();
+  await page.goto('/asrar-chat?c=' + encodeURIComponent(Object.keys(convs)[0]));
+  const room = page.getByRole('dialog', { name: 'Cercle du soir' });
+  await expect(room.getByText('Bienvenue à tous')).toBeVisible();
+  // Photo PNG 3000×2000 (dégradé bruité) générée dans le navigateur.
+  const png = Buffer.from(await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 3000; c.height = 2000;
+    const ctx = c.getContext('2d')!;
+    const g = ctx.createLinearGradient(0, 0, 3000, 2000); g.addColorStop(0, '#c2410c'); g.addColorStop(1, '#1e3a8a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 3000, 2000);
+    for (let i = 0; i < 4000; i++) { ctx.fillStyle = `hsl(${i % 360},70%,50%)`; ctx.fillRect((i * 7919) % 3000, (i * 104729) % 2000, 12, 12); }
+    return c.toDataURL('image/png').split(',')[1];
+  }), 'base64');
+  let sent: { type: string; size: number; w: number; h: number } | null = null;
+  await page.route('**/api/asrar-chat', (route) => (route.request().postData()?.includes('"upload.sign"')
+    ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ cloudName: 'demo', apiKey: 'k', timestamp: 1, signature: 's', folder: 'ac/fixture-seller/private', type: 'private', allowed_formats: 'jpg,png,webp' }) })
+    : route.continue()));
+  await page.route('https://api.cloudinary.com/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+    body: JSON.stringify({ public_id: 'ac/fixture-seller/private/photo', resource_type: 'image', format: 'webp', bytes: 1000, width: 2048, height: 1365 }) }));
+  // Fichier réellement envoyé : relu au moment de l'envoi.
+  await page.evaluate(() => {
+    const send = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.send = function (body: any) {
+      const f = body instanceof FormData ? body.get('file') : null;
+      if (f instanceof Blob) {
+        createImageBitmap(f).then((b) => { (window as any).__sent = { type: f.type, size: f.size, w: b.width, h: b.height }; });
+      }
+      return send.call(this, body);
+    };
+  });
+  await room.locator('input[type=file][accept="image/*,video/*"]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: png });
+  await expect.poll(() => page.evaluate(() => (window as any).__sent || null), { timeout: 20_000 }).not.toBeNull();
+  sent = await page.evaluate(() => (window as any).__sent);
+  expect(sent!.type).toBe('image/webp');
+  expect([sent!.w, sent!.h]).toEqual([2048, 1365]);
+  expect(sent!.size).toBeLessThan(png.length / 2);
+  console.log(`photo : PNG ${Math.round(png.length / 1024)} Ko → WebP ${Math.round(sent!.size / 1024)} Ko`);
+  await context.close();
+});

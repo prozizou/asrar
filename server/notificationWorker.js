@@ -2,9 +2,11 @@ const { claimJob, expandAudience, updateOwned, retryJob, TERMINAL_TIME, MAX_ATTE
 const { deliverNotification, mapBounded } = require("./notificationTransport");
 const { reportError } = require("./log");
 const { notificationIsCurrent } = require("./notificationValidity");
+const { sweepExpiredNotifications } = require("./notificationStore");
 
 async function cleanupNotificationJobs(db, now) {
-  const cutoff = now - 30 * 86400000;
+  // Tâches terminées gardées 24 h, comme les notifications elles-mêmes.
+  const cutoff = now - 86400000;
   const snap = await db.ref("notification_jobs").orderByChild("finishedAt")
     .startAt(1).endAt(cutoff).limitToFirst(50).once("value");
   const ids = [];
@@ -85,6 +87,8 @@ async function processNotificationQueue(db, options = {}) {
     if (stats.processed === processedBefore) break;
   }
   await cleanupNotificationJobs(db, now());
+  try { stats.swept = (await sweepExpiredNotifications(db, now())).removed; }
+  catch (error) { await reportError("notification-sweep", error); }
   await db.ref("cron_health/notifications").set({ at: now(), ...stats });
   if (stats.dead) await reportError("notification-worker:dead", new Error("Notifications en échec définitif."), { count: stats.dead });
   return stats;
