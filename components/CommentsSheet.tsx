@@ -5,7 +5,7 @@
 // navigation Android. Identité affichée : nom de profil (ou « Membre ») et
 // photo — jamais d'e-mail (le serveur ne le renvoie plus).
 import { useEffect, useRef, useState } from 'react';
-import { X, Send } from 'lucide-react';
+import { X, Send, Trash2 } from 'lucide-react';
 import ModalUntyped from '@/components/Modal';
 import SmartImageUntyped from '@/components/SmartImage';
 import './comments-sheet.css';
@@ -42,6 +42,12 @@ export default function CommentsSheet({
   error = '',
   onClose,
   onSend,
+  intro,
+  readOnlyNote,
+  canDelete,
+  onDelete,
+  maxLength = 500,
+  className = '',
 }: {
   open?: boolean;
   title?: string;
@@ -51,6 +57,14 @@ export default function CommentsSheet({
   error?: string;
   onClose: () => void;
   onSend: (text: string) => Promise<boolean>;
+  /** Bloc affiché en tête de liste (ex. message commenté). */
+  intro?: React.ReactNode;
+  /** Saisie indisponible : ce texte remplace la barre de saisie. */
+  readOnlyNote?: string;
+  canDelete?: (c: PublicComment) => boolean;
+  onDelete?: (c: PublicComment) => void;
+  maxLength?: number;
+  className?: string;
 }) {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -116,7 +130,7 @@ export default function CommentsSheet({
   return (
     <Modal open={open} className="cs-overlay" onClose={sending ? undefined : onClose} label={label || title}>
       <div
-        className="cs-sheet"
+        className={'cs-sheet' + (className ? ' ' + className : '')}
         // Zone visible réduite (clavier ouvert, petit écran) : la feuille
         // prend toute la hauteur disponible pour garder la liste lisible.
         style={vv ? { bottom: vv.kb, height: vv.h < 560 ? vv.h - 8 : Math.min(640, Math.round(vv.h * 0.78)), maxHeight: vv.h - 8 } : undefined}
@@ -131,6 +145,7 @@ export default function CommentsSheet({
         </header>
 
         <div className="cs-list" ref={listRef} role="list" aria-label="Liste des commentaires" tabIndex={0}>
+          {intro}
           {loading ? (
             <p className="cs-empty">Chargement…</p>
           ) : error ? (
@@ -153,6 +168,11 @@ export default function CommentsSheet({
                     <div className="cs-meta">
                       <span className="cs-name">{name}</span>
                       {c.at ? <time className="cs-time" dateTime={new Date(c.at).toISOString()}>{commentTime(c.at)}</time> : null}
+                      {onDelete && canDelete?.(c) && (
+                        <button type="button" className="cs-delete" onClick={() => onDelete(c)} aria-label={`Supprimer le commentaire de ${name}`}>
+                          <Trash2 size={15} aria-hidden="true" />
+                        </button>
+                      )}
                     </div>
                     <p className="cs-text" dir="auto">{c.text}</p>
                   </div>
@@ -163,12 +183,13 @@ export default function CommentsSheet({
         </div>
 
         {sendError && <p role="alert" className="cs-send-error">{sendError}</p>}
+        {readOnlyNote ? <p className="cs-readonly">{readOnlyNote}</p> : (
         <div className="cs-composer">
           <textarea
             ref={inputRef}
             className="cs-input"
             rows={1}
-            maxLength={500}
+            maxLength={maxLength}
             dir="auto"
             placeholder="Votre commentaire…"
             aria-label="Votre commentaire"
@@ -184,6 +205,7 @@ export default function CommentsSheet({
             <span>{sending ? 'Envoi…' : 'Envoyer'}</span>
           </button>
         </div>
+        )}
       </div>
     </Modal>
   );

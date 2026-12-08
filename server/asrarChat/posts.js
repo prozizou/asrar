@@ -152,7 +152,7 @@ async function openPost(db, user, body, isAdmin) {
     const seller = (sp && sp.seller && sp.seller.enabled && sp.seller) || null;
     const whatsapp = !!(seller && (seller.whatsapp || seller.wavePhone));
     result.paymentMethods = seller
-      ? ["wave", "pispi", "whatsapp"].filter((m) => (m === "wave" ? seller.waveLink || seller.wavePhone : m === "pispi" ? seller.pispiAlias : whatsapp))
+      ? ["wave", "orange", "pispi", "whatsapp"].filter((m) => (m === "wave" ? seller.waveLink || seller.wavePhone : m === "orange" ? seller.orangePhone : m === "pispi" ? seller.pispiAlias : whatsapp))
       : [];
     // Parcours proposé : lien Wave Business → paiement direct ; sinon
     // contact du vendeur sur WhatsApp (numéro WhatsApp ou Wave).

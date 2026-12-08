@@ -49,6 +49,7 @@ html.kb-open .ac-nav { display: none; }
 .ac-btn.filled.danger { background: #d9485f; color: #fff; }
 .ac-btn.wave { background: #1dc8f0; color: #04222b; }
 .ac-btn.wa { background: #25d366; color: #052e16; }
+.ac-btn.orange { background: #ff7900; color: #1a0b00; }
 .ac-btn.tonal.wa { background: rgba(37, 211, 102, .16); color: #25d366; }
 .ac-pay-actions { display: flex; flex-direction: column; gap: 8px; }
 .ac-pay-actions .ac-btn { width: 100%; min-height: 46px; }
@@ -450,6 +451,114 @@ html.kb-open .ac-composer-wrap { padding-bottom: 0; }
 .ac-reaction-picker button { width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; font-size: 1.35rem; cursor: pointer; color: var(--text-dim); display: grid; place-items: center; }
 .ac-reaction-picker button:hover { background: var(--ac-container-high); }
 .ac-reaction-picker button.on { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+
+/* ── Champ : emoji à gauche dans le champ (comme WhatsApp) ── */
+.ac-field-wrap { flex: 1; min-width: 0; display: flex; align-items: flex-end; border-radius: 22px; background: var(--ac-container-high); }
+.ac-field-wrap textarea { background: transparent; padding-left: 4px; border-radius: 0 22px 22px 0; }
+.ac-emoji-btn { flex: none; width: 44px; height: 46px; border-radius: 22px 0 0 22px; color: var(--text-dim); }
+.ac-composer .ac-icon-btn svg, .ac-attach-menu svg, .ac-emoji-btn svg { flex: none; }
+/* Menu Joindre : grille d'icônes rondes au-dessus du champ. */
+.ac-attach-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px 4px; margin: 8px; padding: 14px 8px; border-radius: 20px;
+  background: var(--ac-container-high); box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+.ac-attach-menu button { display: flex; flex-direction: column; align-items: center; gap: 6px; width: auto; margin: 0; padding: 4px 2px; border: 0; background: transparent;
+  color: var(--text-main); font: inherit; font-size: .76rem; cursor: pointer; text-align: center; }
+.ac-attach-menu .i { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+.ac-attach-menu .i.doc { background: #7b61ff; }
+.ac-attach-menu .i.cam { background: #e0607a; }
+.ac-attach-menu .i.gal { background: #3d8bfd; }
+.ac-attach-menu .i.poll { background: #1f9d74; }
+.ac-attach-menu .i.paid { background: var(--accent); color: var(--text-on-accent); }
+/* Panneau emojis / stickers (remplace le clavier). */
+.ac-emoji-panel { display: flex; flex-direction: column; height: min(300px, 42vh); border-top: 1px solid var(--ac-outline); background: var(--ac-container); }
+.ac-emoji-tabs, .ac-emoji-cats { flex: none; display: flex; gap: 4px; padding: 6px 8px 0; overflow-x: auto; scrollbar-width: none; }
+.ac-emoji-tabs button, .ac-emoji-cats button { flex: none; width: auto; margin: 0; padding: 6px 12px; border: 0; border-radius: 14px; background: transparent; color: var(--text-muted);
+  font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; }
+.ac-emoji-tabs button.on, .ac-emoji-cats button.on { background: var(--ac-tonal-strong); color: var(--accent); }
+.ac-emoji-cats button { font-weight: 500; font-size: .76rem; padding: 4px 10px; }
+.ac-emoji-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 2px; padding: 6px 8px; align-content: start; }
+.ac-emoji-grid button { width: 100%; height: 42px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: transparent; font-size: 1.55rem; line-height: 1; cursor: pointer; }
+.ac-emoji-grid button:hover, .ac-emoji-grid button:focus-visible { background: var(--ac-container-high); }
+.ac-sticker-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; padding: 8px; align-content: start; }
+.ac-sticker-grid button { width: 100%; min-height: 82px; margin: 0; padding: 4px; border: 0; border-radius: 14px; background: transparent; cursor: pointer; display: grid; place-items: center; }
+.ac-sticker-grid button:hover, .ac-sticker-grid button:focus-visible { background: var(--ac-container-high); }
+/* Stickers : formule calligraphiée ou grand emoji, sans bulle. */
+.ac-sticker { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.ac-sticker.emoji { font-size: 4.2rem; line-height: 1.1; }
+.ac-sticker.emoji.small { font-size: 2.6rem; }
+.ac-sticker.words { gap: 2px; padding: 10px 14px; border-radius: 22px; transform: rotate(-3deg);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent)); color: var(--text-on-accent);
+  box-shadow: 0 0 0 3px #fff, 0 4px 14px rgba(0, 0, 0, .25); }
+.ac-sticker-ar { font-family: 'Amiri', 'Noto Naskh Arabic', serif; font-size: 1.7rem; line-height: 1.35; font-weight: 700; }
+.ac-sticker-fr { font-size: .68rem; font-weight: 700; letter-spacing: .02em; opacity: .9; }
+.ac-sticker.words.small { padding: 6px 9px; box-shadow: 0 0 0 2px #fff, 0 2px 8px rgba(0, 0, 0, .2); }
+.ac-sticker.words.small .ac-sticker-ar { font-size: 1.1rem; }
+.ac-sticker.words.small .ac-sticker-fr { font-size: .58rem; }
+.ac-msg.has-sticker { width: auto; }
+.ac-msg.has-sticker .ac-bubble { width: auto; background: transparent !important; padding: 6px 4px 4px; align-items: center; }
+.ac-msg.has-sticker .ac-bubble > .ac-meta { position: static; margin-top: 6px; padding: 3px 7px; border-radius: 10px; background: var(--ac-container-high); color: var(--text-dim); }
+.ac-msg.has-sticker .ac-bubble > .ac-meta .ac-tick { color: var(--accent); }
+/* Sondage. */
+.ac-msg.has-poll { width: 320px; max-width: 88%; }
+.ac-msg.has-poll .ac-bubble { width: 100%; }
+.ac-poll { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ac-poll-q { display: flex; gap: 6px; align-items: flex-start; margin: 0; font-weight: 700; font-size: .96rem; line-height: 1.35; color: var(--text-main); overflow-wrap: anywhere; }
+.ac-poll-q svg { flex: none; margin-top: 3px; color: var(--accent); }
+.ac-poll-mode { margin: -2px 0 2px; font-size: .72rem; color: var(--text-dim); }
+.ac-poll-options { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ac-poll-opt { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; margin: 0; padding: 8px 10px; overflow: hidden;
+  border: 1px solid var(--ac-outline); border-radius: 12px; background: color-mix(in srgb, var(--bg-deep) 35%, transparent); color: var(--text-main); font: inherit; text-align: start; cursor: pointer; }
+.ac-poll-opt:disabled { cursor: default; opacity: 1; }
+.ac-poll-opt.on { border-color: var(--accent); }
+.ac-poll-check { position: relative; z-index: 1; flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--ac-outline); display: grid; place-items: center; color: var(--text-on-accent); }
+.ac-poll-opt[role="checkbox"] .ac-poll-check { border-radius: 6px; }
+.ac-poll-opt.on .ac-poll-check { background: var(--accent); border-color: var(--accent); }
+.ac-poll-check svg { flex: none; }
+.ac-poll-text { position: relative; z-index: 1; flex: 1; min-width: 0; font-size: .9rem; overflow-wrap: anywhere; }
+.ac-poll-pct { position: relative; z-index: 1; flex: none; font-size: .8rem; font-weight: 700; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.ac-poll-opt.lead .ac-poll-pct { color: var(--accent); }
+.ac-poll-bar { position: absolute; left: 0; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 22%, transparent); transition: width .3s; }
+.ac-poll-foot { display: flex; justify-content: space-between; gap: 8px; margin: 2px 0 0; font-size: .72rem; color: var(--text-dim); }
+.ac-poll-foot span { display: inline-flex; align-items: center; gap: 4px; }
+.ac-poll.closed .ac-poll-foot span:last-child { color: var(--text-muted); font-weight: 600; }
+.ac-poll-edit { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ac-poll-edit legend { padding: 0; margin-bottom: 6px; font-size: .82rem; color: var(--text-muted); }
+.ac-poll-edit-row { display: flex; gap: 4px; align-items: center; }
+.ac-poll-edit-row input { flex: 1; min-width: 0; margin: 0; }
+/* Commentaires d'un message (discussion parallèle). */
+.ac-comments-link { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; width: auto; flex: none; margin: 4px 8px 0; padding: 4px 10px; border: 0; border-radius: 12px;
+  background: var(--ac-tonal); color: var(--accent); font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
+.ac-comments-link svg { flex: none; }
+.ac-msg.mine .ac-comments-link { align-self: flex-end; }
+.ac-thread-parent { margin: 10px 16px 6px; padding: 10px 12px; border-left: 4px solid var(--accent); border-radius: 10px; background: var(--ac-mine, var(--cs-field)); display: grid; gap: 2px; }
+.ac-thread-parent strong { color: var(--accent); font-size: .84rem; }
+.ac-thread-parent p { margin: 0; font-size: .92rem; color: var(--text-main); white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.ac-thread-parent time { justify-self: end; font-size: .7rem; color: var(--text-dim); }
+/* Envoi en cours / échoué. */
+.ac-msg.pending .ac-bubble { opacity: .78; }
+.ac-msg.pending.failed .ac-bubble { opacity: 1; box-shadow: inset 0 0 0 1px #e0607a; }
+.ac-text.kind { display: flex; align-items: center; gap: 6px; }
+.ac-text.kind svg { flex: none; color: var(--accent); }
+.ac-tick.failed { color: #e0607a; }
+.ac-pending-err { color: #e0607a; font-weight: 600; }
+.ac-pending-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 2px 4px; margin-top: 2px; font-size: .76rem; }
+.ac-pending-msg { flex-basis: 100%; text-align: right; color: var(--text-dim); }
+/* Enregistrement : pause et écoute avant envoi. */
+.ac-rec-toggle { color: var(--accent); }
+.ac-rec-preview { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 2px; min-height: 46px; border-radius: 23px; background: var(--ac-container-high); }
+.ac-rec-preview .ac-icon-btn { color: var(--accent); }
+.ac-rec-track { flex: 1; min-width: 30px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--text-main) 22%, transparent); overflow: hidden; }
+.ac-rec-track span { display: block; height: 100%; background: var(--accent); }
+/* En ligne. */
+.ac-online-dot { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; background: #22c55e; }
+.ac-avatar-wrap { position: relative; flex: none; display: inline-flex; }
+.ac-online-dot.on-avatar { position: absolute; right: 0; bottom: 0; width: 12px; height: 12px; box-shadow: 0 0 0 2px var(--bg-deep); }
+/* Formulaires. */
+.ac-form-error { margin: 0; font-size: .84rem; color: var(--status-danger-text); }
+.ac-note .ac-btn { flex: none; }
+.ac-note:has(.ac-btn) { flex-wrap: wrap; align-items: center; }
+.ac-file-chip { display: flex; align-items: center; gap: 8px; padding: 6px 4px 6px 12px; border-radius: 12px; background: var(--ac-container); font-size: .86rem; }
+.ac-file-chip span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ac-file-chip small { color: var(--text-dim); }
 
 @media (max-width: 380px) {
   .ac-grid { grid-template-columns: 1fr 1fr; gap: 8px; }

@@ -35,6 +35,7 @@ export default function AsrarChatPage() {
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>('chats');
   const [chat, setChat] = useState<string | null>(null);
+  const [thread, setThread] = useState<string | null>(null); // ?t= : commentaires d'un message
   const [post, setPost] = useState<{ pid: string; moderation: boolean } | null>(null);
   const [order, setOrder] = useState<string | null>(null);
   const [profile, setProfile] = useState<string | null>(null);
@@ -51,9 +52,9 @@ export default function AsrarChatPage() {
   useEffect(() => {
     if (!me?.profile) return;
     const params = new URLSearchParams(window.location.search);
-    const c = params.get('c'), p = params.get('p'), o = params.get('o'), u = params.get('u'), join = params.get('join');
+    const c = params.get('c'), p = params.get('p'), o = params.get('o'), u = params.get('u'), join = params.get('join'), t = params.get('t');
     if (c || p || o || u || join) window.history.replaceState(null, '', '/asrar-chat');
-    if (c) setChat(c);
+    if (c) { setChat(c); setThread(t || null); }
     if (p) setPost({ pid: p, moderation: false });
     if (o) setOrder(o);
     if (u) ac('profile.get', { handle: u }).then((r) => setProfile(r.profile.uid)).catch((e) => notify(e.message, 'error'));
@@ -62,7 +63,7 @@ export default function AsrarChatPage() {
 
   const value: AcContext = {
     me, reloadMe, notify,
-    openChat: (cid) => { setPost(null); setOrder(null); setProfile(null); setChat(cid); },
+    openChat: (cid) => { setPost(null); setOrder(null); setProfile(null); setThread(null); setChat(cid); },
     openPost: (pid, moderation = false) => setPost({ pid, moderation }),
     openOrder: (oid) => setOrder(oid),
     openProfile: (uid) => setProfile(uid),
@@ -105,7 +106,7 @@ export default function AsrarChatPage() {
           </button>
         ))}
       </nav>
-      {chat && <ChatRoom cid={chat} onClose={() => setChat(null)} />}
+      {chat && <ChatRoom cid={chat} thread={thread} onClose={() => { setChat(null); setThread(null); }} />}
       {profile && <Storefront uid={profile} onClose={() => setProfile(null)} />}
       {post && <PostSheet key={post.pid} pid={post.pid} moderation={post.moderation} onClose={() => setPost(null)} />}
       {order && <OrderSheet oid={order} onClose={() => setOrder(null)} />}

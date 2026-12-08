@@ -12,6 +12,8 @@ const P = {
   members: "ac_members",            // {cid}/{uid}: { role, joinedAt, lastReadAt, muted? }
   userConvs: "ac_user_convs",       // {uid}/{cid}: { lastAt }
   messages: "ac_messages",          // {cid}/{mid}: message
+  threads: "ac_threads",            // {cid}/{mid}/{tid}: { uid, at, text } — commentaires d'un message
+  pollVotes: "ac_poll_votes",       // {cid}/{mid}/{uid}: [indices] — votes d'un sondage
   signals: "ac_signals",            // {cid}: { at, nonce } — lisible par les membres
   inbox: "ac_inbox_signals",        // {uid}: { at, nonce } — lisible par soi
   typing: "ac_typing",              // {cid}/{uid}: epoch ms — écrit par le client membre
@@ -103,6 +105,7 @@ function publicProfile(uid, p, { includePayment = false } = {}) {
       waveLink: p.seller.waveLink || "",
       wavePhone: p.seller.wavePhone || "",
       pispiAlias: p.seller.pispiAlias || "",
+      orangePhone: p.seller.orangePhone || "",
       whatsapp: p.seller.whatsapp || "",
     };
   }

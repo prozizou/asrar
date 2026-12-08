@@ -112,6 +112,7 @@ function SellerSheet({ onClose }: { onClose: () => void }) {
   const pay = me.profile.payment || {};
   const [waveLink, setWaveLink] = useState(pay.waveLink || '');
   const [wavePhone, setWavePhone] = useState(pay.wavePhone || '');
+  const [orangePhone, setOrangePhone] = useState(pay.orangePhone || '');
   const [pispiAlias, setPispiAlias] = useState(pay.pispiAlias || '');
   const [whatsapp, setWhatsapp] = useState(pay.whatsapp || '');
   const [accept, setAccept] = useState(!!me.profile.seller);
@@ -119,7 +120,7 @@ function SellerSheet({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const submit = async (e: any) => {
     e.preventDefault();
-    const input = { waveLink, wavePhone, pispiAlias, whatsapp, acceptTerms: accept };
+    const input = { waveLink, wavePhone, orangePhone, pispiAlias, whatsapp, acceptTerms: accept };
     const check = normalizeSellerInput(input);
     if (check.error) { setError(SELLER_ERRORS[check.error]); return; }
     setBusy(true); setError('');
@@ -137,6 +138,7 @@ function SellerSheet({ onClose }: { onClose: () => void }) {
         <p className="ac-note"><Info size={15} aria-hidden="true" /> <span>Les acheteurs vous paient <strong>directement</strong>. Vous confirmez chaque paiement après l’avoir vu arriver sur votre compte : c’est ce qui déverrouille le contenu.</span></p>
         <label className="ac-field"><span>Lien Wave Business <em>recommandé : paiement direct, montant prérempli</em></span><input value={waveLink} onChange={(e) => setWaveLink(e.target.value)} placeholder="https://pay.wave.com/m/…" autoCapitalize="none" spellCheck={false} /></label>
         <label className="ac-field"><span>ou numéro Wave <em>l’acheteur vous contacte alors sur WhatsApp</em></span><input value={wavePhone} onChange={(e) => setWavePhone(e.target.value)} inputMode="tel" placeholder="221770000000" /></label>
+        <label className="ac-field"><span>Numéro Orange Money</span><input value={orangePhone} onChange={(e) => setOrangePhone(e.target.value)} inputMode="tel" placeholder="221770000000" /></label>
         <label className="ac-field"><span>Alias PI-SPI</span><input value={pispiAlias} onChange={(e) => setPispiAlias(e.target.value)} autoCapitalize="none" spellCheck={false} /></label>
         <label className="ac-field"><span>WhatsApp <em>si différent du numéro Wave</em></span><input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} inputMode="tel" placeholder="221770000000" /></label>
         <label className="ac-check"><input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} /> Je m’engage à ne vendre que des contenus dont je détiens les droits, à livrer ce qui est annoncé, à ne confirmer un paiement qu’après réception effective et à rembourser en cas de litige justifié. La commission éventuelle de la plateforme reste due sur chaque vente confirmée.</label>
