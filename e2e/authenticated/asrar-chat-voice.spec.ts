@@ -9,6 +9,9 @@ const { app } = require('../../server/grant');
 // simulés (route) avec un vrai vocal WebM/Opus de 4 s.
 test.describe.configure({ mode: 'serial' });
 const VOICE = fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'voice.webm'));
+// Image PNG 1×1 et petit PDF : images et documents rangés sur l'appareil.
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64');
+const PDF = Buffer.from('%PDF-1.4\n%%EOF\n');
 
 test('vocaux, réessai, réseau lent et retour au message cité', async ({ browser, login, postAs }) => {
   test.setTimeout(120_000);
@@ -42,6 +45,8 @@ test('vocaux, réessai, réseau lent et retour au message cité', async ({ brows
   add({ uid: 'fixture-seller', asset: asset('ancien') }); // ancien vocal : ni durée ni marqueur audio
   add({ uid: 'fixture-seller', asset: asset('lent', { audio: true, duration: 4 }) });
   add({ uid: 'fixture-seller', asset: asset('bloque', { audio: true, duration: 4 }) });
+  add({ uid: 'fixture-seller', asset: { id: 'ac/fixture-seller/private/photo', rt: 'image', fmt: 'png', bytes: PNG.length, w: 1, h: 1 } });
+  add({ uid: 'fixture-seller', asset: { id: 'ac/fixture-seller/private/doc.pdf', rt: 'raw', fmt: 'pdf', bytes: PDF.length, name: 'Livre.pdf' } });
   const reply = add({ uid: 'fixture-basic', text: 'Je réponds à ton premier message', replyTo: origin });
   await db.ref().update(updates);
 
@@ -51,6 +56,8 @@ test('vocaux, réessai, réseau lent et retour au message cité', async ({ brows
     const id = new URL(route.request().url()).searchParams.get('public_id')!.split('/').pop()!;
     hits[id] = (hits[id] || 0) + 1;
     const ok = () => route.fulfill({ status: 200, body: VOICE, headers: { 'content-type': 'video/webm', 'access-control-allow-origin': '*' } });
+    if (id === 'photo') return route.fulfill({ status: 200, body: PNG, headers: { 'content-type': 'image/png', 'access-control-allow-origin': '*' } });
+    if (id === 'doc.pdf') return route.fulfill({ status: 200, body: PDF, headers: { 'content-type': 'application/pdf', 'access-control-allow-origin': '*' } });
     if (id === 'ancien' && hits[id] === 1) return route.fulfill({ status: 401, body: 'expired', headers: { 'access-control-allow-origin': '*' } });
     if (id === 'lent') { await new Promise((r) => setTimeout(r, 2500)); return ok(); }
     if (id === 'bloque' && hits[id] === 1) { await new Promise<void>((r) => { releaseStall = r; }); return route.abort().catch(() => {}); }
@@ -108,6 +115,40 @@ test('vocaux, réessai, réseau lent et retour au message cité', async ({ brows
   await page.waitForResponse((r) => r.url().includes('/api/asrar-chat') && r.request().postData()?.includes('"msg.list"') === true, { timeout: 15_000 });
   await page.waitForTimeout(300);
   await expect(stallVoice.locator('.ac-voice-wave')).toHaveAttribute('aria-valuenow', before!);
+
+  // Image téléchargée une fois, affichée depuis l'appareil ; document rangé
+  // au premier toucher (site : téléchargement du navigateur).
+  const img = room.locator('.ac-media-img img');
+  await expect(img).toHaveAttribute('src', /^blob:/);
+  const doc = room.locator('.ac-media-doc');
+  await expect(doc).toContainText('Livre.pdf');
+  const [dl] = await Promise.all([page.waitForEvent('download'), doc.click()]);
+  expect(dl.suggestedFilename()).toBe('Livre.pdf');
+  await expect(doc).toContainText('Sur l’appareil');
+  expect(hits['doc.pdf']).toBe(1);
+
+  // Retour dans Asrar Chat (application relancée) : vocaux écoutés, images
+  // et documents sont relus depuis l'appareil, sans nouveau téléchargement.
+  const downloaded = { ...hits };
+  await page.goto('/asrar-chat?c=' + encodeURIComponent(cid));
+  await expect(room.getByText('Je réponds à ton premier message')).toBeVisible();
+  for (const v of [room.locator('.ac-voice').nth(0), room.locator('.ac-voice').nth(1)]) {
+    await v.getByRole('button', { name: 'Lire le message vocal' }).click();
+    await expect(v.getByRole('button', { name: 'Mettre en pause' })).toBeVisible({ timeout: 5000 });
+    await expect(v.getByText(/Chargement|Téléchargement/)).toHaveCount(0);
+    await v.getByRole('button', { name: 'Mettre en pause' }).click();
+  }
+  // Ancien vocal sans durée enregistrée : durée relue du cache dès l'affichage.
+  await page.goto('/asrar-chat?c=' + encodeURIComponent(cid));
+  await expect(room.locator('.ac-voice').nth(0).locator('.ac-voice-time')).toHaveText('0:04');
+  await expect(img).toHaveAttribute('src', /^blob:/);
+  await expect(doc).toContainText('Sur l’appareil');
+  const [again] = await Promise.all([page.waitForEvent('download'), doc.click()]);
+  expect(again.suggestedFilename()).toBe('Livre.pdf');
+  expect(hits.ancien).toBe(downloaded.ancien);
+  expect(hits.lent).toBe(downloaded.lent);
+  expect(hits.photo).toBe(downloaded.photo);
+  expect(hits['doc.pdf']).toBe(1);
 
   // Citation : auteur + aperçu ; toucher → retour au message d'origine (page plus ancienne).
   const quote = room.getByRole('button', { name: 'Voir le message cité de seller' });

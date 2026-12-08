@@ -1,3 +1,8 @@
+## SW v47.24 — Asrar Chat : fichiers gardés sur le téléphone comme WhatsApp ; références Rouwhanes corrigées
+
+- Asrar Chat : vocaux, images et documents rangés après le premier téléchargement puis relus depuis l'appareil (plus de nouveau téléchargement à chaque retour). Application Android : dossier `Android/media/com.Asrar/Asrar Pro/` (« Asrar Pro Audio » caché de la galerie, « Asrar Pro Images » visible, « Asrar Pro Documents » ouverts avec l'application du téléphone). Navigateur ou ancien APK : cache du navigateur, épargné par les purges du service worker.
+- Rouwhanes : l'identifiant Firebase d'un verset n'est plus affiché comme référence.
+
 ## SW v47.23 — Commentaires sans e-mail ; Ma Boutique mobile ; Combinaisons, Rouwhanes et fiche produit refondues
 
 - Commentaires (Secrets, Bibliothèque) : panneau inférieur opaque partagé (en-tête fixe avec compteur, liste chronologique, saisie fixée au-dessus du clavier), nom de profil ou « Membre », brouillon conservé en cas d'échec. Les API ne renvoient plus d'e-mail ni d'uid d'auteur (lectures groupées réduites au nombre et aux étoiles) ; nœud RTDB `comments/` fermé aux accès directs.

@@ -52,6 +52,7 @@ import {
   mixedSegments,
   loadRouwhaniaAsma,
   loadVerses,
+  verseReference,
 } from '@/lib/rouwhania';
 
 const SUPER_ADMIN = 'prozizou298@gmail.com';
@@ -213,9 +214,9 @@ export default function RouwhaniaPage() {
                       <li key={s.id || i} role="option" aria-selected={false}>
                         <button type="button" className="rw-suggestion" onMouseDown={(e) => e.preventDefault()} onClick={() => pickSuggestion(s.verset)}>
                           <span className="rw-suggestion-text" dir="rtl" lang="ar">{s.verset}</span>
-                          {s.key && (
+                          {verseReference(s.key) && (
                             <span className="rw-suggestion-ref" dir="ltr">
-                              <BookOpen size={12} aria-hidden="true" /> {s.key}
+                              <BookOpen size={12} aria-hidden="true" /> {verseReference(s.key)}
                             </span>
                           )}
                         </button>
