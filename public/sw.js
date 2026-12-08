@@ -43,11 +43,11 @@ self.addEventListener('activate', (event) => {
   // mettait pages/assets/images en cache) — sans ça, ces entrées périmées
   // resteraient indéfiniment dans le stockage du navigateur sans jamais
   // être relues (plus aucun code ne les consulte). Seule exception : le
-  // cache des messages vocaux d'Asrar Chat (lib/asrarChat/voiceCache.js),
+  // cache des fichiers d'Asrar Chat (lib/asrarChat/webMediaCache.js),
   // rempli par la page elle-même, qui doit survivre aux mises à jour.
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => !k.startsWith('asrar-voice-')).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => !k.startsWith('asrar-media-')).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

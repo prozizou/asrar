@@ -15,7 +15,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Play, Pause, Loader2, RotateCw } from 'lucide-react';
 import { formatClock, pseudoPeaks, peaksFromSamples } from '@/lib/asrarChat/conversation';
-import { readVoice, saveVoice, deleteVoice } from '@/lib/asrarChat/voiceCache';
+import { readMedia, saveMedia, forgetMedia } from '@/lib/asrarChat/mediaStore';
 
 const BARS = 44;
 const STALL_MS = 20_000; // aucun octet reçu pendant 20 s : connexion jugée bloquée
@@ -24,18 +24,24 @@ const MIME: Record<string, string> = { webm: 'audio/webm', ogg: 'audio/ogg', opu
 
 type Cached = { src: string; peaks?: number[]; duration?: number };
 // Vocaux déjà téléchargés (par message) : relecture instantanée, même après
-// fermeture et réouverture de la discussion. Doublé d'un cache persistant
-// (lib/asrarChat/voiceCache.js) qui survit au redémarrage de l'application.
+// fermeture et réouverture de la discussion. Doublé d'un rangement durable
+// (lib/asrarChat/mediaStore.js) : dossier « Asrar Pro Audio » du téléphone
+// dans l'application Android, cache du navigateur sinon.
 const cache = new Map<string, Cached>();
 
 /** Vocal déjà enregistré sur l'appareil → entrée mémoire (sans réseau). */
-async function fromDisk(id: string): Promise<Cached | null> {
+async function fromDisk(id: string, media: any): Promise<Cached | null> {
   const mem = cache.get(id);
   if (mem) return mem;
-  const hit = await readVoice(id);
+  const hit = await readMedia(id, media);
   if (!hit) return null;
   const entry: Cached = cache.get(id) || { src: URL.createObjectURL(hit.blob), peaks: hit.peaks, duration: hit.duration };
   cache.set(id, entry);
+  // Dossier du téléphone : ni durée ni forme d'onde enregistrées → décodage.
+  if (!entry.peaks) {
+    const r = await analyse(hit.blob);
+    if (r) { entry.peaks = r.peaks; entry.duration = entry.duration || r.duration; }
+  }
   return entry;
 }
 let current: HTMLAudioElement | null = null; // un seul vocal à la fois
@@ -84,7 +90,7 @@ export default function VoiceNote({ id, media, mine, onStale }: {
   useEffect(() => {
     if (hit) return;
     let alive = true;
-    fromDisk(id).then((entry) => {
+    fromDisk(id, media).then((entry) => {
       if (!alive || !entry) return;
       if (entry.peaks) setPeaks(entry.peaks);
       if (!Number(media.duration) && entry.duration) setDuration(entry.duration);
@@ -108,7 +114,7 @@ export default function VoiceNote({ id, media, mine, onStale }: {
 
   /** Télécharge le vocal (progression, blocage détecté) ; renvoie la source à lire. */
   const download = async (): Promise<string | null> => {
-    const cached = await fromDisk(id);
+    const cached = await fromDisk(id, media);
     if (cached) return cached.src;
     setStatus('loading'); setPct(0); setError('');
     const ctrl = new AbortController();
@@ -139,7 +145,7 @@ export default function VoiceNote({ id, media, mine, onStale }: {
       const entry: Cached = { src: URL.createObjectURL(blob) };
       cache.set(id, entry);
       analyse(blob).then((r) => {
-        saveVoice(id, blob, r || undefined);
+        saveMedia(id, media, blob, r || undefined);
         if (!r) return;
         entry.peaks = r.peaks; entry.duration = r.duration;
         setPeaks(r.peaks);
@@ -195,7 +201,7 @@ export default function VoiceNote({ id, media, mine, onStale }: {
   const retry = async () => {
     const a = audioRef.current;
     cache.delete(id);
-    await deleteVoice(id);
+    await forgetMedia(id, media);
     srcRef.current = '';
     a?.removeAttribute('src');
     setError(''); setStatus('loading');

@@ -19,6 +19,7 @@ import { useAc } from './context';
 import { Avatar, Loading, ErrorState, Sheet, Modal, presence, bytes, PostCard, useNow, dateTime } from './ui';
 import ReportSheet from './ReportSheet';
 import VoiceNote from './VoiceNote';
+import { StoredImage, StoredDocument } from './StoredMedia';
 
 const POLL_MS = 10000;
 const JUMP_MAX_PAGES = 8; // pages anciennes chargées au plus pour retrouver un message cité
@@ -316,24 +317,10 @@ export default function ChatRoom({ cid, onClose }: { cid: string; onClose: () =>
 function Media({ m, mine, onView, onStale }: { m: any; mine: boolean; onView: (url: string) => void; onStale: (url: string) => void }) {
   const media = m.media;
   if (!media) return null;
-  if (media.kind === 'image') {
-    return (
-      <button type="button" className="ac-media-img" onClick={() => onView(media.url)} aria-label="Agrandir l’image">
-        {/* eslint-disable-next-line @next/next/no-img-element -- lien signé temporaire */}
-        <img src={media.url} alt="" loading="lazy" style={media.w && media.h ? { aspectRatio: `${media.w} / ${media.h}` } : undefined}
-          onError={() => onStale(media.url)} onContextMenu={(e) => e.preventDefault()} />
-      </button>
-    );
-  }
+  if (media.kind === 'image') return <StoredImage id={m.id} media={media} onView={onView} onStale={onStale} />;
   if (media.kind === 'video') return <video className="ac-media-video" src={media.url} controls preload="metadata" playsInline controlsList="nodownload" onError={() => onStale(media.url)} onContextMenu={(e) => e.preventDefault()} />;
   if (media.kind === 'audio') return <VoiceNote id={m.id} media={media} mine={mine} onStale={onStale} />;
-  return (
-    <a className="ac-media-doc" href={media.url} target="_blank" rel="noopener noreferrer">
-      <FileText size={26} aria-hidden="true" />
-      <span><strong dir="auto">{media.name || 'Document'}</strong><small>{[media.fmt?.toUpperCase(), bytes(media.bytes)].filter(Boolean).join(' · ')}</small></span>
-      <Download size={18} aria-hidden="true" />
-    </a>
-  );
+  return <StoredDocument id={m.id} media={media} onStale={onStale} />;
 }
 
 // Appui long (≈ 450 ms sans bouger) : ouvre les actions du message, comme

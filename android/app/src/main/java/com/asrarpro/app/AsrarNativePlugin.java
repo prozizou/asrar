@@ -21,9 +21,13 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.google.firebase.FirebaseApp;
+import android.media.MediaScannerConnection;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 
 /**
@@ -140,6 +144,106 @@ public class AsrarNativePlugin extends Plugin {
                 call.reject("Impression indisponible", "unavailable");
             }
         });
+    }
+
+    // ── Fichiers des discussions (lib/asrarChat/mediaStore.js) ─────────────
+    // Dossier « Asrar Pro » de l'application dans Android/media (voir
+    // ChatMediaFiles). Méthodes absentes des APK antérieurs : le site retombe
+    // alors sur le cache du navigateur.
+
+    private File mediaBase() {
+        File[] dirs = getContext().getExternalMediaDirs();
+        if (dirs != null) {
+            for (File dir : dirs) if (dir != null) return dir;
+        }
+        return getContext().getExternalFilesDir(null);
+    }
+
+    private File mediaTarget(PluginCall call) throws IOException {
+        return ChatMediaFiles.target(mediaBase(), call.getString("folder"), call.getString("name"));
+    }
+
+    /** { exists, data? (base64) } — data seulement si withData n'est pas false. */
+    @PluginMethod
+    public void mediaRead(PluginCall call) {
+        try {
+            File file = mediaTarget(call);
+            if (file == null) { call.reject("Fichier invalide", "invalid"); return; }
+            JSObject ret = new JSObject();
+            boolean exists = file.isFile() && file.length() > 0;
+            ret.put("exists", exists);
+            if (exists) ret.put("bytes", file.length());
+            if (exists && call.getBoolean("withData", true)) {
+                try (InputStream in = new FileInputStream(file); ByteArrayOutputStream out = new ByteArrayOutputStream((int) file.length())) {
+                    byte[] buf = new byte[64 * 1024];
+                    for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+                    ret.put("data", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP));
+                }
+            }
+            call.resolve(ret);
+        } catch (IOException | RuntimeException e) {
+            call.reject("Lecture impossible", "unavailable");
+        }
+    }
+
+    @PluginMethod
+    public void mediaWrite(PluginCall call) {
+        String data = call.getString("data");
+        if (data == null || data.isEmpty()) { call.reject("Fichier vide", "invalid"); return; }
+        try {
+            File file = mediaTarget(call);
+            if (file == null) { call.reject("Fichier invalide", "invalid"); return; }
+            ChatMediaFiles.write(file, Base64.decode(data, Base64.DEFAULT));
+            if (ChatMediaFiles.IMAGES.equals(call.getString("folder"))) {
+                // Comme WhatsApp : les images reçues apparaissent dans la galerie.
+                MediaScannerConnection.scanFile(getContext(), new String[] { file.getAbsolutePath() }, null, null);
+            }
+            JSObject ret = new JSObject();
+            ret.put("path", file.getAbsolutePath());
+            call.resolve(ret);
+        } catch (IOException | IllegalArgumentException e) {
+            call.reject("Enregistrement impossible", "unavailable");
+        }
+    }
+
+    @PluginMethod
+    public void mediaDelete(PluginCall call) {
+        try {
+            File file = mediaTarget(call);
+            if (file != null && file.exists()) file.delete();
+            call.resolve();
+        } catch (IOException | RuntimeException e) {
+            call.resolve();
+        }
+    }
+
+    /** Ouvre un document enregistré avec l'application adaptée (lecteur PDF…). */
+    @PluginMethod
+    public void mediaOpen(PluginCall call) {
+        Activity host = getActivity();
+        String mime = call.getString("mimeType", "application/octet-stream");
+        try {
+            File file = mediaTarget(call);
+            if (file == null || !file.isFile() || host == null || host.isFinishing()) {
+                call.reject("Fichier introuvable", "missing");
+                return;
+            }
+            Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
+            Intent view = new Intent(Intent.ACTION_VIEW);
+            view.setDataAndType(uri, mime);
+            view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            final Intent chooser = Intent.createChooser(view, file.getName());
+            host.runOnUiThread(() -> {
+                try {
+                    host.startActivity(chooser);
+                    call.resolve();
+                } catch (RuntimeException e) {
+                    call.reject("Aucune application pour ouvrir ce fichier", "unavailable");
+                }
+            });
+        } catch (IOException | IllegalArgumentException e) {
+            call.reject("Ouverture impossible", "unavailable");
+        }
     }
 
     // Android 10+ : écriture dans Téléchargements sans permission (MediaStore).
