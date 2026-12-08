@@ -63,7 +63,7 @@ export default function ReviewsSection({ cat, itemKey, canReview = true, title =
             <div key={r.id} className="sr-item">
               <div className="sr-item-head">
                 <StarRatingDisplay value={r.stars} compact />
-                <span className="sr-item-email">{r.email}</span>
+                <span className="sr-item-email">{r.name && !r.name.includes('@') ? r.name : 'Membre'}</span>
               </div>
               <p className="sr-item-text">{r.text}</p>
             </div>

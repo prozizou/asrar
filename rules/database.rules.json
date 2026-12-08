@@ -115,17 +115,13 @@
       }
     },
     "comments": {
+      ".read": false,
+      ".write": false,
       "$cat": {
-        ".read": "auth != null",
         "$key": {
-          ".read": "auth != null",
           ".indexOn": [
             "timestamp"
-          ],
-          "$commentId": {
-            ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid",
-            ".validate": "newData.hasChildren(['uid', 'text']) && newData.child('uid').isString() && newData.child('text').isString() && newData.child('text').val().length <= 500"
-          }
+          ]
         }
       }
     },

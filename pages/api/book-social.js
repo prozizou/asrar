@@ -2,13 +2,13 @@
 //
 // Stockage :
 //   book_likes/{bookKey}/{uid}      = true
-//   book_comments/{bookKey}/{push}  = { uid, name, text, at }
+//   book_comments/{bookKey}/{push}  = { uid, name?, nameSource?, photo?, text, at }
 //
 // Body (JSON) : { idToken, action, bookKey?, keys?, text? }
 //   action="counts"  { keys:[...] } → { stats: { key:{likes,liked,comments} } }
-//   action="list"    { bookKey }    → { likes, liked, comments:[{name,text,at}] }
+//   action="list"    { bookKey }    → { likes, liked, comments:[{id,name,photo,text,at}] } (chronologique)
 //   action="like"    { bookKey }    → bascule → { likes, liked }
-//   action="comment" { bookKey,text}→ { ok, comment:{name,text,at} }
+//   action="comment" { bookKey,text}→ { ok, comment:{id,name,photo,text,at} }
 
 const { verifyUser } = require("../../server/access");
 // Compteurs de la bibliothèque : les deux nœuds complets sont partagés 30 s par
@@ -22,13 +22,10 @@ const { notifyUsers } = require("../../server/notify");
 const { adminUids, shortName } = require("../../server/shopOwners");
 const { likeNotification, commentNotification } = require("../../lib/notifyTemplates");
 const { rateLimit } = require("../../lib/rateLimit");
+const { publicComments, authorName } = require("../../server/publicAuthors");
 
 const BAD_KEY = /[.#$\[\]\/\u0000-\u001F\u007F]/;
 const validKey = (k) => { const s = String(k ?? ""); return s.length > 0 && s.length <= 768 && !BAD_KEY.test(s); };
-const nameFromEmail = (e) => {
-  const local = String(e || "").split("@")[0] || "Utilisateur";
-  return local.slice(0, 40);
-};
 
 export default async function handler(req, res) {
   setCors(req, res);
@@ -81,12 +78,12 @@ export default async function handler(req, res) {
         db.ref("book_comments/" + bookKey).orderByChild("at").once("value")
       ]);
       const lk = likesSnap.val() || {};
-      const comments = [];
-      commSnap.forEach((c) => {
-        const v = c.val() || {};
-        comments.push({ name: v.name || "Utilisateur", text: v.text || "", at: v.at || 0 });
-      });
-      comments.reverse(); // plus récents en premier
+      const raw = [];
+      commSnap.forEach((c) => { raw.push({ id: c.key, record: c.val() || {} }); });
+      // Ordre chronologique (le plus récent en bas). Identité publique : nom
+      // de profil et photo — les anciens noms tirés de l'e-mail sont ignorés
+      // au profit du profil (server/publicAuthors.js).
+      const comments = await publicComments(raw);
       return res.status(200).json({ likes: Object.keys(lk).length, liked: !!lk[user.uid], comments });
     }
 
@@ -100,12 +97,15 @@ export default async function handler(req, res) {
       if (now - last < 15000) {
         return res.status(429).json({ error: "Patientez quelques secondes avant de commenter à nouveau." });
       }
-      const rec = { uid: user.uid, name: nameFromEmail(user.email), text: t, at: now };
+      const name = authorName(user);
+      const rec = { uid: user.uid, text: t, at: now, ...(user.picture ? { photo: user.picture } : {}),
+        ...(name ? { name, nameSource: "profile" } : {}) };
       const pushed = await db.ref("book_comments/" + bookKey).push(rec);
       invalidatePublicCatalog(db, "book_comments");
       await notifyAdmins(db, bookKey, user, commentNotification, { preview: t }, "book-comment:" + bookKey + ":" + pushed.key);
       await metaRef.set(now);
-      return res.status(200).json({ ok: true, comment: { name: rec.name, text: rec.text, at: rec.at } });
+      const [comment] = await publicComments([{ id: pushed.key, record: rec }]);
+      return res.status(200).json({ ok: true, comment });
     }
 
     return res.status(400).json({ error: "Action inconnue." });

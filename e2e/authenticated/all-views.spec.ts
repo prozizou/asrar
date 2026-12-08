@@ -70,7 +70,7 @@ test('la bibliothèque garde ses titres masqués et conserve un commentaire apr�
   await expect(dialog).toBeVisible();
   await page.route('**/api/book-social', (route) => route.request().postDataJSON()?.action === 'comment'
     ? route.fulfill({ status: 503, json: { error: 'Panne simulée' } }) : route.fallback());
-  const input = dialog.getByRole('textbox', { name: 'Écrire un commentaire' }); await input.fill('Mon commentaire à conserver.');
+  const input = dialog.getByRole('textbox', { name: 'Votre commentaire' }); await input.fill('Mon commentaire à conserver.');
   await dialog.getByRole('button', { name: 'Envoyer', exact: true }).click();
   await expect(dialog.getByRole('alert')).toContainText('Votre texte est conservé');
   await expect(input).toHaveValue('Mon commentaire à conserver.');
