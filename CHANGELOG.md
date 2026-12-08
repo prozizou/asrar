@@ -1,3 +1,7 @@
+## SW v47.25 — Asrar Chat : téléchargement automatique des vocaux
+
+- Comme WhatsApp : un vocal qui approche de l'écran est téléchargé en arrière-plan (deux à la fois) puis rangé sur l'appareil ; au toucher, lecture immédiate. Un toucher pendant le téléchargement l'attend au lieu de le doubler. Coupé en mode Économiseur de données.
+
 ## SW v47.24 — Asrar Chat : fichiers gardés sur le téléphone comme WhatsApp ; références Rouwhanes corrigées
 
 - Asrar Chat : vocaux, images et documents rangés après le premier téléchargement puis relus depuis l'appareil (plus de nouveau téléchargement à chaque retour). Application Android : dossier `Android/media/com.Asrar/Asrar Pro/` (« Asrar Pro Audio » caché de la galerie, « Asrar Pro Images » visible, « Asrar Pro Documents » ouverts avec l'application du téléphone). Navigateur ou ancien APK : cache du navigateur, épargné par les purges du service worker.
