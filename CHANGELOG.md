@@ -1,3 +1,11 @@
+## SW v47.23 — Commentaires sans e-mail ; Ma Boutique mobile ; Combinaisons, Rouwhanes et fiche produit refondues
+
+- Commentaires (Secrets, Bibliothèque) : panneau inférieur opaque partagé (en-tête fixe avec compteur, liste chronologique, saisie fixée au-dessus du clavier), nom de profil ou « Membre », brouillon conservé en cas d'échec. Les API ne renvoient plus d'e-mail ni d'uid d'auteur (lectures groupées réduites au nombre et aux étoiles) ; nœud RTDB `comments/` fermé aux accès directs.
+- Ma Boutique : en-tête compact (logo, nom, statut, Partager, Prolonger) et onglets Produits, Commandes, Paramètres ; menu ⋯ Modifier / Supprimer avec confirmation nominative ; statistiques repliables.
+- Fiche « Ajouter un produit » : 1 à 5 photos (photo principale, compteur), prix FCFA formaté ; règle appliquée aussi par l'API (0 ou 6 photos refusées).
+- Combinaisons : cartes compactes et panneau de détails (calcul LTR, « Copier la combinaison »).
+- Rouwhanes : en-tête compact, champ arabe extensible, suggestions sous le champ, bouton « Afficher les Rouwhanes » jamais recouvert.
+
 ## SW v47.22 — Notifications instantanées ; Zikr collectif à l'image d'Asrar Chat ; boutiques du Marché lisibles
 
 - Notifications : chaque message d'Asrar Chat et du Zikr collectif est notifié tout de suite (plus de pause de 8 s entre deux notifications). Livraison directe par destinataire, en parallèle, après la réponse HTTP ; le cron ne reprend que les échecs. Web push urgent pour les discussions.
