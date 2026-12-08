@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { database, runtime } from './support/runtime';
 
-const notification = { type: 'document', title: 'Document', body: 'Disponible', targetUrl: '/bibliotheque' };
+const notification = { type: 'document', title: 'Document', body: 'Disponible', targetUrl: '/bibliotheque', createdAt: Date.now() };
 afterEach(() => vi.unstubAllEnvs());
 
 function fixture({ web = {}, sendWeb = async () => {}, sendFcm = async () => {}, vapid = () => {} } = {}) {

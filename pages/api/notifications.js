@@ -6,14 +6,15 @@
 // seul, jamais de création côté client.
 //
 // Body (JSON) : { idToken, action, notifId? }
-//   action="list"        → { items: [...50 plus récentes, plus récente en tête], unread }
+//   action="list"        → { items: [...50 plus récentes des dernières 24 h, plus récente en tête], unread }
+//   (les notifications de plus de 24 h sont effacées : server/notificationStore.js)
 //   action="markRead"    → { notifId } — idempotent (déjà lu = no-op)
 //   action="markAllRead" → toutes les notifications non lues de l'utilisateur
 
 const { verifyUser } = require("../../server/access");
 const { app } = require("../../server/grant");
 const { setCors, parseBody, isValidKey } = require("../../server/http");
-const { MAX_PER_USER } = require("../../server/notificationStore");
+const { MAX_PER_USER, NOTIFICATION_TTL_MS, purgeUserNotifications } = require("../../server/notificationStore");
 const { rateLimit } = require("../../lib/rateLimit");
 const { reportError } = require("../../server/log");
 
@@ -42,12 +43,18 @@ export default async function handler(req, res) {
     if (action === "badge") {
       // Inclut aussi les anciennes notifications sans champ read (null).
       const unread = await base.orderByChild("read").endAt(false).limitToFirst(MAX_PER_USER).once("value");
-      return res.status(200).json({ unread: unread.numChildren() });
+      const cutoff = Date.now() - NOTIFICATION_TTL_MS;
+      let count = 0;
+      unread.forEach((c) => { if (Number(c.val()?.createdAt) > cutoff) count++; });
+      return res.status(200).json({ unread: count });
     }
     if (action === "list") {
       // Le badge est dérivé des mêmes documents que la liste (200 maximum),
       // sans compteur séparé susceptible de diverger après une panne/purge.
-      const listSnap = await base.orderByChild("createdAt").limitToLast(MAX_PER_USER).once("value");
+      // Notifications de plus de 24 h : effacées, jamais affichées.
+      const now = Date.now();
+      await purgeUserNotifications(db, user.uid, now);
+      const listSnap = await base.orderByChild("createdAt").startAfter(now - NOTIFICATION_TTL_MS).limitToLast(MAX_PER_USER).once("value");
       const items = [];
       listSnap.forEach((c) => { items.push({ id: c.key, ...c.val() }); });
       items.reverse(); // limitToLast renvoie du plus ancien au plus récent → on veut l'inverse
