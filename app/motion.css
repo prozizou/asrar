@@ -73,16 +73,11 @@
   }
   .motion-ripple.out { animation: motion-ripple var(--motion-long) var(--motion-ease-standard) forwards, motion-ripple-out var(--motion-medium) var(--motion-ease-standard) forwards; }
 
-  /* Pression : léger tassement des cartes et boutons pleins. */
+  /* Pression : léger tassement des cartes et boutons pleins (sans toucher
+     aux transitions propres des composants ; l'onde fait le retour visuel). */
   :is(.ac-btn, .btn, .zk-btn, .acc-btn, .pm-btn-filled, .alq-btn-primary, .alq-btn-tonal, .access-btn, .mode-card, .pm-card,
       .hijri-card, .vendor-card, .prod-card, .pub-card, .account-card):active:not(:disabled) {
     scale: .97;
-  }
-  :is(.ac-btn, .btn, .zk-btn, .acc-btn, .pm-btn-filled, .alq-btn-primary, .alq-btn-tonal, .access-btn, .mode-card, .pm-card,
-      .hijri-card, .vendor-card, .prod-card, .pub-card, .account-card) {
-    transition: scale var(--motion-short) var(--motion-ease-standard), background-color var(--motion-short) var(--motion-ease-standard),
-      border-color var(--motion-short) var(--motion-ease-standard), box-shadow var(--motion-short) var(--motion-ease-standard),
-      color var(--motion-short) var(--motion-ease-standard);
   }
 }
 
