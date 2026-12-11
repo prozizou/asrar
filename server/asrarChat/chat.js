@@ -420,11 +420,11 @@ async function messageInfo(db, user, body) {
 // Notifications façon messagerie : chaque message notifie (regroupés par
 // discussion : même étiquette, la notification est remplacée et ressonne),
 // livrée immédiatement (chemin rapide, après la réponse HTTP).
-// Titre avec le nombre de messages non lus, corps avec les dernières lignes.
+// Titre avec le nombre de messages non lus, corps avec le DERNIER message
+// seulement (la notification remplacée n'empile pas l'historique).
 // Seul le premier message d'une série entre dans le centre de notifications
 // (et part sur WhatsApp si activé) ; les suivants ne sont que des push.
 const UNREAD_WINDOW = 10;
-const NOTIFY_LINES = 4;
 
 async function notifyRecipients(db, cid, c, sender, mid) {
   // Membres et derniers messages lus en parallèle.
@@ -460,11 +460,12 @@ async function notifyRecipients(db, cid, c, sender, mid) {
     const unread = recent.filter((x) => x.uid !== g.uids[0]).slice(-g.count);
     const more = g.count >= UNREAD_WINDOW;
     const label = g.count > 1 ? ` (${g.count}${more ? "+" : ""} nouveaux messages)` : "";
-    const lines = unread.slice(-NOTIFY_LINES).map((x) => (dm ? preview(x) : `${nameOf(x.uid)} : ${preview(x)}`));
+    const last = unread[unread.length - 1];
+    const line = last ? (dm ? preview(last) : `${nameOf(last.uid)} : ${preview(last)}`) : "";
     return notifyUsersNow(db, g.uids, {
       type: NOTIF_TYPES.ASRAR_CHAT,
       title: (dm ? senderName : c.title || "Asrar-chat") + label,
-      body: lines.join("\n"),
+      body: line,
       senderName,
       targetUrl: "/asrar-chat?c=" + cid,
       meta: { tagSuffix: cid },
