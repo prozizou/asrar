@@ -1,3 +1,9 @@
+## SW v47.31 — Motion Material 3 dans toute l'application
+
+- Fondu à chaque changement de page, cartes et listes en cascade, onde au toucher sur les boutons et cartes, léger tassement à la pression.
+- Asrar Chat : messages qui arrivent de leur côté, panneaux qui glissent (courbe emphasized), petites fenêtres qui s'agrandissent.
+- Opacité et translation uniquement ; désactivé avec « réduire les animations ».
+
 ## SW v47.30 — Correctifs issus des diagnostics : Hijri et Planète dans l'app Android, Géomancie sur anciens iPhone
 
 - Application Android : les rappels des phases Hijri, les notifications de changement d'heure planétaire et le diagnostic de l'alarme échouaient (« LocalNotifications.then() is not implemented ») ; plugins Capacitor renvoyés dans un objet ordinaire.
