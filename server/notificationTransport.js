@@ -35,17 +35,25 @@ function vapidReady() {
 // enregistrement de l'avancement (succès, échecs, jetons expirés) à la fin.
 async function deliverNotification(db, job, { now = Date.now } = {}) {
   const notif = job.notification;
+  const { excludeDevicesOf, ...record } = notif;
   const inApp = !job.progress?.inApp && notif.inApp !== false
-    ? storeNotification(db, job.uid, notif, job.notificationId).then(() => true)
+    ? storeNotification(db, job.uid, record, job.notificationId).then(() => true)
     : Promise.resolve(false);
   inApp.catch(() => {}); // attendu plus bas ; évite un rejet non suivi pendant les envois
   const pushWanted = notif.push !== false;
   const empty = { forEach() {} };
-  const [settingsSnap, webSnap, fcmSnap] = await Promise.all([
+  const skipOwn = pushWanted && excludeDevicesOf && excludeDevicesOf !== job.uid;
+  const [settingsSnap, webSnap, fcmSnap, ownWebSnap, ownFcmSnap] = await Promise.all([
     db.ref(`account_settings/${job.uid}`).once("value"),
     pushWanted ? db.ref(`push_subscriptions/${job.uid}`).orderByChild("updatedAt").limitToLast(10).once("value") : empty,
     pushWanted ? db.ref(`fcm_devices/${job.uid}`).orderByChild("updatedAt").limitToLast(10).once("value") : empty,
+    // Appareils de l'auteur (même clé = même navigateur ou même téléphone).
+    skipOwn ? db.ref(`push_subscriptions/${excludeDevicesOf}`).once("value") : empty,
+    skipOwn ? db.ref(`fcm_devices/${excludeDevicesOf}`).once("value") : empty,
   ]);
+  const ownDevices = new Set();
+  ownWebSnap.forEach((child) => { ownDevices.add("web:" + child.key); });
+  ownFcmSnap.forEach((child) => { ownDevices.add("fcm:" + child.key); });
   const settings = settingsSnap.val() || {};
   const pushEnabled = settings.pushEnabled !== false && pushWanted;
   const targets = [];
@@ -60,11 +68,11 @@ async function deliverNotification(db, job, { now = Date.now } = {}) {
   }
   if (pushEnabled) {
     webSnap.forEach((child) => {
-      if (!job.progress?.web?.[child.key]) targets.push({ channel: "web", key: child.key, value: child.val() });
+      if (!job.progress?.web?.[child.key] && !ownDevices.has("web:" + child.key)) targets.push({ channel: "web", key: child.key, value: child.val() });
     });
     fcmSnap.forEach((child) => {
       const device = child.val();
-      if (device?.enabled !== false && !job.progress?.fcm?.[child.key]) targets.push({ channel: "fcm", key: child.key, value: device });
+      if (device?.enabled !== false && !job.progress?.fcm?.[child.key] && !ownDevices.has("fcm:" + child.key)) targets.push({ channel: "fcm", key: child.key, value: device });
     });
   }
   const tag = notif.type + (notif.meta?.tagSuffix ? ":" + notif.meta.tagSuffix : "");

@@ -50,6 +50,19 @@ describe('Compte et données personnelles', () => {
     expect(db.read('fcm_devices/tester')).toBeNull(); expect(db.read('push_subscriptions/tester')).toBeNull();
     expect((await invoke(load('pages/api/push-fcm-register.js').default, { action: 'register', platform: 'android', token: 'valid-length-local-token' })).code).toBe(409);
   });
+  it('un téléphone n’appartient qu’au dernier compte qui s’y est inscrit', async () => {
+    const { deviceIdFromToken } = await import('../lib/pushDevices');
+    const id = deviceIdFromToken('shared-phone-token');
+    const { db, load } = setup({ fcm_devices: { previous: { [id]: { token: 'shared-phone-token' } } },
+      push_device_owner: { ['fcm_' + id]: 'previous' } });
+    const register = load('pages/api/push-fcm-register.js').default;
+    expect((await invoke(register, { action: 'register', platform: 'android', token: 'shared-phone-token' })).code).toBe(200);
+    expect(db.read('fcm_devices/previous/' + id)).toBeNull();
+    expect(db.read('fcm_devices/tester/' + id + '/token')).toBe('shared-phone-token');
+    expect(db.read('push_device_owner/fcm_' + id)).toBe('tester');
+    expect((await invoke(register, { action: 'unregister', token: 'shared-phone-token' })).code).toBe(200);
+    expect(db.read('push_device_owner/fcm_' + id)).toBeNull();
+  });
   it('conserve les notifications dans l’application même après refus des push', async () => {
     const { db, load } = setup({ account_settings: { tester: { pushEnabled: false } },
       fcm_devices: { tester: { d: { token: 'must-not-send' } } } });

@@ -20,6 +20,7 @@ const { setCors, parseBody } = require("../../server/http");
 const { rateLimit } = require("../../lib/rateLimit");
 const { reportError } = require("../../server/log");
 const { deviceIdFromToken, validateDeviceInput } = require("../../lib/pushDevices");
+const { claimDevice, releaseDevice } = require("../../server/pushDeviceOwner");
 
 const RATE_LIMIT = { max: 10, windowMs: 60_000 };
 
@@ -57,12 +58,15 @@ export default async function handler(req, res) {
         await db.ref("fcm_devices/" + user.uid + "/" + deviceIdFromToken(token)).remove();
         return res.status(409).json({ error: "Les notifications sont désactivées dans Mon compte." });
       }
+      // Ce téléphone ne notifie plus l'ancien compte qui y était connecté.
+      await claimDevice(db, "fcm", deviceIdFromToken(token), user.uid);
       return res.status(200).json({ ok: true });
     }
 
     if (action === "unregister") {
       if (token) {
         await db.ref("fcm_devices/" + user.uid + "/" + deviceIdFromToken(token)).remove();
+        await releaseDevice(db, "fcm", deviceIdFromToken(token), user.uid);
       } else {
         await db.ref("fcm_devices/" + user.uid).remove();
       }

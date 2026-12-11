@@ -164,6 +164,25 @@ describe('File persistante : baux, diffusion et reprise', () => {
     expect(db.read('fcm_devices/tester/android')).toBeNull();
     expect(Object.keys(db.read('notifications/tester'))).toEqual(['event']);
   });
+  it('n’envoie jamais le push d’un message sur le téléphone de son auteur', async () => {
+    vi.stubEnv('FIREBASE_TEST_MODE', 'false');
+    // Même téléphone connecté successivement aux deux comptes : même clé d'appareil.
+    const db = database({ notification_jobs: { delivery: { kind: 'delivery', status: 'queued', attempts: 0,
+      availableAt: 0, createdAt: Date.now(), notificationId: 'event', uid: 'tester',
+      notification: { ...message, excludeDevicesOf: 'author' } } },
+      fcm_devices: { tester: { shared: { token: 'shared-phone', updatedAt: 1 }, own: { token: 'tester-phone', updatedAt: 2 } },
+        author: { shared: { token: 'shared-phone', updatedAt: 3 } } } });
+    const fcm = [];
+    const load = runtime(db, { stubs: {
+      'server/grant.js': { app: () => ({ messaging: () => ({ send: async ({ token }) => { fcm.push(token); } }) }) },
+    } });
+    const queue = load('server/notificationQueue.js'), transport = load('server/notificationTransport.js');
+    const job = await queue.claimJob(db, 'delivery');
+    expect(await transport.deliverNotification(db, job)).toMatchObject({ pending: false });
+    expect(fcm).toEqual(['tester-phone']);
+    // Le champ technique ne finit pas dans le centre de notifications.
+    expect(db.read('notifications/tester/event/excludeDevicesOf')).toBeNull();
+  });
   it('ne nettoie que les tâches terminées depuis plus de trente jours', async () => {
     const now = Date.now(), old = now - 31 * 86400000;
     const db = database({ notification_jobs: {
