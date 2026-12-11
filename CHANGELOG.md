@@ -1,3 +1,8 @@
+## SW v47.30 — Correctifs issus des diagnostics : Hijri et Planète dans l'app Android, Géomancie sur anciens iPhone
+
+- Application Android : les rappels des phases Hijri, les notifications de changement d'heure planétaire et le diagnostic de l'alarme échouaient (« LocalNotifications.then() is not implemented ») ; plugins Capacitor renvoyés dans un objet ordinaire.
+- Géomancie et Al Qalam : expressions régulières sans lookbehind, refusées par Safari avant 16.4 (la page ne se chargeait pas sur les anciens iPhone).
+
 ## SW v47.29 — Asrar Chat : déplacement fiable dans les vocaux, lecture du vocal suivant
 
 - Vocaux : une seule durée de référence pour le compteur et la forme d'onde (fini 13:18, 8:23, 30:30) ; pendant le glissement, seule la position visée s'affiche, appliquée une fois au relâchement sans changer lecture/pause ; plus de retour à zéro ni de chargement pendant le geste.
