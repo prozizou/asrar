@@ -467,6 +467,7 @@ async function notifyRecipients(db, cid, c, sender, mid) {
       title: (dm ? senderName : c.title || "Asrar-chat") + label,
       body: line,
       senderName,
+      excludeDevicesOf: sender.uid, // jamais sur le téléphone de l'auteur
       targetUrl: "/asrar-chat?c=" + cid,
       meta: { tagSuffix: cid },
       ...(g.first ? {} : { inApp: false, whatsapp: false }),

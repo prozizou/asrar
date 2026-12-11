@@ -1097,6 +1097,7 @@ async function notifyNewMessage(db, gid, senderUid, senderEmail, senderDisplayNa
   await publishAndNotify(db, "zikr_chat/" + gid + "/" + messageId, message, {
     ...notif,
     senderName,
+    excludeDevicesOf: senderUid, // jamais sur le téléphone de l'auteur
     targetUrl: '/zikr?item=' + gid,
     meta: { gid, groupName, tagSuffix: gid },
   }, { uids: targets, eventId: 'zikr-message:' + gid + ':' + messageId, immediate: true });

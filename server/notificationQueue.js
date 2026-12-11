@@ -33,6 +33,10 @@ function prepareNotification(audience, notif, eventId = crypto.randomUUID()) {
         ...(notif.whatsappBroadcast === true ? { whatsappBroadcast: true } : {}),
         // `whatsapp: false` : jamais sur WhatsApp (ex. suite d'une conversation).
         ...(notif.whatsapp === false ? { whatsapp: false } : {}),
+        // Compte dont les appareils ne reçoivent jamais ce push (l'auteur d'un
+        // message) : un téléphone connecté successivement à deux comptes
+        // reste inscrit sous les deux et recevrait sinon son propre message.
+        ...(typeof notif.excludeDevicesOf === "string" && notif.excludeDevicesOf ? { excludeDevicesOf: notif.excludeDevicesOf } : {}),
       },
     },
   };
