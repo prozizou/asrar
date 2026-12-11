@@ -11,6 +11,7 @@ import '@fontsource/carlito/latin-700.css';
 import '@fontsource/carlito/latin-ext-400.css';
 import '@fontsource/carlito/latin-ext-700.css';
 import './globals.css';
+import './motion.css';
 import { normalizeSiteUrl } from '@/lib/site';
 import Providers from '@/components/Providers';
 import PwaGate from '@/components/PwaGate';
@@ -18,6 +19,8 @@ import InstallBanner from '@/components/InstallBanner';
 import KeyboardInsets from '@/components/KeyboardInsets';
 import SystemBarsTheme from '@/components/SystemBarsTheme';
 import NativeUpdateGate from '@/components/NativeUpdateGate';
+import RouteMotion from '@/components/RouteMotion';
+import MotionRipple from '@/components/MotionRipple';
 
 // Site public — sert de base aux URLs ABSOLUES des balises Open Graph
 // ci-dessous (metadataBase) : sans ça, Next.js émettrait og:image en chemin
@@ -111,11 +114,12 @@ export default function RootLayout({ children }) {
       <body>
         <KeyboardInsets />
         <SystemBarsTheme />
+        <MotionRipple />
         {/* Hors de PwaGate/Providers : bloque aussi avant connexion. */}
         <NativeUpdateGate />
         <PwaGate>
           <InstallBanner />
-          <Providers>{children}</Providers>
+          <Providers><RouteMotion>{children}</RouteMotion></Providers>
         </PwaGate>
       </body>
     </html>

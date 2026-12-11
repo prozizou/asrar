@@ -1,0 +1,96 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   Motion (Material Design 3) — couche commune à toute l'application.
+   • jetons : courbes « standard » et « emphasized », durées courte/moyenne/longue ;
+   • fondu à chaque changement de page (components/RouteMotion.js) ;
+   • apparition en cascade des cartes et des listes ;
+   • onde au toucher sur les boutons (components/MotionRipple.js) ;
+   • panneaux et fenêtres qui glissent / s'agrandissent.
+   Opacité et translation seulement (le GPU s'en charge, rien ne se relayoute).
+   « Réduire les animations » du téléphone : tout est désactivé.
+   ═══════════════════════════════════════════════════════════════════════ */
+:root {
+  --motion-ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --motion-ease-decelerate: cubic-bezier(.05, .7, .1, 1);
+  --motion-ease-accelerate: cubic-bezier(.3, 0, .8, .15);
+  --motion-short: 150ms;
+  --motion-medium: 300ms;
+  --motion-long: 450ms;
+  --motion-stagger: 35ms;
+}
+
+/* Conteneur des pages (RouteMotion) : reproduit la mise en page de <body>
+   (flex colonne centrée) pour que les pages se placent exactement comme avant. */
+.route-motion {
+  display: flex; flex-direction: column; align-items: center;
+  align-self: stretch; flex: 1 0 auto; width: 100%; min-width: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Changement de page : fondu du contenu (pas de translation sur le
+     conteneur : les éléments en position fixe ne bougeraient plus). */
+  .route-motion.is-entering { animation: motion-fade var(--motion-medium) var(--motion-ease-standard) both; }
+
+  /* Cartes et lignes : montée + fondu, en cascade (10 premiers). */
+  :is(.menu-item, .mode-card, .pm-card, .account-card, .hijri-card, .vendor-card, .prod-card, .pub-card,
+      .pr-card, .zk-zikr-card, .zk-status-card, .sr-item, .family-row, .ac-row, .ac-post-card, .card) {
+    animation: motion-rise var(--motion-long) var(--motion-ease-decelerate) both;
+  }
+  :is(.menu-item, .mode-card, .pm-card, .account-card, .hijri-card, .vendor-card, .prod-card, .pub-card,
+      .pr-card, .zk-zikr-card, .zk-status-card, .sr-item, .family-row, .ac-row, .ac-post-card, .card):nth-child(2) { animation-delay: calc(var(--motion-stagger) * 1); }
+  :is(.menu-item, .mode-card, .pm-card, .account-card, .hijri-card, .vendor-card, .prod-card, .pub-card,
+      .pr-card, .zk-zikr-card, .zk-status-card, .sr-item, .family-row, .ac-row, .ac-post-card, .card):nth-child(3) { animation-delay: calc(var(--motion-stagger) * 2); }
+  :is(.menu-item, .mode-card, .pm-card, .account-card, .hijri-card, .vendor-card, .prod-card, .pub-card,
+      .pr-card, .zk-zikr-card, .zk-status-card, .sr-item, .family-row, .ac-row, .ac-post-card, .card):nth-child(4) { animation-delay: calc(var(--motion-stagger) * 3); }
+  :is(.menu-item, .mode-card, .pm-card, .account-card, .hijri-card, .vendor-card, .prod-card, .pub-card,
+      .pr-card, .zk-zikr-card, .zk-status-card, .sr-item, .family-row, .ac-row, .ac-post-card, .card):nth-child(5) { animation-delay: calc(var(--motion-stagger) * 4); }
+  :is(.menu-item, .mode-card, .pm-card, .account-card, .hijri-card, .vendor-card, .prod-card, .pub-card,
+      .pr-card, .zk-zikr-card, .zk-status-card, .sr-item, .family-row, .ac-row, .ac-post-card, .card):nth-child(6) { animation-delay: calc(var(--motion-stagger) * 5); }
+  :is(.menu-item, .mode-card, .pm-card, .account-card, .hijri-card, .vendor-card, .prod-card, .pub-card,
+      .pr-card, .zk-zikr-card, .zk-status-card, .sr-item, .family-row, .ac-row, .ac-post-card, .card):nth-child(7) { animation-delay: calc(var(--motion-stagger) * 6); }
+  :is(.menu-item, .mode-card, .pm-card, .account-card, .hijri-card, .vendor-card, .prod-card, .pub-card,
+      .pr-card, .zk-zikr-card, .zk-status-card, .sr-item, .family-row, .ac-row, .ac-post-card, .card):nth-child(8) { animation-delay: calc(var(--motion-stagger) * 7); }
+  :is(.menu-item, .mode-card, .pm-card, .account-card, .hijri-card, .vendor-card, .prod-card, .pub-card,
+      .pr-card, .zk-zikr-card, .zk-status-card, .sr-item, .family-row, .ac-row, .ac-post-card, .card):nth-child(9) { animation-delay: calc(var(--motion-stagger) * 8); }
+  :is(.menu-item, .mode-card, .pm-card, .account-card, .hijri-card, .vendor-card, .prod-card, .pub-card,
+      .pr-card, .zk-zikr-card, .zk-status-card, .sr-item, .family-row, .ac-row, .ac-post-card, .card):nth-child(n+10) { animation-delay: calc(var(--motion-stagger) * 9); }
+
+  /* Messages : arrivent de leur côté (les miens de droite). */
+  .ac-msg { animation: motion-msg-in var(--motion-medium) var(--motion-ease-decelerate) both; }
+  .ac-msg.mine { animation-name: motion-msg-in-mine; }
+
+  /* Panneaux et fenêtres d'Asrar Chat : courbe « emphasized ». */
+  .ac-overlay[open] .ac-sheet { animation: motion-sheet-in var(--motion-long) var(--motion-ease-decelerate) both; }
+  .ac-overlay.compact[open] .ac-sheet { animation: motion-pop-in var(--motion-medium) var(--motion-ease-decelerate) both; }
+  .ac-overlay[open]::backdrop { animation: motion-fade var(--motion-medium) var(--motion-ease-standard) both; }
+  .ac-attach-menu, .ac-emoji-panel { animation: motion-rise var(--motion-medium) var(--motion-ease-decelerate) both; }
+
+  /* Onde au toucher (MotionRipple). */
+  .motion-ripple-host { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 0; }
+  .motion-ripple {
+    position: absolute; border-radius: 50%; pointer-events: none; background: currentColor; opacity: .16;
+    transform: translate(-50%, -50%) scale(0);
+    animation: motion-ripple var(--motion-long) var(--motion-ease-standard) forwards;
+  }
+  .motion-ripple.out { animation: motion-ripple var(--motion-long) var(--motion-ease-standard) forwards, motion-ripple-out var(--motion-medium) var(--motion-ease-standard) forwards; }
+
+  /* Pression : léger tassement des cartes et boutons pleins. */
+  :is(.ac-btn, .btn, .zk-btn, .acc-btn, .pm-btn-filled, .alq-btn-primary, .alq-btn-tonal, .access-btn, .mode-card, .pm-card,
+      .hijri-card, .vendor-card, .prod-card, .pub-card, .account-card):active:not(:disabled) {
+    scale: .97;
+  }
+  :is(.ac-btn, .btn, .zk-btn, .acc-btn, .pm-btn-filled, .alq-btn-primary, .alq-btn-tonal, .access-btn, .mode-card, .pm-card,
+      .hijri-card, .vendor-card, .prod-card, .pub-card, .account-card) {
+    transition: scale var(--motion-short) var(--motion-ease-standard), background-color var(--motion-short) var(--motion-ease-standard),
+      border-color var(--motion-short) var(--motion-ease-standard), box-shadow var(--motion-short) var(--motion-ease-standard),
+      color var(--motion-short) var(--motion-ease-standard);
+  }
+}
+
+@keyframes motion-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes motion-rise { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+@keyframes motion-msg-in { from { opacity: 0; translate: -10px 6px; } to { opacity: 1; translate: 0 0; } }
+@keyframes motion-msg-in-mine { from { opacity: 0; translate: 10px 6px; } to { opacity: 1; translate: 0 0; } }
+@keyframes motion-sheet-in { from { opacity: .4; translate: 0 48px; } to { opacity: 1; translate: 0 0; } }
+@keyframes motion-pop-in { from { opacity: 0; scale: .92; } to { opacity: 1; scale: 1; } }
+@keyframes motion-ripple { to { transform: translate(-50%, -50%) scale(1); } }
+@keyframes motion-ripple-out { to { opacity: 0; } }
