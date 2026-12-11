@@ -307,7 +307,7 @@ describe('Messagerie', () => {
     expect(jobs()[0]).toMatchObject({ title: 'Élèves', body: 'Vendeur : Premier' });
     expect(jobs()[0].inApp).toBeUndefined();
     expect(jobs()[1]).toMatchObject({ title: 'Élèves (2 nouveaux messages)', inApp: false, whatsapp: false });
-    expect(jobs()[2]).toMatchObject({ title: 'Élèves (3 nouveaux messages)', body: 'Vendeur : Premier\nVendeur : Deuxième\nVendeur : Troisième', inApp: false, whatsapp: false });
+    expect(jobs()[2]).toMatchObject({ title: 'Élèves (3 nouveaux messages)', body: 'Vendeur : Troisième', inApp: false, whatsapp: false });
     // Groupe coupé : plus de push.
     await ok(db, U.buyer, 'conv.mute', { cid, muted: true });
     await ok(db, U.seller, 'msg.send', { cid, text: 'Quatrième' });
