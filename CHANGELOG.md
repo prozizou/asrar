@@ -1,3 +1,9 @@
+## SW v47.32 — Démarrage plus léger et plus fiable (diagnostics du 12 décembre)
+
+- Application Android et site : l'appareil n'est plus réenregistré pour les notifications à chaque ouverture ; une fois par jour pour le même compte et le même appareil, aussitôt après un changement de compte, de jeton ou du réglage des notifications. Une requête de moins au démarrage, au moment où l'accès, le badge et l'enregistrement partaient ensemble.
+- Coupure réseau ou réponse illisible au démarrage (reprise du réseau mobile) : une seule nouvelle tentative automatique, uniquement pour la vérification d'accès, le badge et la liste des notifications et l'enregistrement de l'appareil — jamais pour un envoi ou une action.
+- Notifications : un téléphone n'est plus notifié des messages de son propre auteur ; un appareil n'appartient qu'au dernier compte connecté.
+
 ## SW v47.31 — Motion Material 3 dans toute l'application
 
 - Fondu à chaque changement de page, cartes et listes en cascade, onde au toucher sur les boutons et cartes, léger tassement à la pression.
