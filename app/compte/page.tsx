@@ -5,6 +5,8 @@ import PageHeader from '@/components/PageHeader';
 import ViewState from '@/components/ViewState';
 import { useAuth } from '@/components/AuthProvider';
 import { apiPost } from '@/lib/api';
+import { forgetRegistration } from '@/lib/registrationThrottle';
+import { ensureNativePushRegistration } from '@/lib/fcmNative';
 import { SUB_PLANS } from '@/lib/plans';
 import ModalUntyped from '@/components/Modal';
 import './compte.css';
@@ -39,6 +41,11 @@ export default function ComptePage() {
   };
   const saveSettings = (analytics: boolean, pushEnabled: boolean) => act(async () => {
     await apiPost('account', { action: 'settings', analytics, pushEnabled });
+    // Le serveur retire ou réautorise les appareils : le prochain enregistrement
+    // automatique doit repartir (lib/registrationThrottle.js).
+    forgetRegistration(typeof localStorage !== 'undefined' ? localStorage : null, 'fcm');
+    forgetRegistration(typeof localStorage !== 'undefined' ? localStorage : null, 'web');
+    if (pushEnabled) void ensureNativePushRegistration().catch(() => {});
     await load(); setMessage('Vos préférences sont enregistrées.');
   });
   const saveWhatsApp = (enabled: boolean) => act(async () => {
