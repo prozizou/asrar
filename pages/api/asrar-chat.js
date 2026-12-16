@@ -105,10 +105,11 @@ const ACTIONS = {
 const NEEDS_ADMIN = (action) => action === "me" || action.startsWith("admin.") || action.startsWith("order.") || action.startsWith("post.");
 
 async function me(db, user, body, isAdmin) {
-  const suspended = !!(await read(db, P.suspended + "/" + user.uid));
+  const [suspendedVal, existing] = await Promise.all([read(db, P.suspended + "/" + user.uid), getProfile(db, user.uid)]);
+  const suspended = !!suspendedVal;
   // Profil créé automatiquement depuis le compte Google (nom, photo,
   // pseudonyme tiré de l'e-mail) : modifiable ensuite dans Profil.
-  const p = (await getProfile(db, user.uid)) || (suspended ? null : await profiles.ensureProfile(db, user));
+  const p = existing || (suspended ? null : await profiles.ensureProfile(db, user));
   return {
     uid: user.uid,
     profile: p && p.handle ? publicProfile(user.uid, p, { includePayment: true }) : null,

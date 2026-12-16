@@ -39,15 +39,13 @@ async function membership(db, cid, uid) {
   return read(db, `${P.members}/${cid}/${uid}`);
 }
 async function requireMember(db, cid, uid) {
-  const c = await conv(db, cid);
-  const m = await membership(db, cid, uid);
+  const [c, m] = await Promise.all([conv(db, cid), membership(db, cid, uid)]);
   if (!m) fail(403, "Rejoignez d'abord cette discussion.");
   return { c, m };
 }
 // Lecture : membres, ou n'importe quel compte pour un groupe/chaîne PUBLIC.
 async function requireReader(db, cid, uid) {
-  const c = await conv(db, cid);
-  const m = await membership(db, cid, uid);
+  const [c, m] = await Promise.all([conv(db, cid), membership(db, cid, uid)]);
   if (!m && !(c.visibility === "public" && c.type !== "dm")) fail(403, "Discussion privée.");
   return { c, m };
 }
@@ -88,18 +86,28 @@ async function unreadCount(db, cid, m) {
 
 // ── Liste et ouverture ─────────────────────────────────────────────────────
 async function listConvs(db, user) {
-  await touchPresence(db, user.uid);
-  const index = (await read(db, `${P.userConvs}/${user.uid}`)) || {};
-  const blocked = (await read(db, `${P.blocks}/${user.uid}`)) || {};
+  // Lectures indépendantes en parallèle : chaque aller-retour RTDB coûte ~100 ms+.
+  const [, indexVal, blockedVal] = await Promise.all([
+    touchPresence(db, user.uid),
+    read(db, `${P.userConvs}/${user.uid}`),
+    read(db, `${P.blocks}/${user.uid}`),
+  ]);
+  const index = indexVal || {};
+  const blocked = blockedVal || {};
   const rows = await Promise.all(Object.keys(index).filter(isValidKey).map(async (cid) => {
     const [c, m] = await Promise.all([read(db, P.convs + "/" + cid), membership(db, cid, user.uid)]);
     if (!c || c.removed || !m) return null;
-    const extra = { unread: await unreadCount(db, cid, { ...m, uid: user.uid }) };
+    const other = c.type === "dm" ? (c.dmUids || []).find((u) => u !== user.uid) : null;
+    const [unread, profile, seenAt] = await Promise.all([
+      unreadCount(db, cid, { ...m, uid: user.uid }),
+      other ? getProfile(db, other) : null,
+      other ? read(db, "ac_presence/" + other) : null,
+    ]);
+    const extra = { unread };
     if (c.type === "dm") {
-      const other = (c.dmUids || []).find((u) => u !== user.uid);
-      const p = other ? publicProfile(other, await getProfile(db, other)) : null;
+      const p = other ? publicProfile(other, profile) : null;
       if (!p) return null;
-      extra.peer = { ...p, lastSeenAt: Number(await read(db, "ac_presence/" + other)) || 0 };
+      extra.peer = { ...p, lastSeenAt: Number(seenAt) || 0 };
       extra.blocked = !!blocked[other];
       return convSummary(cid, { ...c, title: p.displayName, photo: p.photo }, m, extra);
     }
@@ -352,14 +360,18 @@ async function messageOut(db, cid, id, v, viewerUid, postCard) {
 async function listMessages(db, user, body, postCard) {
   const cid = key(body.cid, "Discussion");
   const { c, m } = await requireReader(db, cid, user.uid);
-  // Discussion ouverte (sondée régulièrement) : l'utilisateur est en ligne.
-  await touchPresence(db, user.uid);
   let q = db.ref(P.messages + "/" + cid).orderByKey();
   if (body.before && isValidKey(body.before)) q = q.endBefore(body.before);
-  const snap = await q.limitToLast(PAGE).once("value");
+  // Discussion ouverte (sondée régulièrement) : l'utilisateur est en ligne.
+  // Présence, page de messages et blocages lus en parallèle.
+  const [, snap, blockedVal] = await Promise.all([
+    touchPresence(db, user.uid),
+    q.limitToLast(PAGE).once("value"),
+    read(db, `${P.blocks}/${user.uid}`),
+  ]);
   const raw = [];
   snap.forEach((child) => { raw.push([child.key, child.val()]); });
-  const blocked = (await read(db, `${P.blocks}/${user.uid}`)) || {};
+  const blocked = blockedVal || {};
   const visible = raw.filter(([, v]) => v && !blocked[v.uid]);
   const messages = await Promise.all(visible.map(([id, v]) => messageOut(db, cid, id, v, user.uid, postCard)));
   // Auteurs des messages ET des messages cités (nom affiché dans la citation).
