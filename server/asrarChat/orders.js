@@ -17,7 +17,7 @@ const { postCard } = require("./posts");
 const { notifyUsers } = require("../notify");
 const {
   canTransition, orderRef, commissionOf, waveCheckoutUrl, cleanLine, PAYMENT_METHODS, PAYMENT_REF_MAX, ORANGE_USSD,
-  ORDER_LABELS, fcfa, entitlementActive,
+  ORDER_LABELS, METHOD_LABELS, fcfa, entitlementActive,
 } = require("../../lib/asrarChat/logic");
 const { NOTIF_TYPES } = require("../../lib/notifyTemplates");
 
@@ -125,6 +125,9 @@ async function createOrder(db, user, body) {
     [`${P.sellerOrders}/${post.sellerUid}/${oid}`]: now,
   });
   await audit(db, user.uid, "order.create", { oid, ref, pid, amount, method });
+  // Plus de « J'ai payé » côté acheteur : le vendeur est prévenu dès la
+  // commande, vérifie la réception sur son compte puis confirme lui-même.
+  await notify(db, post.sellerUid, "Nouvelle commande", `${ref} : ${fcfa(amount)} pour « ${post.title} » (${METHOD_LABELS[method] || method}). Vérifiez la réception du paiement avant de confirmer.`, oid);
   return { order: { id: oid, ref, status: "pending", method, amount }, pay: instructions(order, seller) };
 }
 

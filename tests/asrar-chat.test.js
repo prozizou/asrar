@@ -134,6 +134,11 @@ describe('Scénario : vidéo exclusive à 1 500 FCFA', () => {
     // Pas de doublon : la même commande est reprise.
     expect((await ok(db, U.buyer, 'order.create', { pid, method: 'wave' })).order.id).toBe(created.order.id);
     const oid = created.order.id;
+    // Le vendeur est prévenu dès la commande (une seule fois), pour vérifier
+    // la réception et confirmer lui-même — l'acheteur n'a plus de « J'ai payé ».
+    const sellerNotifs = Object.values(db.read('notification_jobs') || {}).map((j) => j.notification || {}).filter((n) => n.title === 'Nouvelle commande');
+    expect(sellerNotifs).toHaveLength(1);
+    expect(sellerNotifs[0].body).toContain(created.pay.ref);
 
     // L'acheteur ne peut pas se confirmer lui-même, même après déclaration.
     expect((await call(db, U.buyer, 'order.confirm', { oid, checked: true })).code).toBe(409);

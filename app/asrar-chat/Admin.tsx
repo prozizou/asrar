@@ -13,7 +13,7 @@ type View = 'overview' | 'reports' | 'orders' | 'users' | 'audit';
 export default function Admin({ onClose }: { onClose: () => void }) {
   const [view, setView] = useState<View>('overview');
   const TABS: [View, string, any][] = [
-    ['overview', 'Vue d’ensemble', LayoutDashboard], ['reports', 'Signalements', Flag], ['orders', 'Litiges', Gavel], ['users', 'Utilisateurs', Users], ['audit', 'Journal', ScrollText],
+    ['overview', 'Vue d’ensemble', LayoutDashboard], ['reports', 'Signalements', Flag], ['orders', 'Commandes', Gavel], ['users', 'Utilisateurs', Users], ['audit', 'Journal', ScrollText],
   ];
   return (
     <Sheet title="Administration Asrar-chat" onClose={onClose} wide>
@@ -127,11 +127,14 @@ function Reports() {
 
 function Orders() {
   const { openOrder } = useAc();
-  const [status, setStatus] = useState('disputed');
+  // Commandes « En attente de paiement » d'abord : le paiement est convenu
+  // avec l'acheteur sur WhatsApp, puis l'administration active le contenu.
+  const [status, setStatus] = useState('pending');
   const { data, error, load } = useAdmin('admin.orders', { status });
   return (
     <>
-      <div className="ac-chips">{['disputed', 'declared', 'pending', 'paid', 'refunded'].map((id) => <button key={id} type="button" className={'ac-chip' + (status === id ? ' on' : '')} onClick={() => setStatus(id)}>{ORDER_LABELS[id]}</button>)}</div>
+      <p className="ac-hint">Paiement vérifié avec l’acheteur sur WhatsApp (référence AC-…) ? Ouvrez sa commande puis « Activer le contenu ».</p>
+      <div className="ac-chips">{['pending', 'declared', 'disputed', 'paid', 'refunded'].map((id) => <button key={id} type="button" className={'ac-chip' + (status === id ? ' on' : '')} onClick={() => setStatus(id)}>{ORDER_LABELS[id]}</button>)}</div>
       {!data ? (error ? <ErrorState error={error} onRetry={load} /> : <Loading />) : data.orders.length === 0 ? <Empty icon={Gavel} title="Aucune commande" /> : (
         <ul className="ac-list">
           {data.orders.map((o: any) => (
