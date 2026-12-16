@@ -54,9 +54,6 @@ public class AsrarNativePlugin extends Plugin {
         }
         JSObject ret = new JSObject();
         ret.put("firebaseReady", firebaseReady);
-        // Bouton « Répondre » dans les notifications de discussion
-        // (AsrarMessagingService) : le site l'annonce au serveur à l'enregistrement FCM.
-        ret.put("inlineReply", true);
         try {
             PackageInfo pkg = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
             ret.put("versionCode", PackageInfoCompat.getLongVersionCode(pkg));

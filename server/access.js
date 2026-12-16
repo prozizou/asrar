@@ -132,14 +132,7 @@ async function subscriptionStatus({ uid, email }) {
   return { allowed, admin: isAdminUser, vip: isVip, purchase: pur || null, level, expiresAt };
 }
 
-// Appel INTERNE d'une API avec un compte déjà authentifié par un autre moyen
-// (pages/api/notification-reply.js : jeton de réponse signé). Un symbole ne
-// peut pas venir d'une requête HTTP : seul le code serveur peut le poser.
-const TRUSTED_USER = Symbol.for("asrar.trustedUser");
-const requestUser = (req, idToken) => (req && req[TRUSTED_USER]) || verifyUser(idToken);
-
 module.exports = {
-  TRUSTED_USER, requestUser,
   verifyUser,
   hasActiveAccess,
   getAccessLevel,

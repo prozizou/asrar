@@ -187,7 +187,7 @@
 
 const webpush = require("web-push");
 const { sendWebPush } = require("../../server/webPush");
-const { requestUser, isAdmin } = require("../../server/access");
+const { verifyUser, isAdmin } = require("../../server/access");
 const { app } = require("../../server/grant");
 // Liste des groupes partagée 30 s par instance (sondée toutes les 15 s par
 // chaque visiteur de /zikr) ; invalidée localement après chaque écriture.
@@ -237,7 +237,7 @@ export default async function handler(req, res) {
   const action = String(body.action || "");
 
   let user;
-  try { user = await requestUser(req, body.idToken); }
+  try { user = await verifyUser(body.idToken); }
   catch (e) { return res.status(e.statusCode || 401).json({ error: e.message }); }
 
   const lim = limitFor(action);
@@ -1124,7 +1124,7 @@ async function notifyNewMessage(db, gid, senderUid, senderEmail, senderDisplayNa
     senderName,
     excludeDevicesOf: senderUid, // jamais sur le téléphone de l'auteur
     targetUrl: '/zikr?item=' + gid,
-    meta: { gid, groupName, tagSuffix: gid, reply: { k: "zikr", t: gid } },
+    meta: { gid, groupName, tagSuffix: gid },
   }, { uids: targets, eventId: 'zikr-message:' + gid + ':' + messageId, immediate: true });
 }
 

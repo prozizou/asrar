@@ -3,7 +3,7 @@
 // tous les contrôles d'accès vivent côté serveur (server/asrarChat/*) ; le
 // navigateur ne lit en direct que des signaux sans contenu.
 // Architecture détaillée : ASRAR_CHAT.md.
-const { requestUser, isAdmin: checkAdmin } = require("../../server/access");
+const { verifyUser, isAdmin: checkAdmin } = require("../../server/access");
 const { app } = require("../../server/grant");
 const { setCors, parseBody } = require("../../server/http");
 const { rateLimit } = require("../../lib/rateLimit");
@@ -139,7 +139,7 @@ export default async function handler(req, res) {
   if (!entry) return res.status(400).json({ error: "Action inconnue." });
 
   let user;
-  try { user = await requestUser(req, body.idToken); }
+  try { user = await verifyUser(body.idToken); }
   catch (e) { return res.status(e.statusCode || 401).json({ error: e.message }); }
 
   const [family, run] = entry;

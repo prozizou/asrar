@@ -481,8 +481,7 @@ async function notifyRecipients(db, cid, c, sender, mid) {
       senderName,
       excludeDevicesOf: sender.uid, // jamais sur le téléphone de l'auteur
       targetUrl: "/asrar-chat?c=" + cid,
-      // reply : bouton « Répondre » de la notification Android (server/notificationReply.js).
-      meta: { tagSuffix: cid, reply: { k: "ac", t: cid } },
+      meta: { tagSuffix: cid },
       ...(g.first ? {} : { inApp: false, whatsapp: false }),
     }, { eventId: `ac-msg:${cid}:${mid}:${k}` }).catch((error) => reportError("asrar-chat-notify", error));
   })]);

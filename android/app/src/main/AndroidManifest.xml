@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -54,17 +53,6 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_color"
             android:resource="@color/notification_accent" />
-
-        <!-- FCM : notre service remplace celui du plugin Capacitor (même
-             comportement + bouton « Répondre » sur les messages de discussion,
-             voir AsrarMessagingService / NotificationReply). -->
-        <service android:name="com.capacitorjs.plugins.pushnotifications.MessagingService" tools:node="remove" />
-        <service android:name=".AsrarMessagingService" android:exported="false">
-            <intent-filter>
-                <action android:name="com.google.firebase.MESSAGING_EVENT" />
-            </intent-filter>
-        </service>
-        <receiver android:name=".NotificationReplyReceiver" android:exported="false" />
 
         <service android:name=".PlanetAlarmService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <receiver android:name=".PlanetAlarmReceiver" android:exported="false">

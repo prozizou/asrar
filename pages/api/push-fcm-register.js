@@ -29,7 +29,7 @@ export default async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "POST")    return res.status(405).json({ error: "Méthode non autorisée" });
 
-  const { idToken, action, platform, token, inlineReply } = parseBody(req);
+  const { idToken, action, platform, token } = parseBody(req);
 
   let user;
   try { user = await verifyUser(idToken); }
@@ -52,10 +52,6 @@ export default async function handler(req, res) {
         platform,
         token: String(token),
         enabled: true,
-        // APK capable d'afficher « Répondre » dans la notification
-        // (AsrarMessagingService) : reçoit les messages de discussion en
-        // message « data » avec un jeton de réponse (server/notificationTransport.js).
-        inlineReply: inlineReply === true ? true : null,
         updatedAt: Date.now(),
       });
       if ((await enabled.once("value")).val() === false) {
