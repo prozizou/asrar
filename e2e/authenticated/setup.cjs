@@ -21,6 +21,10 @@ module.exports = async function setup() {
     admins: { 'admin@asrar,test': true },
     sellers: { 'fixture-seller': { shopActive: true, expiresAt: now + 86400000,
       shop: { name: 'Boutique de test', phone: '00000000' } } },
+    // Numéro WhatsApp obligatoire (components/WhatsAppPhoneGate.tsx) : tous
+    // les comptes de test l'ont déjà donné, sauf « nophone ».
+    user_contacts: Object.fromEntries(Object.entries(accounts).filter(([role]) => role !== 'nophone').map(([, a]) => [a.uid,
+      { uid: a.uid, email: a.email, phone: '+221771234567', display: '+221 77 123 45 67', country: 'SN', createdAt: now, updatedAt: now }])),
     user_sessions: Object.fromEntries(Object.values(accounts).map((a) => [a.uid, { email: a.email, lastLoginAt: now }])),
     det_produits: { product1: { produit: 'Produit de test', Prix: 1000, devise: 'FCFA', uid: 'fixture-seller',
       email: accounts.seller.email, number: '00000000', description: 'Description publique' } },

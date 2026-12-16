@@ -6,6 +6,7 @@ const { reportError } = require("../../server/log");
 const { accountSummary, availableExport, requestPrivacy } = require("../../server/accountData");
 const { whatsappReady } = require("../../server/whatsapp");
 const { normalizePhone } = require("../../lib/zikrLogic");
+const { contactRecord, publicContact } = require("../../server/userContacts");
 
 export default async function handler(req, res) {
   setCors(req, res); res.setHeader("Cache-Control", "no-store");
@@ -25,6 +26,24 @@ export default async function handler(req, res) {
       if (!Number.isFinite(token.auth_time) || Date.now() / 1000 - token.auth_time > 900) {
         return res.status(401).json({ error: "Reconnectez-vous pour confirmer cette action sur vos données.", code: "RECENT_LOGIN_REQUIRED" });
       }
+    }
+    // Numéro WhatsApp obligatoire (components/WhatsAppPhoneGate.tsx) :
+    // lecture légère, appelée à chaque ouverture de l'app.
+    if (action === "contact-get") {
+      const snap = await db.ref("user_contacts/" + user.uid).once("value");
+      return res.json({ contact: publicContact(snap.val()) });
+    }
+    if (action === "contact") {
+      // Import dynamique : libphonenumber-js est un module ESM que Next charge
+      // de façon asynchrone côté serveur (un require() rendrait une promesse).
+      const { validateE164 } = await import("../../lib/whatsappPhone");
+      const checked = validateE164(typeof body.phone === "string" ? body.phone : "");
+      if (!checked.ok) return res.status(400).json({ error: checked.message, reason: checked.reason });
+      const ref = db.ref("user_contacts/" + user.uid);
+      const [previous, account] = await Promise.all([ref.once("value"), admin.auth().getUser(user.uid)]);
+      const record = contactRecord(previous.val(), { uid: user.uid, email: user.email, name: account.displayName || "" }, checked, Date.now());
+      await ref.set(record);
+      return res.json({ ok: true, contact: publicContact(record) });
     }
     if (action === "summary" || action === "export") {
       const [account, access] = await Promise.all([admin.auth().getUser(user.uid), getAccessStatus(user)]);

@@ -41,3 +41,10 @@
 .account-whatsapp { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--glass-border); }
 .account-whatsapp h3 { margin: 0; font-size: 1rem; }
 .account-whatsapp p { margin: 0; }
+/* Numéro WhatsApp obligatoire (components/WhatsAppPhoneField.tsx). */
+.account-wa-contact { display: grid; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--glass-border); }
+.account-wa-contact > p { margin: 0; }
+.account-wa-contact > p a { color: #25d366; font-weight: 700; font-variant-numeric: tabular-nums; }
+.account-wa-contact > button { width: 100%; }
+.account-wa-contact .waf-row input { border: 0; padding: 0 40px 0 12px; background: transparent; min-height: 0; border-radius: 0; }
+.account-wa-contact .waf-country { display: flex; }
