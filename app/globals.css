@@ -2200,3 +2200,10 @@ html[data-theme="light"] {
 /* Flèche SVG centrée sur le texte, même quand une page redéfinit .back-btn. */
 a.back-btn, button.back-btn { display: inline-flex; align-items: center; gap: 6px; }
 
+
+/* Protection du contenu : aucun texte sélectionnable ni copiable (pas de
+   poignées de sélection ni de menu « Copier / Tout sélectionner »), sauf dans
+   les champs de saisie. Complété par lib/noCopy.js (événements copy/cut). */
+html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, [contenteditable=""], [contenteditable="true"],
+[contenteditable=""] *, [contenteditable="true"] * { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }

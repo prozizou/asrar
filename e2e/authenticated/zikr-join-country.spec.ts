@@ -11,6 +11,13 @@ test('rejoindre : pays hors Afrique de l’Ouest disponible, demande envoyée', 
   await db.ref('zikr_requests/' + gid).remove();
   await page.setViewportSize({ width: 390, height: 844 });
   await login('basic'); await page.goto('/zikr?item=' + gid);
+  // Numéro WhatsApp du compte (donné à l'ouverture de session) repris d'office.
+  await expect(page.getByLabel('Numéro WhatsApp')).toHaveValue('771234567');
+  await expect(page.locator('.zk-phone-dial')).toHaveText('+221');
+  await expect(page.locator('#zk-join-phone-help')).toContainText('Numéro WhatsApp de votre compte : +221771234567');
+  // Aucun texte de l'app n'est sélectionnable ; les champs de saisie le restent.
+  expect(await page.locator('.zk-join-card h2').evaluate((el) => getComputedStyle(el).userSelect)).toBe('none');
+  expect(await page.getByLabel('Numéro WhatsApp').evaluate((el) => getComputedStyle(el).userSelect)).not.toBe('none');
   const select = page.getByLabel('Indicatif du pays');
   await expect(select.locator('optgroup')).toHaveCount(2);
   expect(await select.locator('option').count()).toBeGreaterThanOrEqual(220);
