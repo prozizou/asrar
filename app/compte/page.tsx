@@ -12,6 +12,8 @@ import ModalUntyped from '@/components/Modal';
 import './compte.css';
 import SubscriptionPlans from '@/components/SubscriptionPlans';
 import { handleExternalLinkClick } from '@/lib/externalWindow';
+import WhatsAppPhoneField, { type WhatsAppPhoneValue } from '@/components/WhatsAppPhoneField';
+import { waMeLink } from '@/lib/whatsappPhone';
 const Modal = ModalUntyped as any;
 const subscriptionContact = '/api/wa?text=Je%20souhaite%20v%C3%A9rifier%20ou%20renouveler%20mon%20abonnement%20ASRAR%20PRO.';
 const REQUEST_LABELS: Record<string, string> = { pending: 'En attente', processing: 'En cours', completed: 'Traitement clôturé', rejected: 'Demande refusée' };
@@ -22,9 +24,10 @@ export default function ComptePage() {
   const [data, setData] = useState<any>(null), [error, setError] = useState(''), [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false), [reauth, setReauth] = useState(false), [confirm, setConfirm] = useState(false);
   const [email, setEmail] = useState(''), [name, setName] = useState(''), [waPhone, setWaPhone] = useState('');
+  const [contactEdit, setContactEdit] = useState(false), [contactValue, setContactValue] = useState<WhatsAppPhoneValue | null>(null);
   const [requests, setRequests] = useState<any[]>([]), [responses, setResponses] = useState<Record<string, string>>({});
   const load = useCallback(async () => {
-    try { const value = await apiPost('account'); setData(value); setName(value.account.name); setWaPhone(value.settings.whatsapp?.phone || ''); setError(''); }
+    try { const value = await apiPost('account'); setData(value); setName(value.account.name); setWaPhone(value.settings.whatsapp?.phone || value.contact?.phone || ''); setError(''); }
     catch (e: any) { setError(e.message); setReauth(e.status === 401); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -52,6 +55,14 @@ export default function ComptePage() {
     await apiPost('account', { action: 'whatsapp', enabled, phone: waPhone });
     await load(); setMessage(enabled ? 'Vous recevrez vos notifications sur WhatsApp, de la part d’ASRAR PRO.' : 'Notifications WhatsApp désactivées.');
   });
+  // Numéro WhatsApp obligatoire (components/WhatsAppPhoneGate.tsx) : même
+  // validation par pays, même enregistrement (user_contacts/{uid}).
+  const saveContact = () => act(async () => {
+    if (!contactValue || !contactValue.ok) return;
+    const res = await apiPost('account', { action: 'contact', phone: contactValue.e164 });
+    try { if (user?.uid && res.contact?.phone) localStorage.setItem('asrar_wa_contact:' + user.uid, res.contact.phone); } catch {}
+    setContactEdit(false); await load(); setMessage('Votre numéro WhatsApp est enregistré.');
+  });
   const exportData = () => act(async () => {
     const value = await apiPost('account', { action: 'export' });
     const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }));
@@ -78,7 +89,19 @@ export default function ComptePage() {
         <form onSubmit={(e) => { e.preventDefault(); void act(async () => { await apiPost('account', { action: 'profile', name }); await user?.reload(); await load(); setMessage('Votre nom a été mis à jour.'); }); }}>
           <label htmlFor="account-name">Nom affiché</label><input id="account-name" disabled={busy} value={name} maxLength={80} required onChange={(e) => setName(e.target.value)} />
           <button disabled={busy}>Enregistrer mon nom</button>
-        </form><p className="account-muted">Compte créé le {data.account.createdAt ? date(data.account.createdAt) : 'date indisponible'}.</p>
+        </form>
+        <div className="account-wa-contact">
+          <label htmlFor="account-wa-contact">Numéro WhatsApp</label>
+          {!contactEdit && data.contact
+            ? <p><a href={waMeLink(data.contact.phone)} target="_blank" rel="noopener noreferrer" onClick={(e) => handleExternalLinkClick(e, waMeLink(data.contact.phone))}>{data.contact.display}</a></p>
+            : <form onSubmit={(e) => { e.preventDefault(); void saveContact(); }}>
+                <WhatsAppPhoneField id="account-wa-contact" initialPhone={data.contact?.phone} initialCountry={data.contact?.country} disabled={busy} onChange={setContactValue} />
+                <button disabled={busy || !contactValue?.ok}>Enregistrer mon numéro</button>
+              </form>}
+          {!contactEdit && data.contact && <button type="button" className="account-secondary" disabled={busy} onClick={() => setContactEdit(true)}>Modifier mon numéro</button>}
+          <p className="account-muted">L’administration d’ASRAR PRO peut vous contacter sur WhatsApp à ce numéro.</p>
+        </div>
+        <p className="account-muted">Compte créé le {data.account.createdAt ? date(data.account.createdAt) : 'date indisponible'}.</p>
         <button className="account-secondary" onClick={signOut}>Me déconnecter</button>
       </section>
       <section className="account-card" aria-labelledby="account-subscription"><h2 id="account-subscription">Mon abonnement</h2>

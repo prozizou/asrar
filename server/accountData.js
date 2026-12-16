@@ -1,11 +1,12 @@
 const { emailKey } = require("./access");
 const { publicOrder } = require("./orderStore");
 const { whatsappReady } = require("./whatsapp");
+const { publicContact } = require("./userContacts");
 
 async function accountSummary(db, user, authUser, access) {
-  const [settings, manual, request] = await Promise.all([
+  const [settings, manual, request, contact] = await Promise.all([
     db.ref("account_settings/" + user.uid).once("value"), db.ref("allowedUsers/" + emailKey(user.email)).once("value"),
-    db.ref("privacy_requests/" + user.uid).once("value"),
+    db.ref("privacy_requests/" + user.uid).once("value"), db.ref("user_contacts/" + user.uid).once("value"),
   ]);
   const lastExpiry = Math.max(Number(access.purchase?.expiresAt) || 0, Number(access.purchase?.referralAccess?.expiresAt) || 0,
     typeof manual.val() === "number" ? manual.val() : Number(manual.val()?.until) || 0);
@@ -21,6 +22,7 @@ async function accountSummary(db, user, authUser, access) {
       whatsapp: { available: whatsappReady(), enabled: settings.val()?.whatsapp?.enabled === true,
         phone: typeof settings.val()?.whatsapp?.phone === "string" ? settings.val().whatsapp.phone : "" } },
     privacyRequest: request.val() || null,
+    contact: publicContact(contact.val()),
   };
 }
 

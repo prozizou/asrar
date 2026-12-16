@@ -19,6 +19,8 @@ test('le compte désigné copie les parties numérotées et dispose d’une repr
   try { await admin.auth().deleteUser(account.uid); } catch (error: any) { if (error.code !== 'auth/user-not-found') throw error; }
   await admin.auth().createUser({ ...account, emailVerified: true });
   await admin.database().ref('allowedUsers/prozizou298@gmail,com').set({ level: 45000, until: Date.now() + 86400000 });
+  // Numéro WhatsApp déjà donné (sinon l'écran obligatoire précède l'app).
+  await admin.database().ref('user_contacts/' + account.uid).set({ uid: account.uid, email: account.email, phone: '+221771234567', display: '+221 77 123 45 67', country: 'SN', createdAt: Date.now(), updatedAt: Date.now() });
   const source = 'Première partie\nيا لطيف 129 fois\n\n2. Deuxième partie\n\nDernière partie';
   // Recette fictive utilisée uniquement dans les émulateurs, ouverte par lien direct.
   await admin.database().ref('db_sirr_protection/copy-fixture').set({ faida: 'Recette à copier', sirr: source });

@@ -90,4 +90,21 @@ describe('Compte et données personnelles', () => {
     expect((await invoke(handler, { action: 'privacy-update', uid: 'other', status: 'processing', note: 'Examen en cours.' })).code).toBe(200);
     expect(db.read('privacy_requests/other')).toMatchObject({ status: 'processing', processedBy: 'tester', response: 'Examen en cours.' });
   });
+  it('numéro WhatsApp obligatoire : validé par pays et enregistré dans user_contacts', async () => {
+    const { db, handler } = setup();
+    expect((await invoke(handler, { action: 'contact-get' })).body).toEqual({ contact: null });
+    const bad = await invoke(handler, { action: 'contact', phone: '+22177123456' });
+    expect(bad.code).toBe(400); expect(db.read('user_contacts')).toBeNull();
+    const ok = await invoke(handler, { action: 'contact', phone: '+221 77 123 45 67', uid: 'other' });
+    expect(ok.code).toBe(200);
+    expect(ok.body.contact).toMatchObject({ phone: '+221771234567', display: '+221 77 123 45 67', country: 'SN' });
+    expect(Object.keys(db.read('user_contacts'))).toEqual(['tester']);
+    expect(db.read('user_contacts/tester')).toMatchObject({ uid: 'tester', email: 'user@example.test', name: 'Utilisateur',
+      phone: '+221771234567', waLink: 'https://wa.me/221771234567' });
+    const createdAt = db.read('user_contacts/tester/createdAt');
+    await invoke(handler, { action: 'contact', phone: '+33612345678' });
+    expect(db.read('user_contacts/tester')).toMatchObject({ phone: '+33612345678', previousPhone: '+221771234567', createdAt });
+    expect((await invoke(handler, { action: 'contact-get' })).body.contact.phone).toBe('+33612345678');
+    expect((await invoke(handler)).body.contact.phone).toBe('+33612345678');
+  });
 });

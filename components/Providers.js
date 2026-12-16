@@ -9,6 +9,7 @@ import PendingDeepLink from './PendingDeepLink';
 import ActivityTracker from './ActivityTracker';
 import AndroidBackHandler from './AndroidBackHandler';
 import DiagnosticMonitor from './DiagnosticMonitor';
+import WhatsAppPhoneGate from './WhatsAppPhoneGate';
 import { usePathname } from 'next/navigation';
 import { isPublicPath } from '@/lib/publicPages';
 
@@ -22,10 +23,13 @@ export default function Providers({ children }) {
     <DiagnosticMonitor />
     <AuthProvider>
       <ActivityTracker />
-      <AccessProvider>
-          <PendingDeepLink />
-          {children}
-      </AccessProvider>
+      {/* Numéro WhatsApp obligatoire avant d'entrer dans l'app. */}
+      <WhatsAppPhoneGate>
+        <AccessProvider>
+            <PendingDeepLink />
+            {children}
+        </AccessProvider>
+      </WhatsAppPhoneGate>
     </AuthProvider>
     </>
   );

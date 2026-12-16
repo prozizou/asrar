@@ -35,6 +35,7 @@
     "harfbuzzjs": "^1.6.2",
     "html2pdf.js": "^0.14.0",
     "jspdf": "^4.2.1",
+    "libphonenumber-js": "^1.13.18",
     "lucide-react": "^1.39.0",
     "next": "^15.5.28",
     "react": "^18.3.1",
