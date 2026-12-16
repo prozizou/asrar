@@ -18,7 +18,7 @@ import PwaGate from '@/components/PwaGate';
 import InstallBanner from '@/components/InstallBanner';
 import KeyboardInsets from '@/components/KeyboardInsets';
 import SystemBarsTheme from '@/components/SystemBarsTheme';
-import NativeUpdateGate from '@/components/NativeUpdateGate';
+import ApkRetiredGate from '@/components/ApkRetiredGate';
 import RouteMotion from '@/components/RouteMotion';
 import MotionRipple from '@/components/MotionRipple';
 
@@ -116,7 +116,7 @@ export default function RootLayout({ children }) {
         <SystemBarsTheme />
         <MotionRipple />
         {/* Hors de PwaGate/Providers : bloque aussi avant connexion. */}
-        <NativeUpdateGate />
+        <ApkRetiredGate />
         <PwaGate>
           <InstallBanner />
           <Providers><RouteMotion>{children}</RouteMotion></Providers>

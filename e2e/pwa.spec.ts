@@ -46,3 +46,28 @@ test.describe('PWA — installabilité', () => {
     expect(body).toMatch(/const SW_VERSION = 'v[\d.]+'/);
   });
 });
+
+// Fin de l'APK Android (components/ApkRetiredGate.js) : l'application installée
+// charge ce site et y reste bloquée sur les instructions de passage au Web ;
+// le site lui-même (navigateur, PWA) n'est jamais concerné.
+test.describe('APK Android retiré', () => {
+  test('l’application Android affiche un écran non fermable vers le site', async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as any).androidBridge = { postMessage: () => {} };
+      (window as any).Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', isPluginAvailable: () => false };
+    });
+    await page.goto('/');
+    const gate = page.getByRole('alertdialog', { name: 'ASRAR PRO passe sur le Web' });
+    await expect(gate).toBeVisible();
+    await expect(gate).toContainText('www.asrarpro.com');
+    await expect(gate).toContainText('Désinstallez cette application');
+    await page.keyboard.press('Escape');
+    await expect(gate).toBeVisible();
+  });
+
+  test('le site dans un navigateur n’affiche pas cet écran', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByRole('alertdialog', { name: 'ASRAR PRO passe sur le Web' })).toHaveCount(0);
+  });
+});

@@ -90,20 +90,6 @@ test('la confirmation WhatsApp identifie le compte et la durée sans confirmer l
   await otherTab.close();
 });
 
-test('Android ouvre Wave par navigation externe sans demander le plugin Billing', async ({ page, login }) => {
-  await page.addInitScript(() => {
-    (window as any).androidBridge = { postMessage: () => {} };
-    (window as any).Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', isPluginAvailable: () => false };
-  });
-  await login('free'); await openPlans(page);
-  await page.route('https://pay.wave.com/**', (route) => route.fulfill({ body: 'Wave test' }));
-  const popups: string[] = []; page.on('popup', (p) => popups.push(p.url()));
-  await page.getByRole('combobox', { name: 'Durée et prix' }).selectOption('sub_1y');
-  await confirmMethod(page, 'Wave');
-  await page.waitForURL('https://pay.wave.com/m/M_sn_6W-tuxFYYkZa/c/sn/?amount=45450');
-  expect(popups).toEqual([]);
-});
-
 test('les anciennes actions Billing restent retirées et les recettes demandent un abonnement', async ({ postAs }) => {
   await app().database().ref('secret_billing/settings').set({ enabled: true });
   try {

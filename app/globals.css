@@ -791,8 +791,8 @@ img, svg:not(.lucide), video { max-width: 100%; height: auto; }
   font-weight: 600; padding: 3px 10px; border-radius: 20px; white-space: nowrap;
 }
 .sg-note { margin-top: 18px; font-size: .82rem; color: var(--text-dim); min-height: 18px; }
-/* Mise à jour obligatoire d'un APK trop ancien (components/NativeUpdateGate.js) :
-   au-dessus de tout, sans bouton de fermeture. */
+/* Fin de l'application Android : écran des APK installés
+   (components/ApkRetiredGate.js), au-dessus de tout, sans bouton de fermeture. */
 .nug-overlay {
   position: fixed; inset: 0; z-index: 2147483000; display: flex;
   align-items: center; justify-content: center;
@@ -800,15 +800,20 @@ img, svg:not(.lucide), video { max-width: 100%; height: auto; }
   background: rgba(12, 12, 13, .96);
 }
 .nug-box {
-  width: 100%; max-width: 420px; padding: 30px 24px; text-align: center;
+  width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; padding: 30px 24px; text-align: center;
   background: #1c1c1e; border: 1px solid rgba(255,255,255,.12); border-radius: 20px;
   color: #f4f4f5; font-family: var(--font-ui);
 }
 .nug-icon { font-size: 2.4rem; }
 .nug-box h2 { margin: 8px 0; font-weight: 600; }
 .nug-box p { margin: 0 0 20px; color: #cfd8dc; font-size: .95rem; line-height: 1.5; }
+.nug-steps {
+  margin: 0 0 20px; padding-left: 22px; text-align: left; color: #e4e4e7;
+  font-size: .92rem; line-height: 1.5; display: grid; gap: 8px;
+}
 .nug-btn {
-  display: block; padding: 14px 18px; border-radius: 14px; text-decoration: none;
+  display: block; width: 100%; border: 0; cursor: pointer; font-size: 1rem;
+  padding: 14px 18px; border-radius: 14px; text-decoration: none;
   background: var(--accent); color: var(--button-ink); font-weight: 700;
 }
 
