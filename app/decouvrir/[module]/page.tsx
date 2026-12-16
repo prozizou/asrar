@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import PublicShell from '../PublicShell';
-import { MODULES, findModule, PLAY_STORE_URL } from '@/lib/publicPages';
+import { MODULES, findModule } from '@/lib/publicPages';
 
 type Params = { params: Promise<{ module: string }> };
 
@@ -38,7 +38,7 @@ export default async function ModulePage({ params }: Params) {
           </section>
         ))}
         <p className="pub-actions">
-          <a className="pub-button" href={PLAY_STORE_URL} rel="noopener">Télécharger l’application</a>
+          <Link className="pub-button" href="/decouvrir/installer">Installer l’application</Link>
           <Link className="pub-button pub-button-ghost" href="/">Se connecter</Link>
         </p>
       </article>

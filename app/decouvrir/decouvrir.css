@@ -30,3 +30,20 @@
 .pub-text a.pub-button { color: #1a1408; text-decoration: none; }
 .pub-text a.pub-button-ghost { color: var(--accent, #d9b56b); }
 .pub-text p { margin: 0 0 14px; }
+
+/* Installation enchaînée (app/decouvrir/installer, components/InstallerSteps.js) */
+.inst-steps { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 12px; }
+.inst-step { padding: 16px; border-radius: 14px; border: 1px solid var(--glass-border, rgba(255,255,255,.12)); background: var(--surface, rgba(255,255,255,.04)); }
+.inst-step.is-active { border-color: var(--accent, #d9b56b); }
+.inst-step.is-todo { opacity: .55; }
+.inst-head { display: flex; align-items: center; gap: 10px; }
+.inst-head h2 { font-size: 1.05rem !important; margin: 0 !important; }
+.inst-num { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; background: var(--accent, #d9b56b); color: #1a1408; }
+.inst-step.is-todo .inst-num { background: transparent; color: inherit; border: 1px solid currentColor; }
+.inst-step.is-done .inst-num { background: #4ade80; }
+.inst-body { margin-top: 12px; }
+.inst-done { margin: 8px 0 0 38px !important; color: var(--text-muted, #b8b4ab); }
+.inst-button { display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; font-size: 1rem; }
+.inst-ico { vertical-align: -3px; }
+.inst-note { font-size: .88rem; color: var(--text-muted, #b8b4ab); margin-top: 10px !important; }
+.inst-success { display: flex; align-items: center; gap: 8px; font-weight: 700; color: #4ade80; }

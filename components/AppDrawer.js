@@ -1,11 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { UserRound, ShoppingBag, Moon, Sun, LogOut, X, Download, ChevronRight, Menu, Smartphone } from 'lucide-react';
+import { UserRound, ShoppingBag, Moon, Sun, LogOut, X, Download, ChevronRight, Menu } from 'lucide-react';
 import Modal from './Modal';
 import { useAuth } from '@/components/AuthProvider';
-import { isStandalone, isIOS, getInstallState, subscribeInstallState, promptInstall } from '@/lib/installPrompt';
-import { isAndroidBrowser, openAppIntent } from '@/lib/storeRedirect';
+import { isStandalone, getInstallState, subscribeInstallState, promptInstall } from '@/lib/installPrompt';
 
 function getSwVersion() {
   return new Promise((resolve) => {
@@ -21,11 +20,11 @@ function getSwVersion() {
 export default function AppDrawer({ trigger, triggerClassName, triggerLabel }) {
   const { user, signOut } = useAuth();
   const [open, setOpen] = useState(false), [theme, setTheme] = useState('dark'), [swVersion, setSwVersion] = useState(null);
-  const [standalone, setStandalone] = useState(true), [installState, setInstallState] = useState(getInstallState), [ios, setIos] = useState(false), [androidWeb, setAndroidWeb] = useState(false);
+  const [standalone, setStandalone] = useState(true), [installState, setInstallState] = useState(getInstallState);
   const name = user?.displayName || user?.email?.split('@')[0] || 'Mon compte';
   useEffect(() => { setTheme(document.documentElement.getAttribute('data-theme') || 'dark'); }, []);
   useEffect(() => {
-    setStandalone(isStandalone()); setIos(isIOS()); setAndroidWeb(isAndroidBrowser({ native: !!window.Capacitor?.isNativePlatform?.(), ua: navigator.userAgent })); setInstallState(getInstallState());
+    setStandalone(isStandalone()); setInstallState(getInstallState());
     return subscribeInstallState(() => setInstallState(getInstallState()));
   }, []);
   useEffect(() => {
@@ -57,9 +56,8 @@ export default function AppDrawer({ trigger, triggerClassName, triggerLabel }) {
           <div className="drawer-row"><span className="drawer-row-label">{theme === 'light' ? <Sun size={20} aria-hidden="true" /> : <Moon size={20} aria-hidden="true" />} Mode {theme === 'light' ? 'clair' : 'sombre'}</span>
             <button type="button" className={'theme-switch' + (theme === 'light' ? ' is-light' : '')} role="switch" aria-checked={theme === 'light'} aria-label="Basculer entre le mode clair et le mode sombre" onClick={toggleTheme}><span className="theme-switch-thumb" /></button>
           </div>
-          {androidWeb && <a href={openAppIntent()} className="drawer-row drawer-row-link" onClick={() => setOpen(false)}><Smartphone size={20} aria-hidden="true" /><span>Application Android (facultatif)</span><ChevronRight size={16} aria-hidden="true" /></a>}
           {!standalone && installState.canInstall && <button type="button" className="drawer-row drawer-row-link" onClick={promptInstall}><Download size={20} aria-hidden="true" /><span>Installer l’application</span></button>}
-          {!standalone && !installState.canInstall && ios && <p className="drawer-install-tip">Pour installer l’application : Partager, puis « Sur l’écran d’accueil ».</p>}
+          {!standalone && !installState.canInstall && <Link href="/decouvrir/installer" className="drawer-row drawer-row-link" onClick={() => setOpen(false)}><Download size={20} aria-hidden="true" /><span>Installer l’application</span><ChevronRight size={16} aria-hidden="true" /></Link>}
         </div>
         <div className="drawer-footer"><div className="drawer-version"><span>Version de l’app</span><span>{swVersion || process.env.NEXT_PUBLIC_APP_VERSION || 'Version web'}</span></div>
           <button type="button" className="drawer-row drawer-row-link drawer-row-danger" onClick={signOut}><LogOut size={20} aria-hidden="true" /><span>Déconnexion</span></button>

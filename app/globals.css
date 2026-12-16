@@ -816,6 +816,9 @@ img, svg:not(.lucide), video { max-width: 100%; height: auto; }
   padding: 14px 18px; border-radius: 14px; text-decoration: none;
   background: var(--accent); color: var(--button-ink); font-weight: 700;
 }
+.nug-btn-ghost { margin-top: 10px; background: transparent; color: #f4f4f5; border: 1px solid rgba(255,255,255,.3); }
+.nug-fallback { margin-top: 16px; }
+.nug-fallback p { margin: 0 0 4px; font-size: .9rem; }
 
 /* ═══════════════════════════════════════════════════════════════════════
    Bottom sheet de connexion (components/AuthProvider.js LoginScreen)
