@@ -179,8 +179,20 @@ function Unlock({ data, onChanged, onOrder }: { data: any; onChanged: () => Prom
     } catch (e: any) { win?.close(); notify(e.message, 'error'); }
     finally { setBusy(false); }
   };
+  // Commande en attente : changer de moyen de paiement (le serveur met à jour
+  // la commande ouverte et renvoie les instructions du nouveau moyen).
+  const choose = async (m: string) => {
+    setMethod(m);
+    if (!order || order.status !== 'pending' || m === order.method) return;
+    setBusy(true);
+    try {
+      const r = await ac('order.create', { pid: post.id, method: m });
+      setOrder(r.order); setPay(r.pay);
+    } catch (e: any) { setMethod(order.method); notify(e.message, 'error'); }
+    finally { setBusy(false); }
+  };
   // Données relues (après déclaration, confirmation…) : état de commande à jour.
-  useEffect(() => { if (data.order) setOrder(data.order); }, [data.order]);
+  useEffect(() => { if (data.order) { setOrder(data.order); setMethod(data.order.method); } }, [data.order]);
   // Reprise d'une commande déjà ouverte : instructions à jour.
   useEffect(() => {
     if (data.order && ['pending', 'rejected'].includes(data.order.status)) ac('order.get', { oid: data.order.id }).then((r) => setPay(r.order.pay)).catch(() => {});
@@ -201,6 +213,21 @@ function Unlock({ data, onChanged, onOrder }: { data: any; onChanged: () => Prom
   const copy = async (value: string) => {
     try { await navigator.clipboard.writeText(value); notify('Copié.', 'success'); } catch { window.prompt('Copiez :', value); }
   };
+
+  const canSwitch = !order || order.status === 'pending';
+  const methods = (
+    <div className="ac-methods" role="radiogroup" aria-label="Moyen de paiement">
+      {data.paymentMethods?.map((m: string) => {
+        const Icon = METHOD_ICONS[m];
+        return (
+          <label key={m} className={'ac-method' + (method === m ? ' on' : '') + (!canSwitch && method !== m ? ' off' : '')}>
+            <input type="radio" name="method" value={m} checked={method === m} disabled={busy || !canSwitch} onChange={() => void choose(m)} />
+            <Icon size={22} aria-hidden="true" /> {METHOD_LABELS[m]}
+          </label>
+        );
+      })}
+    </div>
+  );
 
   if (post.owner) return null;
   if (!data.paymentMethods?.length) return <p className="ac-note"><AlertTriangle size={15} aria-hidden="true" /> Ce vendeur n’accepte pas de paiement pour le moment.</p>;
@@ -224,17 +251,7 @@ function Unlock({ data, onChanged, onOrder }: { data: any; onChanged: () => Prom
         <>
           <p className="ac-unlock-title"><Lock size={18} aria-hidden="true" /> Déverrouiller pour <strong>{fcfa(post.price)}</strong></p>
           {post.accessDays > 0 && <p className="ac-hint">Accès pendant {post.accessDays} jour{post.accessDays > 1 ? 's' : ''} après validation.</p>}
-          <div className="ac-methods" role="radiogroup" aria-label="Moyen de paiement">
-            {data.paymentMethods.map((m: string) => {
-              const Icon = METHOD_ICONS[m];
-              return (
-                <label key={m} className={'ac-method' + (method === m ? ' on' : '')}>
-                  <input type="radio" name="method" value={m} checked={method === m} onChange={() => setMethod(m)} />
-                  <Icon size={22} aria-hidden="true" /> {METHOD_LABELS[m]}
-                </label>
-              );
-            })}
-          </div>
+          {methods}
           <button type="button" className={'ac-btn filled' + (directTarget === 'wave' ? ' wave' : directTarget === 'whatsapp' ? ' wa' : '')} disabled={!method || busy} onClick={start}>
             {busy ? 'Préparation…' : directTarget === 'wave' ? <><Wallet size={17} aria-hidden="true" /> Payer {fcfa(post.price)} avec Wave</>
               : directTarget === 'whatsapp' ? <><MessageCircle size={17} aria-hidden="true" /> {method === 'wave' ? 'Payer par Wave via WhatsApp' : 'Commander sur WhatsApp'}</>
@@ -248,6 +265,8 @@ function Unlock({ data, onChanged, onOrder }: { data: any; onChanged: () => Prom
         <>
           <p className="ac-unlock-title">Commande <strong>{pay.ref}</strong> · {fcfa(pay.amount)}</p>
           {order.status === 'rejected' && <p className="ac-note warn"><AlertTriangle size={15} aria-hidden="true" /> Le vendeur n’a pas trouvé votre paiement. Vérifiez la référence, ou ouvrez un litige depuis la commande.</p>}
+          <p className="ac-pay-step">{canSwitch ? 'Choisissez comment payer :' : 'Moyen de paiement :'}</p>
+          {methods}
           <div className="ac-pay-actions">
             {order.method === 'wave' && pay.waveUrl && (
               <a className="ac-btn filled wave" href={pay.waveUrl} target="_blank" rel="noopener noreferrer" onClick={(e) => handleExternalLinkClick(e, pay.waveUrl)}>
