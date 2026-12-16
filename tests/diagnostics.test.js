@@ -86,7 +86,7 @@ describe('Collecteur navigateur et APIs', () => {
     const doc = { visibilityState: 'visible', addEventListener: (k, f) => { docListeners[k] = f; }, removeEventListener: vi.fn() };
     const fetch = vi.fn(async () => ({ status: 204 }));
     const load = runtime(database(), { globals: {
-      window: { location: { pathname: '/zikr' }, addEventListener: (k, f) => { listeners[k] = f; }, removeEventListener: vi.fn() },
+      window: { location: { pathname: '/zikr', href: 'https://www.asrarpro.com/zikr', origin: 'https://www.asrarpro.com' }, addEventListener: (k, f) => { listeners[k] = f; }, removeEventListener: vi.fn() },
       navigator: { onLine: true }, document: doc, performance: { now: () => time },
       setInterval: f => { tick = f; return 1; }, clearInterval: vi.fn(), fetch,
     } });
@@ -107,6 +107,15 @@ describe('Collecteur navigateur et APIs', () => {
     b.monitor.reportDiagnostic({ kind: 'resource' });
     await b.monitor.flushDiagnostics(); await b.monitor.flushDiagnostics();
     expect(b.fetch).toHaveBeenCalledTimes(2); b.stop();
+  });
+  it('ignore les échecs de scripts tiers (Google API) mais garde ceux de l’app', async () => {
+    const b = browser();
+    b.listeners.error({ target: { tagName: 'SCRIPT', src: 'https://apis.google.com/js/api.js' } });
+    await b.monitor.flushDiagnostics();
+    expect(b.fetch).not.toHaveBeenCalled();
+    b.listeners.error({ target: { tagName: 'SCRIPT', src: 'https://www.asrarpro.com/_next/static/chunks/a.js' } });
+    await b.monitor.flushDiagnostics();
+    expect(JSON.parse(b.fetch.mock.calls[0][1].body).events[0].kind).toBe('resource'); b.stop();
   });
   it('détecte un blocage visible mais ignore arrière-plan et longue mise en veille', async () => {
     const b = browser();

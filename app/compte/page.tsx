@@ -13,7 +13,6 @@ import './compte.css';
 import SubscriptionPlans from '@/components/SubscriptionPlans';
 import { handleExternalLinkClick } from '@/lib/externalWindow';
 import WhatsAppPhoneField, { type WhatsAppPhoneValue } from '@/components/WhatsAppPhoneField';
-import { waMeLink } from '@/lib/whatsappPhone';
 const Modal = ModalUntyped as any;
 const subscriptionContact = '/api/wa?text=Je%20souhaite%20v%C3%A9rifier%20ou%20renouveler%20mon%20abonnement%20ASRAR%20PRO.';
 const REQUEST_LABELS: Record<string, string> = { pending: 'En attente', processing: 'En cours', completed: 'Traitement clôturé', rejected: 'Demande refusée' };
@@ -93,7 +92,7 @@ export default function ComptePage() {
         <div className="account-wa-contact">
           <label htmlFor="account-wa-contact">Numéro WhatsApp</label>
           {!contactEdit && data.contact
-            ? <p><a href={waMeLink(data.contact.phone)} target="_blank" rel="noopener noreferrer" onClick={(e) => handleExternalLinkClick(e, waMeLink(data.contact.phone))}>{data.contact.display}</a></p>
+            ? <p>{data.contact.display}</p>
             : <form onSubmit={(e) => { e.preventDefault(); void saveContact(); }}>
                 <WhatsAppPhoneField id="account-wa-contact" initialPhone={data.contact?.phone} initialCountry={data.contact?.country} disabled={busy} onChange={setContactValue} />
                 <button disabled={busy || !contactValue?.ok}>Enregistrer mon numéro</button>

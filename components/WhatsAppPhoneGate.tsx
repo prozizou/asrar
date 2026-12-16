@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { apiPost } from '@/lib/api';
 import { useAuth } from './AuthProvider';
+import { readWhatsAppContact, writeWhatsAppContact } from '@/lib/whatsappContactCache';
 
 // Chargé à la demande : la validation par pays (libphonenumber-js) n'alourdit
 // pas l'app pour les membres qui ont déjà donné leur numéro.
@@ -26,17 +27,8 @@ const Loader = () => (
 );
 const PhoneRequiredScreen = dynamic(() => import('./WhatsAppPhoneRequired'), { ssr: false, loading: Loader });
 
-const cacheKey = (uid: string) => 'asrar_wa_contact:' + uid;
-
-function readCache(uid: string) {
-  try { return localStorage.getItem(cacheKey(uid)) || ''; } catch { return ''; }
-}
-function writeCache(uid: string, phone: string | null) {
-  try {
-    if (phone) localStorage.setItem(cacheKey(uid), phone);
-    else localStorage.removeItem(cacheKey(uid));
-  } catch {}
-}
+const readCache = (uid: string) => readWhatsAppContact(uid);
+const writeCache = (uid: string, phone: string | null) => writeWhatsAppContact(uid, phone);
 
 type Contact = { phone: string; display: string; country: string } | null;
 
@@ -45,13 +37,15 @@ export default function WhatsAppPhoneGate({ children }: { children: React.ReactN
   const uid = user?.uid || '';
   // 'ok' : app affichée ; 'needed' : écran obligatoire ; 'checking' : attente.
   const [state, setState] = useState<'checking' | 'ok' | 'needed'>(() => (uid && readCache(uid) ? 'ok' : 'checking'));
+  const [revoked, setRevoked] = useState(false);
 
   useEffect(() => {
     if (!uid) return;
     let alive = true;
     apiPost('account', { action: 'contact-get' })
-      .then((res: { contact: Contact }) => {
+      .then((res: { contact: Contact; revoked?: { at: number } }) => {
         if (!alive) return;
+        setRevoked(!res.contact?.phone && !!res.revoked);
         writeCache(uid, res.contact?.phone || null);
         setState(res.contact?.phone ? 'ok' : 'needed');
       })
@@ -63,5 +57,5 @@ export default function WhatsAppPhoneGate({ children }: { children: React.ReactN
 
   if (state === 'ok' || !uid) return <>{children}</>;
   if (state === 'checking') return <Loader />;
-  return <PhoneRequiredScreen onDone={done} onSignOut={() => void signOut()} />;
+  return <PhoneRequiredScreen onDone={done} onSignOut={() => void signOut()} revoked={revoked} />;
 }

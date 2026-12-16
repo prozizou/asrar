@@ -40,6 +40,22 @@ describe('Délais réseau et reprise', () => {
     await outcome;
     expect(vi.getTimerCount()).toBe(0);
   });
+  it('lecture sûre restée sans réponse : abandon à 8 s puis une seule relance qui aboutit', async () => {
+    vi.useFakeTimers();
+    let calls = 0;
+    const api = runtime(database(), {
+      stubs: { 'lib/firebase.js': { auth: { currentUser: { getIdToken: async () => 'fixture' } } } },
+      globals: { fetch: async (_url, init) => {
+        calls++;
+        if (calls === 1) return new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
+        return { ok: true, status: 200, json: async () => ({ items: [], unread: 0 }) };
+      } },
+    })('lib/api.js');
+    const outcome = api.apiPost('notifications', { action: 'list' });
+    await vi.advanceTimersByTimeAsync(8001 + 700);
+    await expect(outcome).resolves.toEqual({ items: [], unread: 0 });
+    expect(calls).toBe(2);
+  });
   it('détache l’écouteur d’authentification après son délai', async () => {
     vi.useFakeTimers();
     const unsubscribe = vi.fn();

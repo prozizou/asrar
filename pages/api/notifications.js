@@ -53,8 +53,12 @@ export default async function handler(req, res) {
       // sans compteur séparé susceptible de diverger après une panne/purge.
       // Notifications de plus de 24 h : effacées, jamais affichées.
       const now = Date.now();
-      await purgeUserNotifications(db, user.uid, now);
-      const listSnap = await base.orderByChild("createdAt").startAfter(now - NOTIFICATION_TTL_MS).limitToLast(MAX_PER_USER).once("value");
+      // Purge et lecture en parallèle : la lecture ne voit déjà que les
+      // notifications postérieures au seuil, la purge ne change donc rien à son résultat.
+      const [, listSnap] = await Promise.all([
+        purgeUserNotifications(db, user.uid, now),
+        base.orderByChild("createdAt").startAfter(now - NOTIFICATION_TTL_MS).limitToLast(MAX_PER_USER).once("value"),
+      ]);
       const items = [];
       listSnap.forEach((c) => { items.push({ id: c.key, ...c.val() }); });
       items.reverse(); // limitToLast renvoie du plus ancien au plus récent → on veut l'inverse

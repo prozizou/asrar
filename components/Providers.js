@@ -9,6 +9,7 @@ import PendingDeepLink from './PendingDeepLink';
 import ActivityTracker from './ActivityTracker';
 import AndroidBackHandler from './AndroidBackHandler';
 import DiagnosticMonitor from './DiagnosticMonitor';
+import NoCopyGuard from './NoCopyGuard';
 import WhatsAppPhoneGate from './WhatsAppPhoneGate';
 import { usePathname } from 'next/navigation';
 import { isPublicPath } from '@/lib/publicPages';
@@ -21,6 +22,7 @@ export default function Providers({ children }) {
     {/* Hors d'AuthProvider : le bouton retour Android agit aussi sur l'écran de connexion. */}
     <AndroidBackHandler />
     <DiagnosticMonitor />
+    <NoCopyGuard />
     <AuthProvider>
       <ActivityTracker />
       {/* Numéro WhatsApp obligatoire avant d'entrer dans l'app. */}

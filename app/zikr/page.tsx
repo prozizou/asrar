@@ -42,7 +42,9 @@ import {
   chatDisplayName, avatarColorFor,
   normalizePhone,
 } from '@/lib/zikrLogic';
-import { FREQUENT_COUNTRIES, OTHER_COUNTRIES, DEFAULT_COUNTRY_ISO, countryByIso, detectCountryIso, composePhone } from '@/lib/phoneCountries';
+import { FREQUENT_COUNTRIES, OTHER_COUNTRIES, DEFAULT_COUNTRY_ISO, countryByIso, detectCountryIso, composePhone, splitPhone } from '@/lib/phoneCountries';
+import { readWhatsAppContact, writeWhatsAppContact } from '@/lib/whatsappContactCache';
+import { apiPost } from '@/lib/api';
 import {
   listGroups, createGroup, updateGroup, getGroup, joinGroup,
   approveMember, rejectMember, saveProgress, notifyInactiveMembers, dismissWarning,
@@ -589,8 +591,11 @@ function CreateForm({ notify, onCreated }: { notify: (msg: string, type?: 'succe
       </label>
       <label className="zk-checkbox-field">
         <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} />
-        <span><Lock size={15} className="zk-inline-icon" aria-hidden="true" /> Zikr privé — invisible dans la liste publique, partageable uniquement par lien</span>
+        <span><Lock size={15} className="zk-inline-icon" aria-hidden="true" /> Zikr privé — personnel : visible par vous seul, sans lien de partage ni validation</span>
       </label>
+      <p className="zk-field-hint">{isPrivate
+        ? 'Zikr personnel : disponible immédiatement, personne d’autre ne peut le voir ni le rejoindre.'
+        : 'Zikr public : il apparaîtra dans la liste publique après validation par l’administration.'}</p>
       <label className="zk-field">
         <span>Prochaine session <em className="zk-optional">optionnel</em></span>
         <input type="datetime-local" value={sessionAt} onChange={(e) => setSessionAt(e.target.value)} />
@@ -681,8 +686,11 @@ function EditGroupForm({ groupId, g, notify, onSaved, onCancel }: {
       </label>
       <label className="zk-checkbox-field">
         <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} />
-        <span><Lock size={15} className="zk-inline-icon" aria-hidden="true" /> Zikr privé — invisible dans la liste publique, partageable uniquement par lien</span>
+        <span><Lock size={15} className="zk-inline-icon" aria-hidden="true" /> Zikr privé — personnel : visible par vous seul, sans lien de partage ni validation</span>
       </label>
+      <p className="zk-field-hint">{isPrivate
+        ? 'Zikr personnel : disponible immédiatement, personne d’autre ne peut le voir ni le rejoindre.'
+        : 'Zikr public : il apparaîtra dans la liste publique après validation par l’administration.'}</p>
       <label className="zk-field">
         <span>Prochaine session <em className="zk-optional">optionnel</em></span>
         <input type="datetime-local" value={sessionAt} onChange={(e) => setSessionAt(e.target.value)} />
@@ -710,11 +718,36 @@ function EditGroupForm({ groupId, g, notify, onSaved, onCancel }: {
 // unique « format international » (+221770000000) qui obligeait à connaître
 // et taper soi-même l'indicatif. Le numéro final reste validé par
 // normalizePhone (lib/zikrLogic.js), la même règle que le serveur.
-function JoinForm({ onJoin, busy }: { onJoin: (phone: string) => void; busy: boolean }) {
+function JoinForm({ onJoin, busy, uid }: { onJoin: (phone: string) => void; busy: boolean; uid?: string }) {
   const [iso, setIso] = useState(DEFAULT_COUNTRY_ISO);
   const [local, setLocal] = useState('');
   const [touched, setTouched] = useState(false);
   const countryChosen = useRef(false);
+  const edited = useRef(false);
+
+  // Numéro WhatsApp déjà donné à l'ouverture de session (WhatsAppPhoneGate) :
+  // repris tel quel (cache local immédiat, puis confirmation serveur), sans
+  // jamais écraser une saisie en cours. Reste modifiable pour ce zikr.
+  useEffect(() => {
+    const prefill = (phone: string, country?: string) => {
+      const parts = splitPhone(phone, country);
+      if (!parts || edited.current) return;
+      countryChosen.current = true;
+      setIso(parts.iso); setLocal(parts.local); setTouched(true);
+    };
+    const cached = readWhatsAppContact(uid || '');
+    if (cached) prefill(cached);
+    if (!uid) return;
+    let alive = true;
+    apiPost('account', { action: 'contact-get' })
+      .then((res: { contact?: { phone?: string; country?: string } | null }) => {
+        if (!alive || !res.contact?.phone) return;
+        writeWhatsAppContact(uid, res.contact.phone);
+        prefill(res.contact.phone, res.contact.country);
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [uid]);
 
   // Détection côté client uniquement (Intl/navigator absents au rendu
   // serveur) et une seule fois — jamais par-dessus un choix manuel.
@@ -737,7 +770,7 @@ function JoinForm({ onJoin, busy }: { onJoin: (phone: string) => void; busy: boo
     : international
       ? 'Numéro international détecté : l’indicatif sélectionné est ignoré.'
       : normalized
-        ? `Numéro enregistré : ${normalized}`
+        ? (edited.current ? `Numéro enregistré : ${normalized}` : `Numéro WhatsApp de votre compte : ${normalized} — modifiable si besoin.`)
         : 'Choisissez votre pays, puis saisissez votre numéro sans l’indicatif (ou le numéro complet avec +).';
 
   const submit = (e: React.FormEvent) => {
@@ -769,7 +802,7 @@ function JoinForm({ onJoin, busy }: { onJoin: (phone: string) => void; busy: boo
             <select
               value={country.iso}
               aria-label="Indicatif du pays"
-              onChange={(e) => { countryChosen.current = true; setIso(e.target.value); }}
+              onChange={(e) => { countryChosen.current = true; edited.current = true; setIso(e.target.value); }}
             >
               <optgroup label="Pays fréquents">
                 {FREQUENT_COUNTRIES.map((c) => <option key={c.iso} value={c.iso}>{c.name} (+{c.dial})</option>)}
@@ -786,7 +819,7 @@ function JoinForm({ onJoin, busy }: { onJoin: (phone: string) => void; busy: boo
             autoComplete="tel-national"
             placeholder={country.iso === 'SN' ? '77 123 45 67' : 'Numéro de téléphone'}
             value={local}
-            onChange={(e) => setLocal(e.target.value)}
+            onChange={(e) => { edited.current = true; setLocal(e.target.value); }}
             onBlur={() => setTouched(true)}
             aria-invalid={showError}
             aria-describedby="zk-join-phone-help"
@@ -1008,7 +1041,7 @@ function GroupDetail({ groupId, uid, notify, onBack }: { groupId: string; uid: s
     catch (e: any) { notify(String(e.message || e), 'error'); }
   };
   const doShare = () => {
-    if (!g) return;
+    if (!g || g.private) return; // zikr privé = personnel, jamais partagé
     shareLink({
       kind: 'zikr',
       key: groupId,
@@ -1091,7 +1124,7 @@ function GroupDetail({ groupId, uid, notify, onBack }: { groupId: string; uid: s
               aria-label="Rechercher dans la discussion" aria-pressed={chatSearch}>
               <Search size={20} strokeWidth={2.2} aria-hidden="true" />
             </button>
-          ) : (
+          ) : !g.private && (
             <button type="button" className="zk-icon-btn" onClick={doShare}
               title="Partager ce zikr collectif" aria-label="Partager ce zikr collectif">
               <Share2 size={17} strokeWidth={2.5} aria-hidden="true" />
@@ -1099,7 +1132,7 @@ function GroupDetail({ groupId, uid, notify, onBack }: { groupId: string; uid: s
           )}
           {isMember && (
             <MoreMenu label="Plus d’actions sur ce zikr collectif">
-              {chatMode && (
+              {chatMode && !g.private && (
                 <button type="button" className="zk-attach-item" onClick={doShare}>
                   <Share2 size={16} strokeWidth={2.5} aria-hidden="true" /> Partager le zikr
                 </button>
@@ -1177,7 +1210,7 @@ function GroupDetail({ groupId, uid, notify, onBack }: { groupId: string; uid: s
         )}
         {g.private && !chatMode && (
           <div className="zk-private-note">
-            <Lock size={13} strokeWidth={2.5} aria-hidden="true" /> Zikr privé — invisible dans la liste publique, accessible uniquement via le lien partagé.
+            <Lock size={13} strokeWidth={2.5} aria-hidden="true" /> Zikr privé — personnel : visible par vous seul (et l’administration), sans lien de partage.
           </div>
         )}
         {g.approved === false && (
@@ -1218,7 +1251,7 @@ function GroupDetail({ groupId, uid, notify, onBack }: { groupId: string; uid: s
               </div>
             </div>
           ) : (
-            <JoinForm onJoin={doJoin} busy={joinBusy} />
+            <JoinForm onJoin={doJoin} busy={joinBusy} uid={uid} />
           )}
         </>
       )}

@@ -17,7 +17,8 @@ test('sans numéro WhatsApp, l’app reste bloquée jusqu’à la saisie d’un 
 
   await input.fill('77 123 45 67');
   await expect(page.getByText('Numéro reconnu : +221 77 123 45 67')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Vérifier ce numéro sur WhatsApp' })).toHaveAttribute('href', 'https://wa.me/221771234567');
+  // La vérification sur WhatsApp est réservée à l'administration.
+  await expect(page.getByText('Vérifier ce numéro sur WhatsApp')).toHaveCount(0);
   await save.click();
   await expect(page.getByRole('heading', { name: 'Votre numéro WhatsApp' })).toHaveCount(0);
 
@@ -26,6 +27,22 @@ test('sans numéro WhatsApp, l’app reste bloquée jusqu’à la saisie d’un 
 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Votre numéro WhatsApp' })).toHaveCount(0);
+
+  // L'administration révoque le numéro (admin-asrar-pro, contacts_revoke) :
+  // à la prochaine ouverture, un nouveau numéro est exigé, pas le même.
+  await app().database().ref('user_contacts/fixture-nophone').set({ uid: 'fixture-nophone', email: 'nophone@asrar.test', createdAt: saved.createdAt,
+    previousPhone: '+221771234567', revoked: { phone: '+221771234567', at: Date.now(), by: 'admin@asrar.test' } });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Votre numéro WhatsApp' })).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'il a été retiré' })).toBeVisible();
+  await page.getByLabel('Indicatif du pays').selectOption('SN');
+  await input.fill('77 123 45 67');
+  await save.click();
+  await expect(page.getByText('Ce numéro a été refusé par l’administration')).toBeVisible();
+  await input.fill('78 123 45 67');
+  await save.click();
+  await expect(page.getByRole('heading', { name: 'Votre numéro WhatsApp' })).toHaveCount(0);
+  expect((await app().database().ref('user_contacts/fixture-nophone').once('value')).val()).toMatchObject({ phone: '+221781234567', previousPhone: '+221771234567' });
 });
 
 test('les numéros ne sont jamais lisibles ni modifiables directement par un client', async ({ request, postAs }) => {
