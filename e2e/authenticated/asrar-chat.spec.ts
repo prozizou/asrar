@@ -158,4 +158,12 @@ test('vendeur sans lien Wave Business : paiement Wave via WhatsApp, PI-SPI avec 
   expect(href.searchParams.get('text')).toMatch(/payer par Wave.*AC-/);
   await expect(sheet.getByText('+221781234567')).toHaveCount(0); // pas de numéro à recopier
   await buyer.screenshot({ path: test.info().outputPath('asrar-chat-7-wave-via-whatsapp.png') });
+  // Commande ouverte : les moyens de paiement restent visibles ; passer à
+  // PI-SPI affiche l'alias du vendeur pour la même commande.
+  const ref = await sheet.locator('.ac-unlock-title strong').innerText();
+  await sheet.locator('.ac-method', { hasText: 'PI-SPI' }).click();
+  await expect(sheet.getByText('vendeur@pispi')).toBeVisible();
+  await expect(sheet.locator('.ac-unlock-title strong')).toHaveText(ref);
+  await expect(sheet.getByRole('link', { name: 'Contacter le vendeur sur WhatsApp' })).toBeVisible();
+  await buyer.screenshot({ path: test.info().outputPath('asrar-chat-8-switch-pispi.png') });
 });

@@ -565,3 +565,7 @@ html.kb-open .ac-composer-wrap { padding-bottom: 0; }
   .ac-nav-pill { width: 48px; }
 }
 @media (prefers-reduced-motion: reduce) { .ac-spin, .ac-rec-dot, .ac-msg.flash .ac-bubble { animation: none; } }
+
+/* Commande ouverte : moyens de paiement toujours visibles (changer de moyen). */
+.ac-pay-step { margin: 4px 0 -2px; font-size: .86rem; font-weight: 600; color: var(--text-dim); }
+.ac-method.off { opacity: .45; }
