@@ -158,9 +158,7 @@ function Unlock({ data, onChanged, onOrder }: { data: any; onChanged: () => Prom
   const [method, setMethod] = useState<string>(data.order?.method || data.paymentMethods?.[0] || '');
   const [pay, setPay] = useState<any>(null);
   const [order, setOrder] = useState<any>(data.order || null);
-  const [paymentRef, setPaymentRef] = useState('');
   const [busy, setBusy] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const info = data.paymentInfo || {};
   // Destination ouverte dès le clic (fenêtre réservée pendant le geste, avant
@@ -198,18 +196,6 @@ function Unlock({ data, onChanged, onOrder }: { data: any; onChanged: () => Prom
     if (data.order && ['pending', 'rejected'].includes(data.order.status)) ac('order.get', { oid: data.order.id }).then((r) => setPay(r.order.pay)).catch(() => {});
   }, [data.order]);
 
-  const declare = async (e: any) => {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      await ac('order.declare', { oid: order.id, paymentRef });
-      setOrder((o: any) => ({ ...o, status: 'declared' }));
-      notify('Paiement déclaré : le vendeur va vérifier sa réception.', 'success');
-      setConfirmOpen(false);
-      await onChanged();
-    } catch (err: any) { notify(err.message, 'error'); }
-    finally { setBusy(false); }
-  };
   const copy = async (value: string) => {
     try { await navigator.clipboard.writeText(value); notify('Copié.', 'success'); } catch { window.prompt('Copiez :', value); }
   };
@@ -290,31 +276,20 @@ function Unlock({ data, onChanged, onOrder }: { data: any; onChanged: () => Prom
                 <small>Envoyez {fcfa(pay.amount)} depuis votre application PI-SPI, motif {pay.ref}.</small>
               </div>
             )}
-            {pay.whatsappUrl && (
-              <a className={'ac-btn ' + ((order.method === 'wave' && !pay.waveUrl) || order.method === 'whatsapp' ? 'filled wa' : 'tonal')} href={pay.whatsappUrl} target="_blank" rel="noopener noreferrer"
+            {/* WhatsApp : seulement quand c'est LE moyen de paiement choisi
+                (ou Wave sans lien Wave Business) — pas de bouton secondaire. */}
+            {pay.whatsappUrl && (order.method === 'whatsapp' || (order.method === 'wave' && !pay.waveUrl)) && (
+              <a className="ac-btn filled wa" href={pay.whatsappUrl} target="_blank" rel="noopener noreferrer"
                 onClick={(e) => handleExternalLinkClick(e, pay.whatsappUrl)}>
-                <MessageCircle size={17} aria-hidden="true" /> {order.method === 'wave' && !pay.waveUrl ? 'Payer par Wave via WhatsApp' : 'Contacter le vendeur sur WhatsApp'}
+                <MessageCircle size={17} aria-hidden="true" /> {order.method === 'wave' ? 'Payer par Wave via WhatsApp' : 'Commander sur WhatsApp'}
               </a>
             )}
             {!pay.waveUrl && !pay.whatsappUrl && order.method === 'wave' && (
               <p className="ac-note"><AlertTriangle size={15} aria-hidden="true" /> <span>Ce vendeur n’a indiqué ni lien Wave ni WhatsApp : écrivez-lui depuis Asrar-chat.</span></p>
             )}
           </div>
-          <p className="ac-hint">Référence à indiquer : <strong>{pay.ref}</strong>. Après paiement, déclarez la référence de transaction reçue par SMS ou dans l’application.</p>
-          <button type="button" className="ac-btn filled" onClick={() => setConfirmOpen(true)}><CheckCircle2 size={17} aria-hidden="true" /> J’ai payé</button>
-          <button type="button" className="ac-btn text small" onClick={() => onOrder(order.id)}>Détails de la commande</button>
+          <p className="ac-hint">Le contenu s’ouvre dès que votre paiement est confirmé.</p>
         </>
-      )}
-      {confirmOpen && (
-        <Sheet title="Déclarer le paiement" onClose={() => setConfirmOpen(false)} compact>
-          <form className="ac-form" onSubmit={declare}>
-            <label className="ac-field"><span>Référence de la transaction</span>
-              <input value={paymentRef} onChange={(e) => setPaymentRef(e.target.value)} maxLength={80} placeholder="Reçue par SMS ou dans l’application" required autoFocus />
-            </label>
-            <p className="ac-hint">Une capture d’écran ne suffit pas : le vendeur vérifie la réception sur son propre compte avant de déverrouiller.</p>
-            <button type="submit" className="ac-btn filled" disabled={busy || paymentRef.trim().length < 4}>{busy ? 'Envoi…' : 'Envoyer au vendeur'}</button>
-          </form>
-        </Sheet>
       )}
     </div>
   );

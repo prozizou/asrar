@@ -76,18 +76,17 @@ test('vente d’un contenu payant dans une chaîne, paiement direct confirmé pa
   const wave = sheet.getByRole('link', { name: /Payer 2\s000 FCFA avec Wave/ });
   await expect(wave).toHaveAttribute('href', 'https://pay.wave.com/m/M_sn_E2E123/c/sn/?amount=2000');
   await shot(buyer, 'asrar-chat-2-paiement');
-  await sheet.getByRole('button', { name: 'J’ai payé' }).click();
-  await buyer.getByLabel('Référence de la transaction').fill('TX-E2E-0001');
-  await buyer.getByRole('button', { name: 'Envoyer au vendeur' }).click();
-  await expect(sheet.getByText('Paiement à vérifier')).toBeVisible();
+  // Pas de « J’ai payé » : c’est le vendeur qui confirme la réception.
+  await expect(sheet.getByText('J’ai payé')).toHaveCount(0);
+  await expect(sheet.getByText('Le contenu s’ouvre dès que votre paiement est confirmé.')).toBeVisible();
   await expect(sheet.getByText(SECRET)).toHaveCount(0);
 
   // ── Vendeur : vérifie la réception puis confirme ──
   await seller.goto('/asrar-chat');
   await seller.getByRole('button', { name: 'Profil', exact: true }).click();
   await seller.getByRole('button', { name: /Ventes et revenus/ }).click();
-  await seller.getByRole('button', { name: /Formation Python.*Paiement à vérifier/ }).click();
-  await expect(seller.getByText('TX-E2E-0001')).toBeVisible();
+  await seller.getByRole('button', { name: /Formation Python.*En attente de paiement/ }).click();
+  await expect(seller.getByText(/vérifiez qu’un paiement de/)).toBeVisible();
   await seller.getByRole('button', { name: 'Paiement reçu' }).click();
   await seller.getByRole('checkbox').check();
   await shot(seller, 'asrar-chat-3-confirmation-vendeur');
@@ -104,7 +103,7 @@ test('vente d’un contenu payant dans une chaîne, paiement direct confirmé pa
 
   // Notifications enregistrées (vendeur puis acheteur).
   const jobs = JSON.stringify((await app().database().ref('notification_jobs').once('value')).val() || {});
-  expect(jobs).toContain('Paiement à vérifier');
+  expect(jobs).toContain('Nouvelle commande');
   expect(jobs).toContain('Contenu déverrouillé');
 });
 
@@ -164,6 +163,10 @@ test('vendeur sans lien Wave Business : paiement Wave via WhatsApp, PI-SPI avec 
   await sheet.locator('.ac-method', { hasText: 'PI-SPI' }).click();
   await expect(sheet.getByText('vendeur@pispi')).toBeVisible();
   await expect(sheet.locator('.ac-unlock-title strong')).toHaveText(ref);
-  await expect(sheet.getByRole('link', { name: 'Contacter le vendeur sur WhatsApp' })).toBeVisible();
+  // Vue simple : une seule action par moyen, plus de bouton WhatsApp secondaire,
+  // de texte d'explication ni de lien « Détails de la commande ».
+  await expect(sheet.getByText('Contacter le vendeur sur WhatsApp')).toHaveCount(0);
+  await expect(sheet.getByText('Détails de la commande')).toHaveCount(0);
+  await expect(sheet.getByText('Référence à indiquer')).toHaveCount(0);
   await buyer.screenshot({ path: test.info().outputPath('asrar-chat-8-switch-pispi.png') });
 });
