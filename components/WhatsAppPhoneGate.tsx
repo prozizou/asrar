@@ -37,13 +37,15 @@ export default function WhatsAppPhoneGate({ children }: { children: React.ReactN
   const uid = user?.uid || '';
   // 'ok' : app affichée ; 'needed' : écran obligatoire ; 'checking' : attente.
   const [state, setState] = useState<'checking' | 'ok' | 'needed'>(() => (uid && readCache(uid) ? 'ok' : 'checking'));
+  const [revoked, setRevoked] = useState(false);
 
   useEffect(() => {
     if (!uid) return;
     let alive = true;
     apiPost('account', { action: 'contact-get' })
-      .then((res: { contact: Contact }) => {
+      .then((res: { contact: Contact; revoked?: { at: number } }) => {
         if (!alive) return;
+        setRevoked(!res.contact?.phone && !!res.revoked);
         writeCache(uid, res.contact?.phone || null);
         setState(res.contact?.phone ? 'ok' : 'needed');
       })
@@ -55,5 +57,5 @@ export default function WhatsAppPhoneGate({ children }: { children: React.ReactN
 
   if (state === 'ok' || !uid) return <>{children}</>;
   if (state === 'checking') return <Loader />;
-  return <PhoneRequiredScreen onDone={done} onSignOut={() => void signOut()} />;
+  return <PhoneRequiredScreen onDone={done} onSignOut={() => void signOut()} revoked={revoked} />;
 }

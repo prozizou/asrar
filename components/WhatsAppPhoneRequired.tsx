@@ -1,18 +1,16 @@
 'use client';
 // Écran « numéro WhatsApp obligatoire » (voir components/WhatsAppPhoneGate.tsx).
 import { useState } from 'react';
-import { MessageCircle, ExternalLink } from 'lucide-react';
+import { MessageCircle, AlertTriangle } from 'lucide-react';
 import { apiPost } from '@/lib/api';
-import { handleExternalLinkClick } from '@/lib/externalWindow';
 import WhatsAppPhoneField, { type WhatsAppPhoneValue } from './WhatsAppPhoneField';
 import './whatsapp-phone.css';
 
-export default function PhoneRequiredScreen({ onDone, onSignOut }: { onDone: (phone: string) => void; onSignOut: () => void }) {
+export default function PhoneRequiredScreen({ onDone, onSignOut, revoked = false }: { onDone: (phone: string) => void; onSignOut: () => void; revoked?: boolean }) {
   const [value, setValue] = useState<WhatsAppPhoneValue | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const valid = !!value && value.ok;
-  const waLink = value && value.ok ? value.waLink : '';
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,6 +34,12 @@ export default function PhoneRequiredScreen({ onDone, onSignOut }: { onDone: (ph
           Pour finaliser votre inscription, indiquez votre numéro WhatsApp. L’équipe ASRAR PRO l’utilise pour vous
           accompagner : activation de votre abonnement, réponses à vos questions et informations importantes.
         </p>
+        {revoked && (
+          <p className="wag-revoked" role="alert">
+            <AlertTriangle size={18} strokeWidth={2.3} aria-hidden="true" />
+            <span>L’administration n’a pas pu joindre votre numéro précédent sur WhatsApp : il a été retiré. Indiquez votre vrai numéro WhatsApp pour continuer.</span>
+          </p>
+        )}
         <label className="wag-label" htmlFor="wag-phone">Numéro WhatsApp</label>
         <WhatsAppPhoneField id="wag-phone" disabled={busy} onChange={setValue} />
 
@@ -43,16 +47,6 @@ export default function PhoneRequiredScreen({ onDone, onSignOut }: { onDone: (ph
           <button type="submit" className="wag-primary" disabled={!valid || busy} aria-busy={busy}>
             {busy ? 'Enregistrement…' : 'Enregistrer et continuer'}
           </button>
-          <a
-            className="wag-test"
-            href={waLink || '#'}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-disabled={!waLink}
-            onClick={(e) => { if (!waLink) { e.preventDefault(); return; } handleExternalLinkClick(e, waLink); }}
-          >
-            <ExternalLink size={17} strokeWidth={2.3} aria-hidden="true" /> Vérifier ce numéro sur WhatsApp
-          </a>
         </div>
         {error && <p className="wag-error" role="alert">{error}</p>}
         <p className="wag-consent">

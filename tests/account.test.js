@@ -107,4 +107,20 @@ describe('Compte et données personnelles', () => {
     expect((await invoke(handler, { action: 'contact-get' })).body.contact.phone).toBe('+33612345678');
     expect((await invoke(handler)).body.contact.phone).toBe('+33612345678');
   });
+  it('numéro révoqué par l’admin : redemandé, même numéro refusé, vérification gardée si inchangé', async () => {
+    const { db, handler } = setup({ user_contacts: { tester: { uid: 'tester', email: 'user@example.test', createdAt: 1,
+      previousPhone: '+221771234567', revoked: { phone: '+221771234567', at: 5, by: 'admin@example.test' } } } });
+    expect((await invoke(handler, { action: 'contact-get' })).body).toEqual({ contact: null, revoked: { at: 5 } });
+    const same = await invoke(handler, { action: 'contact', phone: '+221771234567' });
+    expect(same.code).toBe(400); expect(same.body.reason).toBe('revoked');
+    expect((await invoke(handler, { action: 'contact', phone: '+221781234567' })).code).toBe(200);
+    expect(db.read('user_contacts/tester')).toMatchObject({ phone: '+221781234567', previousPhone: '+221771234567', createdAt: 1 });
+    expect(db.read('user_contacts/tester/revoked')).toBeNull();
+    expect((await invoke(handler, { action: 'contact-get' })).body).toEqual({ contact: expect.objectContaining({ phone: '+221781234567' }) });
+    await db.ref('user_contacts/tester').update({ verifiedAt: 9, verifiedPhone: '+221781234567', verifiedBy: 'admin@example.test' });
+    await invoke(handler, { action: 'contact', phone: '+221781234567' });
+    expect(db.read('user_contacts/tester')).toMatchObject({ verifiedAt: 9, verifiedPhone: '+221781234567' });
+    await invoke(handler, { action: 'contact', phone: '+221701234567' });
+    expect(db.read('user_contacts/tester/verifiedAt')).toBeNull();
+  });
 });

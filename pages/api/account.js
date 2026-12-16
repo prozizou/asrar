@@ -6,7 +6,7 @@ const { reportError } = require("../../server/log");
 const { accountSummary, availableExport, requestPrivacy } = require("../../server/accountData");
 const { whatsappReady } = require("../../server/whatsapp");
 const { normalizePhone } = require("../../lib/zikrLogic");
-const { contactRecord, publicContact } = require("../../server/userContacts");
+const { contactRecord, publicContact, revokedContact } = require("../../server/userContacts");
 
 export default async function handler(req, res) {
   setCors(req, res); res.setHeader("Cache-Control", "no-store");
@@ -31,7 +31,8 @@ export default async function handler(req, res) {
     // lecture légère, appelée à chaque ouverture de l'app.
     if (action === "contact-get") {
       const snap = await db.ref("user_contacts/" + user.uid).once("value");
-      return res.json({ contact: publicContact(snap.val()) });
+      const revoked = revokedContact(snap.val());
+      return res.json({ contact: publicContact(snap.val()), ...(revoked ? { revoked: { at: revoked.at } } : {}) });
     }
     if (action === "contact") {
       // Import dynamique : libphonenumber-js est un module ESM que Next charge
@@ -41,6 +42,10 @@ export default async function handler(req, res) {
       if (!checked.ok) return res.status(400).json({ error: checked.message, reason: checked.reason });
       const ref = db.ref("user_contacts/" + user.uid);
       const [previous, account] = await Promise.all([ref.once("value"), admin.auth().getUser(user.uid)]);
+      const revoked = revokedContact(previous.val());
+      if (revoked && revoked.phone === checked.e164) {
+        return res.status(400).json({ error: "Ce numéro a été refusé par l’administration : il ne correspond pas à un compte WhatsApp. Indiquez votre vrai numéro WhatsApp.", reason: "revoked" });
+      }
       const record = contactRecord(previous.val(), { uid: user.uid, email: user.email, name: account.displayName || "" }, checked, Date.now());
       await ref.set(record);
       return res.json({ ok: true, contact: publicContact(record) });
