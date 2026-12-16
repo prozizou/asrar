@@ -90,20 +90,6 @@ test('la confirmation WhatsApp identifie le compte et la durée sans confirmer l
   await otherTab.close();
 });
 
-test('Android ouvre Wave par navigation externe sans demander le plugin Billing', async ({ page, login }) => {
-  await page.addInitScript(() => {
-    (window as any).androidBridge = { postMessage: () => {} };
-    (window as any).Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', isPluginAvailable: () => false };
-  });
-  await login('free'); await openPlans(page);
-  await page.route('https://pay.wave.com/**', (route) => route.fulfill({ body: 'Wave test' }));
-  const popups: string[] = []; page.on('popup', (p) => popups.push(p.url()));
-  await page.getByRole('combobox', { name: 'Durée et prix' }).selectOption('sub_1y');
-  await confirmMethod(page, 'Wave');
-  await page.waitForURL('https://pay.wave.com/m/M_sn_6W-tuxFYYkZa/c/sn/?amount=45450');
-  expect(popups).toEqual([]);
-});
-
 test('les anciennes actions Billing restent retirées et les recettes demandent un abonnement', async ({ postAs }) => {
   await app().database().ref('secret_billing/settings').set({ enabled: true });
   try {
@@ -184,11 +170,9 @@ test('PI-SPI copie l’alias réel et transmet chaque formule sur WhatsApp sans 
 });
 
 for (const fallbackWorks of [true, false]) {
-  test(`PI-SPI sur Android : copie de repli ${fallbackWorks ? 'réussie' : 'indisponible'} et alias accessible sur petit écran`, async ({ page, login, postAs }) => {
+  test(`PI-SPI sur petit écran : copie de repli ${fallbackWorks ? 'réussie' : 'indisponible'} et alias accessible sur petit écran`, async ({ page, login, postAs }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.addInitScript((works) => {
-      (window as any).androidBridge = { postMessage: () => {} };
-      (window as any).Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', isPluginAvailable: () => false };
       Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('Clipboard denied'); } } });
       document.execCommand = () => works;
     }, fallbackWorks);

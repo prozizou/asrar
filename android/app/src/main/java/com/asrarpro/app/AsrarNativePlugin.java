@@ -37,9 +37,8 @@ import java.io.OutputStream;
  * l'exception (Bridge.callPluginMethod) — fermeture immédiate de l'app quand
  * google-services.json n'a pas été intégré au build.
  *
- * versionCode : version native installée — le site s'en sert pour bloquer
- * les APK trop anciens (components/NativeUpdateGate.js). Absent des APK
- * antérieurs à ce champ.
+ * versionCode : version native installée. Absent des APK antérieurs à ce
+ * champ.
  */
 @CapacitorPlugin(name = "AsrarNative")
 public class AsrarNativePlugin extends Plugin {

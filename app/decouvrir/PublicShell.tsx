@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import type { ReactNode } from 'react';
-import { PLAY_STORE_URL } from '@/lib/publicPages';
 import './decouvrir.css';
 
 export default function PublicShell({ children }: { children: ReactNode }) {
@@ -23,7 +22,7 @@ export default function PublicShell({ children }: { children: ReactNode }) {
       <main className="pub-main">{children}</main>
       <footer className="pub-footer">
         <p>
-          <a href={PLAY_STORE_URL} rel="noopener">Application Android sur Google Play</a>
+          <Link href="/decouvrir/installer">Installer l’application</Link>
           {' · '}<Link href="/">Se connecter</Link>
           {' · '}<a href="/confidentialite.html">Politique de confidentialité</a>
           {' · '}<Link href="/decouvrir/contact">Contact</Link>

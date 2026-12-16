@@ -2,6 +2,14 @@
 
 # Application Android (APK / AAB)
 
+> **Application retirée (décembre 2026).** ASRAR PRO n'est plus distribué
+> en APK : le Play Store exige sa facturation pour les achats numériques,
+> incompatible avec Wave et Orange Money. Le site, installable comme
+> application (PWA) sur Android, iPhone et ordinateur, le remplace. Les APK
+> déjà installés affichent un écran non fermable qui explique comment passer
+> à la version Web (`components/ApkRetiredGate.js`). Ce dossier reste pour
+> mémoire.
+
 Le dossier `android/` est la coquille native Capacitor d'ASRAR PRO
 (`capacitor.config.ts`) : la WebView charge directement
 https://www.asrarpro.com, donc toute mise à jour du site se reflète dans
@@ -193,5 +201,4 @@ règle dans `lib/androidBack.js`) :
 Une page qui ne définit pas `window.__asrarBack` (ancienne version du site)
 garde l'ancien comportement (historique, puis accueil). Les APK antérieurs
 à 8.0.5 gardent eux aussi l'ancien retour : il faut publier cette version
-sur le Play Store (et, si besoin, relever la version minimale imposée par
-`NativeUpdateGate`).
+sur le Play Store.

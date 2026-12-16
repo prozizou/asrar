@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import PublicShell from './PublicShell';
-import { MODULES, PLAY_STORE_URL } from '@/lib/publicPages';
+import { MODULES } from '@/lib/publicPages';
 
 export const metadata: Metadata = {
   title: 'Découvrir ASRAR PRO — spiritualité et sciences traditionnelles',
@@ -19,7 +19,7 @@ export default function DecouvrirPage() {
           réciter ensemble et calculer, au même endroit.
         </p>
         <p className="pub-actions">
-          <a className="pub-button" href={PLAY_STORE_URL} rel="noopener">Télécharger sur Google Play</a>
+          <Link className="pub-button" href="/decouvrir/installer">Installer l’application</Link>
           <Link className="pub-button pub-button-ghost" href="/">Se connecter</Link>
         </p>
       </section>
@@ -57,8 +57,8 @@ export default function DecouvrirPage() {
         <h2>Accès et abonnement</h2>
         <p>
           La connexion se fait avec un compte Google. L’abonnement donne un accès complet ; l’application ne
-          contient aucune publicité. ASRAR PRO s’utilise directement depuis ce site sur tous les appareils ;
-          sur Android, l’application est aussi disponible gratuitement sur Google Play.
+          contient aucune publicité. ASRAR PRO s’utilise directement depuis ce site sur tous les appareils et
+          s’installe gratuitement sur l’écran d’accueil (Android, iPhone et ordinateur).
         </p>
       </section>
     </PublicShell>
