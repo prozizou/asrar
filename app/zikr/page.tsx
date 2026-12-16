@@ -591,8 +591,11 @@ function CreateForm({ notify, onCreated }: { notify: (msg: string, type?: 'succe
       </label>
       <label className="zk-checkbox-field">
         <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} />
-        <span><Lock size={15} className="zk-inline-icon" aria-hidden="true" /> Zikr privé — invisible dans la liste publique, partageable uniquement par lien</span>
+        <span><Lock size={15} className="zk-inline-icon" aria-hidden="true" /> Zikr privé — personnel : visible par vous seul, sans lien de partage ni validation</span>
       </label>
+      <p className="zk-field-hint">{isPrivate
+        ? 'Zikr personnel : disponible immédiatement, personne d’autre ne peut le voir ni le rejoindre.'
+        : 'Zikr public : il apparaîtra dans la liste publique après validation par l’administration.'}</p>
       <label className="zk-field">
         <span>Prochaine session <em className="zk-optional">optionnel</em></span>
         <input type="datetime-local" value={sessionAt} onChange={(e) => setSessionAt(e.target.value)} />
@@ -683,8 +686,11 @@ function EditGroupForm({ groupId, g, notify, onSaved, onCancel }: {
       </label>
       <label className="zk-checkbox-field">
         <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} />
-        <span><Lock size={15} className="zk-inline-icon" aria-hidden="true" /> Zikr privé — invisible dans la liste publique, partageable uniquement par lien</span>
+        <span><Lock size={15} className="zk-inline-icon" aria-hidden="true" /> Zikr privé — personnel : visible par vous seul, sans lien de partage ni validation</span>
       </label>
+      <p className="zk-field-hint">{isPrivate
+        ? 'Zikr personnel : disponible immédiatement, personne d’autre ne peut le voir ni le rejoindre.'
+        : 'Zikr public : il apparaîtra dans la liste publique après validation par l’administration.'}</p>
       <label className="zk-field">
         <span>Prochaine session <em className="zk-optional">optionnel</em></span>
         <input type="datetime-local" value={sessionAt} onChange={(e) => setSessionAt(e.target.value)} />
@@ -1035,7 +1041,7 @@ function GroupDetail({ groupId, uid, notify, onBack }: { groupId: string; uid: s
     catch (e: any) { notify(String(e.message || e), 'error'); }
   };
   const doShare = () => {
-    if (!g) return;
+    if (!g || g.private) return; // zikr privé = personnel, jamais partagé
     shareLink({
       kind: 'zikr',
       key: groupId,
@@ -1118,7 +1124,7 @@ function GroupDetail({ groupId, uid, notify, onBack }: { groupId: string; uid: s
               aria-label="Rechercher dans la discussion" aria-pressed={chatSearch}>
               <Search size={20} strokeWidth={2.2} aria-hidden="true" />
             </button>
-          ) : (
+          ) : !g.private && (
             <button type="button" className="zk-icon-btn" onClick={doShare}
               title="Partager ce zikr collectif" aria-label="Partager ce zikr collectif">
               <Share2 size={17} strokeWidth={2.5} aria-hidden="true" />
@@ -1126,7 +1132,7 @@ function GroupDetail({ groupId, uid, notify, onBack }: { groupId: string; uid: s
           )}
           {isMember && (
             <MoreMenu label="Plus d’actions sur ce zikr collectif">
-              {chatMode && (
+              {chatMode && !g.private && (
                 <button type="button" className="zk-attach-item" onClick={doShare}>
                   <Share2 size={16} strokeWidth={2.5} aria-hidden="true" /> Partager le zikr
                 </button>
@@ -1204,7 +1210,7 @@ function GroupDetail({ groupId, uid, notify, onBack }: { groupId: string; uid: s
         )}
         {g.private && !chatMode && (
           <div className="zk-private-note">
-            <Lock size={13} strokeWidth={2.5} aria-hidden="true" /> Zikr privé — invisible dans la liste publique, accessible uniquement via le lien partagé.
+            <Lock size={13} strokeWidth={2.5} aria-hidden="true" /> Zikr privé — personnel : visible par vous seul (et l’administration), sans lien de partage.
           </div>
         )}
         {g.approved === false && (

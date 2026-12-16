@@ -58,16 +58,21 @@
 //                              prozizou298@gmail.com ou admins/{clé}) voit TOUT
 //                              sans filtre : la liste lui sert aussi de file de
 //                              modération. "get"/"join" restent accessibles par
-//                              lien direct quels que soient private/approved
-//                              (ces deux drapeaux ne restreignent QUE "list").
+//                              lien direct pour un zikr PUBLIC (même non encore
+//                              validé). Un zikr PRIVÉ est personnel : ni lien de
+//                              partage, ni adhésion ("join" refusé, "get"
+//                              introuvable hors créateur/membre/admin).
 //   action="create"         → { name, presetId, arabic?, target, private? } :
 //                              crée, le créateur rejoint aussitôt avec fait=0.
 //                              approved=false par défaut (voir action="list") —
-//                              doit être validé par l'administrateur avant
+//                              un zikr PUBLIC doit être validé par l'administrateur avant
 //                              d'apparaître dans la liste publique ; les zikr
 //                              créés AVANT l'ajout de ce champ restent publics
 //                              (approved absent traité comme "déjà approuvé",
 //                              pas de régression rétroactive — voir handleList).
+//                              Un zikr PRIVÉ n'a besoin d'aucune validation
+//                              (zikrApproved) ; s'il repasse public via
+//                              "update", approved repasse à false.
 //   action="update"         → { groupId, name, presetId, arabic?, target,
 //                              private? } : créateur only — modifie le zikr
 //                              (mêmes règles de validation que "create"). La
@@ -306,6 +311,12 @@ async function readRequests(db, gid) {
   return requests;
 }
 
+// Validation par l'administrateur : requise pour un zikr PUBLIC uniquement.
+// Un zikr privé est personnel (aucun lien de partage, aucun autre participant)
+// et n'a donc rien à faire valider. Legacy : approved absent = déjà validé.
+const zikrApproved = (v) => v.private === true || v.approved !== false;
+const PERSONAL_ZIKR_MSG = "Ce zikr est privé : il est personnel et ne peut pas être rejoint.";
+
 async function handleList(db, res, user) {
   const admin = await isAdmin(user);
   const all = await publicCatalog(db, "zikr_groups", async () => (await db.ref("zikr_groups").once("value")).val() || {});
@@ -334,7 +345,9 @@ async function handleList(db, res, user) {
       // déjà public, pas de disparition rétroactive. Seuls les NOUVEAUX zikr
       // (approved écrit explicitement à false, voir handleCreate) sont
       // soumis au filtre ci-dessous tant que l'admin ne les a pas validés.
-      approved: v.approved !== false,
+      // Zikr PRIVÉ = personnel (visible du créateur et de l'admin seulement) :
+      // aucune validation nécessaire. Seul un zikr PUBLIC attend l'admin.
+      approved: zikrApproved(v),
     });
   });
 
@@ -441,6 +454,9 @@ async function handleUpdate(db, res, user, gid, body) {
     private: norm.private,
     sessionAt: norm.sessionAt,
     ...(sessionChanged ? { sessionReminderSent: false } : {}),
+    // Privé → public : le zikr devient visible de tous, donc soumis à la
+    // validation de l'administrateur (comme à la création d'un zikr public).
+    ...(g.private === true && !norm.private ? { approved: false } : {}),
   });
   return res.status(200).json({ ok: true });
 }
@@ -502,6 +518,14 @@ async function handleGet(db, res, user, gid) {
   // liste des participants : contrairement à l'email (déjà visible de tous,
   // comportement inchangé), c'est une donnée personnelle recueillie dans un
   // seul but précis (le créateur peut contacter chacun par WhatsApp).
+  // Zikr privé = personnel : introuvable pour les autres comptes (pas de lien
+  // de partage). Membres/demandes antérieurs (ancien fonctionnement par lien)
+  // conservent leur accès.
+  if (g.private === true && !isOwner && !mine && !admin) {
+    const pending = await db.ref("zikr_requests/" + gid + "/" + user.uid).once("value");
+    if (!pending.exists()) return res.status(404).json({ error: "Zikr collectif introuvable." });
+  }
+
   const canModerate = isOwner || admin;
   let members = [];
   if (isOwner || mine || admin) {
@@ -620,7 +644,7 @@ async function handleGet(db, res, user, gid) {
     onlineCount: members.filter((m) => m.online).length,
     full,
     private: g.private === true,
-    approved: g.approved !== false,
+    approved: zikrApproved(g),
     sessionAt: g.sessionAt || null,
     isAdmin: admin,
     wishesOpen: g.wishesOpen === true,
@@ -655,6 +679,7 @@ async function handleJoin(db, res, user, gid, rawPhone) {
 
   const mSnap = await db.ref("zikr_members/" + gid + "/" + user.uid).once("value");
   if (isActiveZikrMember(mSnap.val())) return res.status(200).json({ ok: true, status: "member" });
+  if (g.private === true) return res.status(403).json({ error: PERSONAL_ZIKR_MSG });
 
   await db.ref("zikr_requests/" + gid + "/" + user.uid).set({
     email: user.email, name: user.name || "", picture: user.picture || "", phone, at: Date.now(),
