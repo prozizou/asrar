@@ -119,6 +119,14 @@ export function runtime(db, options = {}) {
     'lib/rateLimit.js': { rateLimit: () => true },
     ...options.stubs,
   };
+  // Identité « de confiance » (appel interne, cf. pages/api/notification-reply.js)
+  // sinon jeton vérifié par le stub verifyUser, comme server/access.js.
+  const access = stubs['server/access.js'];
+  if (access && !access.requestUser) {
+    const TRUSTED_USER = Symbol.for('asrar.trustedUser');
+    stubs['server/access.js'] = { TRUSTED_USER, ...access,
+      requestUser: (req, idToken) => (req && req[TRUSTED_USER]) || access.verifyUser(idToken) };
+  }
   const modules = new Map();
   function load(file) {
     if (Object.hasOwn(stubs, file) && stubs[file] !== undefined) return stubs[file];

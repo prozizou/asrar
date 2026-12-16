@@ -1,4 +1,5 @@
 const webpush = require("web-push");
+const { replyTarget, signReplyToken } = require("./notificationReply");
 const { app } = require("./grant");
 const { sendWebPush } = require("./webPush");
 const { storeNotification } = require("./notificationStore");
@@ -104,13 +105,27 @@ async function deliverNotification(db, job, { now = Date.now } = {}) {
         // Urgence « high » : le navigateur réveille l'appareil sans attendre.
         await sendWebPush(target.value, payload, { TTL: Math.floor(ttlMs / 1000), ...(urgent ? { urgency: "high" } : {}) });
       } else {
-        await app().messaging().send({
-          token: target.value.token, notification: { title: notif.title, body: notif.body },
-          data: { url: notif.targetUrl, type: notif.type, tag },
-          android: { ttl: ttlMs, priority: urgent ? "high" : "normal",
-            notification: { channelId, tag, sound: "asrar_notification.mp3", icon: "ic_stat_asrar", color: "#A78BFA",
-              ...(urgent ? { priority: "max", defaultVibrateTimings: true } : {}) } },
-        });
+        // Message de discussion vers un APK qui sait répondre depuis la
+        // notification (fcm_devices.inlineReply) : message « data » affiché
+        // par l'application elle-même (AsrarMessagingService), avec le bouton
+        // « Répondre » et un jeton de réponse propre à ce destinataire.
+        const reply = target.value.inlineReply === true ? replyTarget(notif.meta) : null;
+        const replyToken = reply ? signReplyToken(job.uid, reply) : "";
+        if (replyToken) {
+          await app().messaging().send({
+            token: target.value.token,
+            data: { url: notif.targetUrl, type: notif.type, tag, title: notif.title, body: notif.body, channelId, replyToken },
+            android: { ttl: ttlMs, priority: "high" },
+          });
+        } else {
+          await app().messaging().send({
+            token: target.value.token, notification: { title: notif.title, body: notif.body },
+            data: { url: notif.targetUrl, type: notif.type, tag },
+            android: { ttl: ttlMs, priority: urgent ? "high" : "normal",
+              notification: { channelId, tag, sound: "asrar_notification.mp3", icon: "ic_stat_asrar", color: "#A78BFA",
+                ...(urgent ? { priority: "max", defaultVibrateTimings: true } : {}) } },
+          });
+        }
       }
       acks.push(target);
     } catch (error) {
