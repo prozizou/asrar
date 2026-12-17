@@ -256,6 +256,7 @@ export default function RouwhaniaPage() {
               <nav className="rw-anchor-nav" aria-label="Sections du résultat">
                 {showCalc && <a href="#rw-calc">Calcul</a>}
                 {showAngels && <a href="#rw-angels">Rouwhanes</a>}
+                {showAngels && <a href="#rw-jinns">Jinns</a>}
                 {showAllah && <a href="#rw-allah">Noms d'Allah</a>}
               </nav>
             )}
@@ -328,6 +329,26 @@ export default function RouwhaniaPage() {
                       <span className="angel-arabic" dir="rtl">{a.arabic}</span>
                       <span className="angel-meta">
                         <span className="angel-transcript" dir="ltr">{a.transcript}</span>
+                        <span className="angel-sep" aria-hidden="true">·</span>
+                        <span className="angel-number" dir="ltr">{formatNumber(a.num)}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Noms des jinns : mêmes lettres que les rouwhanes, terminaison
+                « ش » au lieu de « ائيل » (lib/rouwhania.js numberToJinnName). */}
+            {showAngels && (
+              <div id="rw-jinns" className="angel-names-container">
+                <h3>Les noms des jinns</h3>
+                <div className="angel-names-list">
+                  {angels.map((a, i) => (
+                    <div className="angel-row" key={i}>
+                      <span className="angel-arabic" dir="rtl">{a.jinnArabic}</span>
+                      <span className="angel-meta">
+                        <span className="angel-transcript" dir="ltr">{a.jinnTranscript}</span>
                         <span className="angel-sep" aria-hidden="true">·</span>
                         <span className="angel-number" dir="ltr">{formatNumber(a.num)}</span>
                       </span>
