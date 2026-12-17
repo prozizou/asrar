@@ -51,7 +51,8 @@ test.describe('PWA — installabilité', () => {
 // charge ce site et y reste bloquée sur le parcours enchaîné vers la version
 // Web (lib/pwaMigration.js) ; le site lui-même n'est jamais concerné.
 test.describe('APK Android retiré', () => {
-  test('l’application Android affiche un écran non fermable qui ouvre le navigateur', async ({ page }) => {
+  test('l’application Android affiche un écran non fermable : adresse à copier, puis désinstaller', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.addInitScript(() => {
       (window as any).androidBridge = { postMessage: () => {} };
       (window as any).Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', isPluginAvailable: () => false };
@@ -59,17 +60,15 @@ test.describe('APK Android retiré', () => {
     await page.goto('/');
     const gate = page.getByRole('alertdialog', { name: 'ASRAR PRO passe sur le Web' });
     await expect(gate).toBeVisible();
-    await expect(gate).toContainText('Désinstaller cette ancienne application');
-    const install = gate.getByRole('link', { name: 'Étape 1 : installer la nouvelle application' });
-    await expect(install).toHaveAttribute('href', 'http://www.asrarpro.com/decouvrir/installer?depuis=apk');
+    await expect(gate).toContainText('www.asrarpro.com/installer');
+    // Aucun lien vers le site (il rouvrirait l'APK) : seulement la copie.
+    await expect(gate.locator('a[href*="asrarpro.com"]')).toHaveCount(0);
+    await gate.getByRole('button', { name: 'Étape 1 : copier l’adresse' }).click();
+    await expect(gate.getByRole('button', { name: 'Adresse copiée : ouvrez Chrome' })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('www.asrarpro.com/installer');
+    await expect(gate.getByRole('link', { name: 'Étape 2 : désinstaller' })).toHaveAttribute('href', 'market://details?id=com.Asrar');
     await page.keyboard.press('Escape');
     await expect(gate).toBeVisible();
-    // Navigateur de test : le lien externe est intercepté, la page reste visible → repli.
-    await page.route('http://www.asrarpro.com/**', (route) => route.fulfill({ status: 204 }));
-    await install.click();
-    const fallback = gate.getByRole('alert');
-    await expect(fallback).toContainText('asrarpro.com/installer', { timeout: 6000 });
-    await expect(fallback.getByRole('link', { name: 'Réessayer' })).toHaveAttribute('href', 'https://asrarpro.com/decouvrir/installer?depuis=apk');
   });
 
   test('le site dans un navigateur n’affiche pas cet écran', async ({ page }) => {
@@ -98,9 +97,13 @@ test.describe('Installation enchaînée (/decouvrir/installer)', () => {
     await context.close();
   });
 
-  test('l’adresse courte mène à la page d’installation', async ({ page }) => {
+  test('l’adresse courte affiche la page d’installation sans redirection', async ({ page, request }) => {
+    const response = await request.get('/installer', { maxRedirects: 0 });
+    expect(response.status()).toBe(200);
     await page.goto('/installer');
-    await expect(page).toHaveURL(/\/decouvrir\/installer$/);
+    await expect(page).toHaveURL(/\/installer$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Installer ASRAR PRO' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Se connecter' })).toHaveCount(0);
   });
 
   test('ordinateur : pas d’étape de désinstallation', async ({ page }) => {
