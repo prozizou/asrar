@@ -43,7 +43,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 420 }]) {
   });
 }
 
-// Rouwhane à gauche, jinn équivalent à droite (mêmes lettres, « ش » au lieu
+// Jinn à gauche, rouwhane équivalent à droite (mêmes lettres, « ش » au lieu
 // de « ائيل »), sans débordement même sur petit écran.
 for (const width of [390, 320]) {
   test(`rouwhanes et jinns côte à côte ${width}px`, async ({ page, login }) => {
@@ -56,13 +56,15 @@ for (const width of [390, 320]) {
     const rows = card.locator('.angel-pair');
     expect(await rows.count()).toBeGreaterThan(0);
     for (const row of await rows.all()) {
-      const [angel, jinn] = await row.locator('.angel-pair-col .angel-arabic').allTextContents();
+      const [jinn, angel] = await row.locator('.angel-pair-col .angel-arabic').allTextContents();
       expect(angel.endsWith('ائيل')).toBe(true);
       expect(jinn).toBe(angel.slice(0, -4) + 'ش');
-      const [left, right] = await row.locator('.angel-pair-col').evaluateAll((cols) => cols.map((c) => c.getBoundingClientRect().x));
-      expect(left).toBeLessThan(right);
+      const jinnX = (await row.locator('.angel-pair-jinn').boundingBox())!.x;
+      const angelX = (await row.locator('.angel-pair-angel').boundingBox())!.x;
+      expect(jinnX).toBeLessThan(angelX);
     }
-    await expect(card.locator('.angel-pair-col .angel-transcript').nth(1)).toHaveText(/-choun$/);
+    await expect(card.locator('.angel-pair-jinn .angel-transcript').first()).toHaveText(/-choun$/);
+    await expect(card.locator('.angel-pair-angel .angel-transcript').first()).toHaveText(/-ilou$/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await card.scrollIntoViewIfNeeded();
     await card.screenshot({ path: test.info().outputPath(`rouwhanes-jinns-${width}.png`) });

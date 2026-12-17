@@ -190,14 +190,14 @@ html[data-theme='light'] .rw-page { --btn-disabled: #a1a1aa; }
 .rw-page .angel-number { font-weight: 700; }
 .rw-page .angel-transcript { word-break: break-word; }
 
-/* Rouwhane à gauche, jinn équivalent à droite, nombre commun au-dessus. */
+/* Jinn à gauche, rouwhane à droite, nombre commun au-dessus. */
 .rw-page .angel-names-list { list-style: none; margin: 0; padding: 0; }
 .rw-page .angel-pair-head, .rw-page .angel-pair-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
 .rw-page .angel-pair-head { padding: 0 0 8px; border-bottom: 1px solid var(--border-color); text-align: center;
   font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); }
 .rw-page .angel-pair .angel-number { font-size: 13px; color: var(--text-secondary); }
 .rw-page .angel-pair-col { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; text-align: center; }
-.rw-page .angel-pair-jinn { border-left: 1px solid var(--border-color); }
+.rw-page .angel-pair-angel { border-left: 1px solid var(--border-color); }
 .rw-page .angel-pair .angel-transcript { font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
 
 /* Groupes de noms d'Allah par lettre : une lettre du nom-racine, tous les
