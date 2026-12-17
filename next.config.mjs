@@ -150,6 +150,8 @@ const nextConfig = {
       { source: '/', has: [{ type: 'query', key: 'item' }], destination: '/marche', permanent: false },
       { source: '/', has: [{ type: 'query', key: 'shop' }], destination: '/marche', permanent: false },
       { source: '/', destination: '/menu', permanent: false },
+      // Adresse courte à taper pour installer l'application (lib/pwaMigration.js).
+      { source: '/installer', destination: '/decouvrir/installer', permanent: false },
       ...LEGACY.map(([source, destination]) => ({ source, destination, permanent: false })),
     ];
   },
