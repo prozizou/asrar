@@ -255,8 +255,7 @@ export default function RouwhaniaPage() {
             {hasResults && (
               <nav className="rw-anchor-nav" aria-label="Sections du résultat">
                 {showCalc && <a href="#rw-calc">Calcul</a>}
-                {showAngels && <a href="#rw-angels">Rouwhanes</a>}
-                {showAngels && <a href="#rw-jinns">Jinns</a>}
+                {showAngels && <a href="#rw-angels">Rouwhanes et jinns</a>}
                 {showAllah && <a href="#rw-allah">Noms d'Allah</a>}
               </nav>
             )}
@@ -319,42 +318,36 @@ export default function RouwhaniaPage() {
               </div>
             )}
 
-            {/* Noms des rouwhanes */}
+            {/* Noms des rouwhanes et de leurs jinns, côte à côte : à gauche
+                le rouwhane (« ائيل »), à droite le jinn équivalent (mêmes
+                lettres, « ش » — lib/rouwhania.js numberToJinnName), avec
+                leur nombre commun au-dessus. */}
             {showAngels && (
               <div id="rw-angels" className="angel-names-container">
-                <h3>Les noms des rouwhanes</h3>
-                <div className="angel-names-list">
-                  {angels.map((a, i) => (
-                    <div className="angel-row" key={i}>
-                      <span className="angel-arabic" dir="rtl">{a.arabic}</span>
-                      <span className="angel-meta">
-                        <span className="angel-transcript" dir="ltr">{a.transcript}</span>
-                        <span className="angel-sep" aria-hidden="true">·</span>
-                        <span className="angel-number" dir="ltr">{formatNumber(a.num)}</span>
-                      </span>
-                    </div>
-                  ))}
+                <h3>Les noms des rouwhanes et des jinns</h3>
+                <div className="angel-pair-head" aria-hidden="true">
+                  <span>Rouwhane</span>
+                  <span>Jinn</span>
                 </div>
-              </div>
-            )}
-
-            {/* Noms des jinns : mêmes lettres que les rouwhanes, terminaison
-                « ش » au lieu de « ائيل » (lib/rouwhania.js numberToJinnName). */}
-            {showAngels && (
-              <div id="rw-jinns" className="angel-names-container">
-                <h3>Les noms des jinns</h3>
-                <div className="angel-names-list">
+                <ul className="angel-names-list">
                   {angels.map((a, i) => (
-                    <div className="angel-row" key={i}>
-                      <span className="angel-arabic" dir="rtl">{a.jinnArabic}</span>
-                      <span className="angel-meta">
-                        <span className="angel-transcript" dir="ltr">{a.jinnTranscript}</span>
-                        <span className="angel-sep" aria-hidden="true">·</span>
-                        <span className="angel-number" dir="ltr">{formatNumber(a.num)}</span>
-                      </span>
-                    </div>
+                    <li className="angel-row angel-pair" key={i}>
+                      <span className="angel-number" dir="ltr">{formatNumber(a.num)}</span>
+                      <div className="angel-pair-cols">
+                        <div className="angel-pair-col">
+                          <span className="sr-only">Rouwhane : </span>
+                          <span className="angel-arabic" dir="rtl">{a.arabic}</span>
+                          <span className="angel-transcript" dir="ltr">{a.transcript}</span>
+                        </div>
+                        <div className="angel-pair-col angel-pair-jinn">
+                          <span className="sr-only">Jinn : </span>
+                          <span className="angel-arabic" dir="rtl">{a.jinnArabic}</span>
+                          <span className="angel-transcript" dir="ltr">{a.jinnTranscript}</span>
+                        </div>
+                      </div>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
             )}
 
