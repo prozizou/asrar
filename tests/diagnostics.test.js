@@ -94,6 +94,18 @@ describe('Collecteur navigateur et APIs', () => {
     const stop = monitor.startDiagnostics({ version: 'v46.93', getToken: async () => 'verified-token' });
     return { monitor, fetch, listeners, docListeners, doc, stop, tick: t => { time = t; tick(); } };
   }
+  it('écarte les erreurs inattribuables (script tiers, rejet sans pile)', async () => {
+    const b = browser();
+    b.listeners.error({ message: 'Script error.', filename: '' });
+    b.listeners.error({ message: 'Script error.', filename: 'https://ext.example/inject.js' });
+    b.listeners.unhandledrejection({ reason: 'abort' });
+    b.listeners.unhandledrejection({ reason: { name: 'Error' } });
+    await b.monitor.flushDiagnostics();
+    expect(b.fetch).not.toHaveBeenCalled();
+    b.listeners.unhandledrejection({ reason: { name: 'TypeError', stack: event.stack } });
+    await b.monitor.flushDiagnostics();
+    expect(b.fetch).toHaveBeenCalledOnce(); b.stop();
+  });
   it('déduplique, ne transmet pas le contenu privé et ne boucle pas sur un échec d’envoi', async () => {
     const b = browser();
     b.listeners.error({ error: { name: 'TypeError', message: 'private chat', stack: event.stack } });
