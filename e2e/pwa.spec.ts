@@ -51,7 +51,7 @@ test.describe('PWA — installabilité', () => {
 // charge ce site et y reste bloquée sur le parcours enchaîné vers la version
 // Web (lib/pwaMigration.js) ; le site lui-même n'est jamais concerné.
 test.describe('APK Android retiré', () => {
-  test('l’application Android affiche un écran non fermable qui ouvre Chrome', async ({ page }) => {
+  test('l’application Android affiche un écran non fermable qui ouvre le navigateur', async ({ page }) => {
     await page.addInitScript(() => {
       (window as any).androidBridge = { postMessage: () => {} };
       (window as any).Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android', isPluginAvailable: () => false };
@@ -60,13 +60,16 @@ test.describe('APK Android retiré', () => {
     const gate = page.getByRole('alertdialog', { name: 'ASRAR PRO passe sur le Web' });
     await expect(gate).toBeVisible();
     await expect(gate).toContainText('Désinstaller cette ancienne application');
-    const chrome = gate.getByRole('link', { name: 'Étape 1 : installer dans Chrome' });
-    await expect(chrome).toHaveAttribute('href', 'googlechrome://navigate?url=https%3A%2F%2Fwww.asrarpro.com%2Fdecouvrir%2Finstaller%3Fdepuis%3Dapk');
+    const install = gate.getByRole('link', { name: 'Étape 1 : installer la nouvelle application' });
+    await expect(install).toHaveAttribute('href', 'http://www.asrarpro.com/decouvrir/installer?depuis=apk');
     await page.keyboard.press('Escape');
     await expect(gate).toBeVisible();
-    // Chrome ne s'ouvre pas (navigateur de test) : la page reste visible → repli.
-    await chrome.click();
-    await expect(gate.getByRole('alert')).toContainText('www.asrarpro.com/decouvrir/installer', { timeout: 6000 });
+    // Navigateur de test : le lien externe est intercepté, la page reste visible → repli.
+    await page.route('http://www.asrarpro.com/**', (route) => route.fulfill({ status: 204 }));
+    await install.click();
+    const fallback = gate.getByRole('alert');
+    await expect(fallback).toContainText('asrarpro.com/installer', { timeout: 6000 });
+    await expect(fallback.getByRole('link', { name: 'Réessayer' })).toHaveAttribute('href', 'https://asrarpro.com/decouvrir/installer?depuis=apk');
   });
 
   test('le site dans un navigateur n’affiche pas cet écran', async ({ page }) => {
@@ -93,6 +96,11 @@ test.describe('Installation enchaînée (/decouvrir/installer)', () => {
     await expect(page.getByText('Ancienne application désinstallée.')).toBeVisible();
     await expect(page.getByRole('status')).toContainText('ASRAR PRO est installée sur votre téléphone.');
     await context.close();
+  });
+
+  test('l’adresse courte mène à la page d’installation', async ({ page }) => {
+    await page.goto('/installer');
+    await expect(page).toHaveURL(/\/decouvrir\/installer$/);
   });
 
   test('ordinateur : pas d’étape de désinstallation', async ({ page }) => {
