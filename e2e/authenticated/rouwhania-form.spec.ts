@@ -42,3 +42,31 @@ for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 420 }]) {
     expect(card.width).toBeGreaterThan(vp.width - 40);
   });
 }
+
+// Jinn à gauche, rouwhane équivalent à droite (mêmes lettres, « ش » au lieu
+// de « ائيل »), sans débordement même sur petit écran.
+for (const width of [390, 320]) {
+  test(`rouwhanes et jinns côte à côte ${width}px`, async ({ page, login }) => {
+    await page.addInitScript((data) => localStorage.setItem('rouwhania_verses_cache', JSON.stringify({ data, timestamp: Date.now() })), verses);
+    await page.setViewportSize({ width, height: 844 });
+    await login('premium'); await page.goto('/rouwhania');
+    await page.getByRole('button', { name: 'Afficher les Rouwhanes' }).click();
+    const card = page.locator('#rw-angels');
+    await expect(card.getByRole('heading', { name: 'Les noms des rouwhanes et des jinns' })).toBeVisible();
+    const rows = card.locator('.angel-pair');
+    expect(await rows.count()).toBeGreaterThan(0);
+    for (const row of await rows.all()) {
+      const [jinn, angel] = await row.locator('.angel-pair-col .angel-arabic').allTextContents();
+      expect(angel.endsWith('ائيل')).toBe(true);
+      expect(jinn).toBe(angel.slice(0, -4) + 'ش');
+      const jinnX = (await row.locator('.angel-pair-jinn').boundingBox())!.x;
+      const angelX = (await row.locator('.angel-pair-angel').boundingBox())!.x;
+      expect(jinnX).toBeLessThan(angelX);
+    }
+    await expect(card.locator('.angel-pair-jinn .angel-transcript').first()).toHaveText(/-choun$/);
+    await expect(card.locator('.angel-pair-angel .angel-transcript').first()).toHaveText(/-ilou$/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await card.scrollIntoViewIfNeeded();
+    await card.screenshot({ path: test.info().outputPath(`rouwhanes-jinns-${width}.png`) });
+  });
+}
