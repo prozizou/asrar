@@ -106,6 +106,14 @@ describe('Collecteur navigateur et APIs', () => {
     await b.monitor.flushDiagnostics();
     expect(b.fetch).toHaveBeenCalledOnce(); b.stop();
   });
+  it('localise une valeur levée sans pile par le fichier et la ligne de l’événement', async () => {
+    const b = browser();
+    b.listeners.error({ error: 'chaine levee', message: 'Uncaught chaine levee', filename: 'https://www.asrarpro.com/_next/static/chunks/app/alqalam/page-93fecda922d8a5c1.js', lineno: 1, colno: 21506 });
+    await b.monitor.flushDiagnostics();
+    const body = JSON.parse(b.fetch.mock.calls[0][1].body);
+    expect(body.events[0].stack).toBe('/_next/static/chunks/app/alqalam/page-93fecda922d8a5c1.js:1:21506');
+    expect(JSON.stringify(body)).not.toContain('chaine levee'); b.stop();
+  });
   it('déduplique, ne transmet pas le contenu privé et ne boucle pas sur un échec d’envoi', async () => {
     const b = browser();
     b.listeners.error({ error: { name: 'TypeError', message: 'private chat', stack: event.stack } });
@@ -241,6 +249,8 @@ it('conserve les détails techniques jusqu’à RTDB sans accepter de contenu li
   expect(saved.details).toMatchObject({ task: 'export-word', timings: { total: 1500, dialog: 499 }, breadcrumbs: [{ path: '/api/list-content', target: '' }] });
   expect(JSON.stringify(saved)).not.toMatch(/PRIVATE|password/);
   expect(sanitizeDiagnostic(saved).details).toEqual(saved.details);
+  expect(sanitizeDiagnostic({ details: { retried: true } }).details.retried).toBe(true);
+  expect(sanitizeDiagnostic({ details: { retried: 'oui' } }).details.retried).toBe(false);
   expect(await recordDiagnostic(db, { ...input, durationMs: 1000 }, { source: 'test' }, now)).toBe(false);
 });
 
