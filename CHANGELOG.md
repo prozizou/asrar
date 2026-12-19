@@ -1,3 +1,8 @@
+## SW v47.46 — Refus des notifications : l'application se ferme
+
+- Plus de seconde fenêtre « Les notifications sont bloquées » : un refus ferme l'application. Si le navigateur n'autorise pas la fermeture, un écran d'une ligne reste à la place (« ASRAR PRO ne fonctionne pas sans notifications… ») et disparaît de lui-même une fois les notifications autorisées dans les réglages.
+- Plus d'invite automatique sans geste à la connexion : Chrome pouvait l'afficher puis l'écarter aussitôt (effet de « flash »), voire la compter comme un refus. La demande passe uniquement par le bouton « Activer les notifications ».
+
 ## SW v47.45 — Notifications obligatoires : bouton retour d'Android
 
 - Le bouton retour d'Android fermait la fenêtre « Autoriser les notifications » (Chrome ferme une fenêtre modale au retour, sans possibilité de l'empêcher) : elle se rouvre désormais aussitôt tant que l'autorisation manque.
