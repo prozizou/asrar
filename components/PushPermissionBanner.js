@@ -114,7 +114,7 @@ export default function PushPermissionBanner() {
 
   const denied = state === 'denied';
   return (
-    <Modal className="push-sheet-overlay" role="alertdialog" labelledBy="push-sheet-title" onClose={required ? undefined : close}>
+    <Modal className="push-sheet-overlay" role="alertdialog" labelledBy="push-sheet-title" persistent={required} onClose={required ? undefined : close}>
       <section className="push-sheet">
         <span className="push-banner-icon" aria-hidden="true"><BellRing size={26} /></span>
         <h2 id="push-sheet-title">{denied ? 'Les notifications sont bloquées' : 'Autoriser les notifications'}</h2>

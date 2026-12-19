@@ -5,7 +5,11 @@ let locks = 0, previousOverflow = '';
 
 // Le dialogue natif assure l'inertie de l'arrière-plan et la navigation Tab,
 // y compris pour les fenêtres imbriquées. Le focus revient au déclencheur.
-export default function Modal({ children, className = '', label = undefined, labelledBy = undefined, onClose = undefined, open = true, role = 'dialog' }) {
+// `persistent` : fenêtre obligatoire. Le bouton retour d'Android (Chrome,
+// application installée) ferme un <dialog> modal sans passer par un
+// « cancel » annulable dès le second appui (protection anti-piège du
+// navigateur) : on la rouvre aussitôt tant que le composant la veut ouverte.
+export default function Modal({ children, className = '', label = undefined, labelledBy = undefined, onClose = undefined, open = true, role = 'dialog', persistent = false }) {
   const ref = useRef(null);
   const close = useRef(onClose); close.current = onClose;
   useEffect(() => {
@@ -13,13 +17,18 @@ export default function Modal({ children, className = '', label = undefined, lab
     const node = ref.current, previous = document.activeElement;
     if (!locks++) { previousOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden'; }
     node.showModal();
+    let active = true;
+    const reopen = () => { if (active && persistent && node.isConnected && !node.open) node.showModal(); };
+    node.addEventListener('close', reopen);
     return () => {
+      active = false;
+      node.removeEventListener('close', reopen);
       if (node.open) node.close();
       if (!--locks) document.body.style.overflow = previousOverflow;
       const remaining = document.querySelector('dialog[open]');
       if (previous instanceof HTMLElement && previous.isConnected && (!remaining || remaining.contains(previous))) previous.focus();
     };
-  }, [open]);
+  }, [open, persistent]);
   if (!open) return null;
   return <dialog ref={ref} className={'app-dialog ' + className} role={role} aria-label={label} aria-labelledby={labelledBy}
     tabIndex={-1}

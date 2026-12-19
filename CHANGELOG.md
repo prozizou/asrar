@@ -1,3 +1,7 @@
+## SW v47.45 — Notifications obligatoires : bouton retour d'Android
+
+- Le bouton retour d'Android fermait la fenêtre « Autoriser les notifications » (Chrome ferme une fenêtre modale au retour, sans possibilité de l'empêcher) : elle se rouvre désormais aussitôt tant que l'autorisation manque.
+
 ## SW v47.44 — Notifications obligatoires dès l'ouverture
 
 - La fenêtre « Autoriser les notifications » s'ouvre avant le premier affichage de l'app quand l'autorisation manque : après un rechargement, on pouvait naviguer (ouvrir un secret…) pendant les quatre secondes qui précédaient son apparition.
