@@ -1592,14 +1592,37 @@ img, svg:not(.lucide), video { max-width: 100%; height: auto; }
 /* Le sous-titre porte l'argument (« pourquoi installer ») : il tient sur les
    téléphones courants (390–430 px) et n'est sacrifié qu'en dessous, quand la
    ligne ne peut plus loger à la fois le texte, le bouton et la fermeture. */
-/* Bandeau notifications (components/PushPermissionBanner.js) : même gabarit
-   que le bandeau d'installation, icône cloche à la place du logo. */
+/* Demande d'autorisation des notifications (components/PushPermissionBanner.js) :
+   feuille ancrée en bas, comme une invite système. */
+.app-dialog.push-sheet-overlay {
+  display: flex; align-items: flex-end; justify-content: center; padding: 0;
+  background: rgba(0, 0, 0, .55);
+}
+.push-sheet {
+  width: 100%; max-width: 480px; box-sizing: border-box;
+  padding: 22px 20px calc(18px + var(--sab, 0px));
+  border-radius: 22px 22px 0 0; background: var(--bg-deep); border: 1px solid var(--border); border-bottom: 0; color: var(--text-main);
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px;
+}
+.push-sheet h2 { margin: 4px 0 0; font-size: 1.15rem; font-weight: 700; }
+.push-sheet p { margin: 0; font-size: .9rem; line-height: 1.45; color: var(--text-muted); }
+.push-sheet-steps { margin: 2px 0 0; padding-left: 20px; text-align: left; font-size: .88rem; line-height: 1.5; color: var(--text-muted); }
+.push-sheet-steps b { color: var(--text-main); }
 .push-banner-icon {
-  flex-shrink: 0; width: 38px; height: 38px; border-radius: 10px;
+  flex-shrink: 0; width: 52px; height: 52px; border-radius: 16px;
   display: flex; align-items: center; justify-content: center;
   background: var(--accent); color: var(--text-on-accent);
 }
-.push-banner-error { max-width: 800px; margin: 0 auto; padding: 0 14px 10px; font-size: .8rem; color: var(--danger, #c0392b); }
+.push-sheet-cta {
+  width: 100%; margin-top: 6px; padding: 14px; border: 0; border-radius: 14px;
+  background: var(--accent); color: var(--text-on-accent); font-size: 1rem; font-weight: 700;
+}
+.push-sheet-later { width: 100%; padding: 12px; border: 0; border-radius: 14px; background: transparent; color: var(--text-muted); font-size: .92rem; }
+.push-banner-error { margin: 0; font-size: .85rem; color: var(--danger, #c0392b); }
+@media (min-width: 600px) {
+  .app-dialog.push-sheet-overlay { align-items: center; padding: 24px; }
+  .push-sheet { border-radius: 22px; }
+}
 @media (max-width: 359px) {
   .install-banner-sub { display: none; }
   .install-banner-cta { padding: 9px 13px; font-size: .8rem; }
