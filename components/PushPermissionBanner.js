@@ -21,15 +21,18 @@
 //   - accordée mais appareil non abonné → même demande, fermable.
 import { BellRing } from 'lucide-react';
 import Modal from './Modal';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { useAuth } from './AuthProvider';
-import { getPushSubscriptionState, subscribeToPushReminders } from '@/lib/push';
+import { getPushSubscriptionState, pushSupported, subscribeToPushReminders } from '@/lib/push';
 import { isNativeApp } from '@/lib/externalWindow';
 import { pushGateMode } from '@/lib/pushGate';
 
 const HIDE_KEY = 'asrar_push_banner_hidden';
 // Mise en veille de la seule proposition FERMABLE (autorisation déjà accordée).
 const SNOOZE = 24 * 60 * 60 * 1000;
+// Avant l'affichage (pas d'image où l'app serait utilisable) ; useEffect côté
+// serveur, où il n'y a rien à bloquer.
+const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 export default function PushPermissionBanner() {
   const { user } = useAuth() || {};
@@ -39,8 +42,17 @@ export default function PushPermissionBanner() {
   const [snoozed, setSnoozed] = useState(false);
   const [permission, setPermission] = useState('default');
 
-  useEffect(() => {
+  useBeforePaint(() => {
     if (!user || isNativeApp()) return undefined;
+    // Autorisation absente : on le sait tout de suite (Notification.permission
+    // est synchrone). La fenêtre s'ouvre AVANT le premier affichage de l'app,
+    // sans attendre l'état de l'abonnement — sinon, après un rechargement,
+    // on pouvait naviguer (ouvrir un secret…) pendant les secondes d'attente.
+    if (pushSupported()) {
+      let now = 'default';
+      try { now = Notification.permission; } catch {}
+      if (now !== 'granted') { setPermission(now); setState(now === 'denied' ? 'denied' : 'unsubscribed'); }
+    }
     try {
       const at = Number(localStorage.getItem(HIDE_KEY) || 0);
       setSnoozed(at > 0 && Date.now() - at < SNOOZE);
@@ -59,9 +71,9 @@ export default function PushPermissionBanner() {
         }
       }).catch(() => {});
     };
-    // Laisse d'abord l'abonnement automatique de la connexion se faire
-    // (autorisation déjà accordée → abonnement silencieux), pour ne pas
-    // afficher une demande qui disparaîtrait une seconde plus tard.
+    // Autorisation déjà accordée : laisse d'abord l'abonnement automatique de
+    // la connexion se faire (silencieux), pour ne pas afficher une
+    // proposition qui disparaîtrait une seconde plus tard.
     const timer = setTimeout(check, 4000);
     // Retour dans l'app après être passé par les réglages d'Android.
     const onVisible = () => { if (document.visibilityState === 'visible') check(); };

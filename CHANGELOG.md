@@ -1,3 +1,7 @@
+## SW v47.44 — Notifications obligatoires dès l'ouverture
+
+- La fenêtre « Autoriser les notifications » s'ouvre avant le premier affichage de l'app quand l'autorisation manque : après un rechargement, on pouvait naviguer (ouvrir un secret…) pendant les quatre secondes qui précédaient son apparition.
+
 ## SW v47.43 — Notifications obligatoires
 
 - La fenêtre « Autoriser les notifications » ne se ferme plus (ni « Plus tard », ni Échap, ni appui à côté) tant que l'autorisation n'est pas accordée : l'app reste inaccessible jusque-là.
