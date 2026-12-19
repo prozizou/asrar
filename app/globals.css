@@ -1619,6 +1619,9 @@ img, svg:not(.lucide), video { max-width: 100%; height: auto; }
 }
 .push-sheet-later { width: 100%; padding: 12px; border: 0; border-radius: 14px; background: transparent; color: var(--text-muted); font-size: .92rem; }
 .push-banner-error { margin: 0; font-size: .85rem; color: var(--danger, #c0392b); }
+/* Refus : fond opaque (l'app se ferme) ; une ligne si la fermeture est refusée. */
+.app-dialog.push-sheet-overlay.push-quit { align-items: center; padding: 32px; background: var(--bg-deep); }
+.push-quit-text { max-width: 420px; margin: 0; text-align: center; font-size: .95rem; line-height: 1.5; color: var(--text-muted); }
 @media (min-width: 600px) {
   .app-dialog.push-sheet-overlay { align-items: center; padding: 24px; }
   .push-sheet { border-radius: 22px; }

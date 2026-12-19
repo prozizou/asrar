@@ -15,9 +15,10 @@
 // OBLIGATOIRE tant que l'autorisation n'est pas accordée (lib/pushGate.js) :
 // la fenêtre ne se ferme pas (ni croix, ni Échap, ni appui à côté).
 //   - jamais demandée → « Activer les notifications » (demande d'Android) ;
-//   - refusée → le site ne peut plus redemander : marche à suivre dans les
-//     réglages, puis « J'ai autorisé, continuer » (vérifié aussi au retour
-//     dans l'app) ;
+//   - refusée → l'application se ferme (demande du propriétaire, décembre
+//     2026 : pas de seconde fenêtre). Si le navigateur refuse la fermeture,
+//     un écran bloquant d'une ligne reste à la place ; il disparaît de lui-même
+//     si les notifications sont autorisées depuis les réglages ;
 //   - accordée mais appareil non abonné → même demande, fermable.
 import { BellRing } from 'lucide-react';
 import Modal from './Modal';
@@ -41,6 +42,7 @@ export default function PushPermissionBanner() {
   const [error, setError] = useState('');
   const [snoozed, setSnoozed] = useState(false);
   const [permission, setPermission] = useState('default');
+  const [closeFailed, setCloseFailed] = useState(false);
 
   useBeforePaint(() => {
     if (!user || isNativeApp()) return undefined;
@@ -81,6 +83,16 @@ export default function PushPermissionBanner() {
     return () => { alive = false; clearTimeout(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [user]);
 
+  // Refus : quitter l'application. window.close() ferme une application web
+  // installée dans les navigateurs qui l'autorisent ; ailleurs elle reste
+  // ouverte, d'où l'écran de repli au bout d'un court délai.
+  useEffect(() => {
+    if (state !== 'denied') { setCloseFailed(false); return undefined; }
+    try { window.close(); } catch {}
+    const timer = setTimeout(() => setCloseFailed(true), 600);
+    return () => clearTimeout(timer);
+  }, [state]);
+
   const mode = pushGateMode({ state, permission, snoozed });
   if (mode === 'none') return null;
   const required = mode === 'required';
@@ -92,7 +104,6 @@ export default function PushPermissionBanner() {
   };
 
   const enable = async () => {
-    const wasDenied = state === 'denied';
     setBusy(true); setError('');
     try {
       await subscribeToPushReminders();
@@ -101,10 +112,7 @@ export default function PushPermissionBanner() {
       let now = 'default';
       try { now = Notification.permission; } catch {}
       setPermission(now);
-      if (now === 'denied') {
-        setState('denied');
-        if (wasDenied) setError('Les notifications sont toujours bloquées. Autorisez-les dans les réglages du téléphone, puis réessayez.');
-      }
+      if (now === 'denied') setState('denied');
       // Autorisation accordée mais abonnement impossible (réseau, Mon compte) :
       // l'exigence est remplie, la fenêtre devient fermable.
       else if (now === 'granted') { setState('unsubscribed'); setError(e?.message || 'Activation impossible. Réessayez.'); }
@@ -112,28 +120,24 @@ export default function PushPermissionBanner() {
     } finally { setBusy(false); }
   };
 
-  const denied = state === 'denied';
+  if (state === 'denied') {
+    return (
+      <Modal className="push-sheet-overlay push-quit" role="alertdialog" label="Notifications refusées" persistent>
+        {closeFailed && (
+          <p className="push-quit-text">ASRAR PRO ne fonctionne pas sans notifications. Autorisez-les dans les réglages du téléphone, puis rouvrez l’application.</p>
+        )}
+      </Modal>
+    );
+  }
+
   return (
     <Modal className="push-sheet-overlay" role="alertdialog" labelledBy="push-sheet-title" persistent={required} onClose={required ? undefined : close}>
       <section className="push-sheet">
         <span className="push-banner-icon" aria-hidden="true"><BellRing size={26} /></span>
-        <h2 id="push-sheet-title">{denied ? 'Les notifications sont bloquées' : 'Autoriser les notifications'}</h2>
-        <p>
-          {denied
-            ? 'Les notifications sont nécessaires pour utiliser ASRAR PRO : activation de votre abonnement, messages et rappels. Autorisez-les dans les réglages du téléphone :'
-            : 'Les notifications sont nécessaires pour utiliser ASRAR PRO : vous recevez l’activation de votre abonnement, les messages et les rappels, même application fermée.'}
-        </p>
-        {denied ? (
-          <ol className="push-sheet-steps">
-            <li>Ouvrez les <b>Paramètres</b> du téléphone, puis <b>Applications</b>.</li>
-            <li>Choisissez <b>ASRAR PRO</b> (ou <b>Chrome</b> si ASRAR PRO n’apparaît pas), puis <b>Autorisations</b> ou <b>Notifications</b>.</li>
-            <li>Autorisez les <b>Notifications</b>, puis rouvrez ASRAR PRO.</li>
-          </ol>
-        ) : (
-          <button type="button" className="push-sheet-cta" onClick={enable} disabled={busy}>{busy ? 'Activation…' : 'Activer les notifications'}</button>
-        )}
+        <h2 id="push-sheet-title">Autoriser les notifications</h2>
+        <p>Les notifications sont nécessaires pour utiliser ASRAR PRO : vous recevez l’activation de votre abonnement, les messages et les rappels, même application fermée.</p>
+        <button type="button" className="push-sheet-cta" onClick={enable} disabled={busy}>{busy ? 'Activation…' : 'Activer les notifications'}</button>
         {error && <p className="push-banner-error" role="alert">{error}</p>}
-        {denied && <button type="button" className="push-sheet-cta" onClick={enable} disabled={busy}>{busy ? 'Vérification…' : 'J’ai autorisé, continuer'}</button>}
         {!required && <button type="button" className="push-sheet-later" onClick={close}>Plus tard</button>}
       </section>
     </Modal>
