@@ -1,3 +1,9 @@
+## SW v47.42 — Notifications dans l'application installée (PWA)
+
+- Fenêtre « Autoriser les notifications » au démarrage quand l'appareil n'est pas abonné : l'invite automatique n'était présentée qu'une fois par navigateur, souvent déjà consommée dans Chrome avant l'installation de l'app ; l'application installée restait alors sans autorisation (« Non autorisé » dans Android). Le bouton « Activer les notifications » déclenche la demande d'Android.
+- Notifications bloquées : la fenêtre explique comment les rétablir dans les réglages du téléphone. La demande revient chaque jour tant qu'elle n'est pas acceptée.
+- Mon compte : réactiver « Autoriser les notifications sur mes appareils » réabonne aussi l'application web, plus seulement l'ancienne application Android.
+
 ## SW v47.32 — Démarrage plus léger et plus fiable (diagnostics du 12 décembre)
 
 - Application Android et site : l'appareil n'est plus réenregistré pour les notifications à chaque ouverture ; une fois par jour pour le même compte et le même appareil, aussitôt après un changement de compte, de jeton ou du réglage des notifications. Une requête de moins au démarrage, au moment où l'accès, le badge et l'enregistrement partaient ensemble.

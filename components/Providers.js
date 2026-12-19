@@ -11,6 +11,7 @@ import AndroidBackHandler from './AndroidBackHandler';
 import DiagnosticMonitor from './DiagnosticMonitor';
 import NoCopyGuard from './NoCopyGuard';
 import WhatsAppPhoneGate from './WhatsAppPhoneGate';
+import PushPermissionBanner from './PushPermissionBanner';
 import { usePathname } from 'next/navigation';
 import { isPublicPath } from '@/lib/publicPages';
 
@@ -29,6 +30,7 @@ export default function Providers({ children }) {
       <WhatsAppPhoneGate>
         <AccessProvider>
             <PendingDeepLink />
+            <PushPermissionBanner />
             {children}
         </AccessProvider>
       </WhatsAppPhoneGate>
