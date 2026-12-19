@@ -1,3 +1,9 @@
+## SW v47.43 — Notifications obligatoires
+
+- La fenêtre « Autoriser les notifications » ne se ferme plus (ni « Plus tard », ni Échap, ni appui à côté) tant que l'autorisation n'est pas accordée : l'app reste inaccessible jusque-là.
+- Notifications bloquées : marche à suivre dans les réglages du téléphone, puis « J'ai autorisé, continuer » ; vérification automatique au retour dans l'app, abonnement immédiat une fois l'autorisation accordée.
+- Autorisation accordée mais abonnement impossible (réseau, réglage de Mon compte) : la fenêtre redevient fermable.
+
 ## SW v47.42 — Notifications dans l'application installée (PWA)
 
 - Fenêtre « Autoriser les notifications » au démarrage quand l'appareil n'est pas abonné : l'invite automatique n'était présentée qu'une fois par navigateur, souvent déjà consommée dans Chrome avant l'installation de l'app ; l'application installée restait alors sans autorisation (« Non autorisé » dans Android). Le bouton « Activer les notifications » déclenche la demande d'Android.
