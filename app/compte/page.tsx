@@ -7,6 +7,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { apiPost } from '@/lib/api';
 import { forgetRegistration } from '@/lib/registrationThrottle';
 import { ensureNativePushRegistration } from '@/lib/fcmNative';
+import { ensurePushRegistration } from '@/lib/push';
 import { SUB_PLANS } from '@/lib/plans';
 import ModalUntyped from '@/components/Modal';
 import './compte.css';
@@ -47,7 +48,8 @@ export default function ComptePage() {
     // automatique doit repartir (lib/registrationThrottle.js).
     forgetRegistration(typeof localStorage !== 'undefined' ? localStorage : null, 'fcm');
     forgetRegistration(typeof localStorage !== 'undefined' ? localStorage : null, 'web');
-    if (pushEnabled) void ensureNativePushRegistration().catch(() => {});
+    // Web Push (application installée ou navigateur) ET ancienne app native.
+    if (pushEnabled) { void ensurePushRegistration().catch(() => {}); void ensureNativePushRegistration().catch(() => {}); }
     await load(); setMessage('Vos préférences sont enregistrées.');
   });
   const saveWhatsApp = (enabled: boolean) => act(async () => {

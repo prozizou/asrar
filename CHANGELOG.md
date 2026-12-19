@@ -1,3 +1,9 @@
+## SW v47.42 — Notifications dans l'application installée (PWA)
+
+- Bandeau « Recevoir les notifications » après la connexion quand l'appareil n'est pas abonné : l'invite automatique n'était présentée qu'une fois par navigateur, souvent déjà consommée dans Chrome avant l'installation de l'app ; l'appareil restait alors sans notifications. La demande part maintenant d'un appui sur « Activer ».
+- Notifications bloquées : le bandeau explique comment les rétablir dans les réglages d'Android ou de Chrome. Masquable, reproposé après trois jours.
+- Mon compte : réactiver « Autoriser les notifications sur mes appareils » réabonne aussi l'application web, plus seulement l'ancienne application Android.
+
 ## SW v47.32 — Démarrage plus léger et plus fiable (diagnostics du 12 décembre)
 
 - Application Android et site : l'appareil n'est plus réenregistré pour les notifications à chaque ouverture ; une fois par jour pour le même compte et le même appareil, aussitôt après un changement de compte, de jeton ou du réglage des notifications. Une requête de moins au démarrage, au moment où l'accès, le badge et l'enregistrement partaient ensemble.

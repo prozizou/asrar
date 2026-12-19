@@ -1592,6 +1592,14 @@ img, svg:not(.lucide), video { max-width: 100%; height: auto; }
 /* Le sous-titre porte l'argument (« pourquoi installer ») : il tient sur les
    téléphones courants (390–430 px) et n'est sacrifié qu'en dessous, quand la
    ligne ne peut plus loger à la fois le texte, le bouton et la fermeture. */
+/* Bandeau notifications (components/PushPermissionBanner.js) : même gabarit
+   que le bandeau d'installation, icône cloche à la place du logo. */
+.push-banner-icon {
+  flex-shrink: 0; width: 38px; height: 38px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: var(--text-on-accent);
+}
+.push-banner-error { max-width: 800px; margin: 0 auto; padding: 0 14px 10px; font-size: .8rem; color: var(--danger, #c0392b); }
 @media (max-width: 359px) {
   .install-banner-sub { display: none; }
   .install-banner-cta { padding: 9px 13px; font-size: .8rem; }
