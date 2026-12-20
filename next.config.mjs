@@ -16,8 +16,6 @@ if (!appVersion) throw new Error('Version du service worker introuvable.');
 // Anciennes pages statiques → nouvelles routes SPA.
 // Le Marché vit sur /marche (l'accueil / renvoie au menu, app/page.tsx).
 const LEGACY = [
-  ['/abajad', '/menu/outils'],
-  ['/abjad', '/menu/outils'],
   ['/thalsams', '/menu/outils'],
   ['/thalsams/thalsams.html', '/menu/outils'],
   ['/formation', '/menu/ressources'],
@@ -31,7 +29,8 @@ const LEGACY = [
   ['/boutique/boutique.html', '/boutique'],
   ['/bibliotheque/bibliotheque.html', '/bibliotheque'],
   ['/don/don.html', '/don'],
-  ['/abajad/abajad.html', '/menu/outils'],
+  ['/abajad/abajad.html', '/abajad'],
+  ['/abjad', '/abajad'],
   ['/parrainage/parrainage.html', '/parrainage'],
   ['/combinaisons/combinaisons.html', '/combinaisons'],
   ['/planete/planete.html', '/planete'],

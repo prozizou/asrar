@@ -1,3 +1,9 @@
+## SW v47.48 — Nouveau module Abajad (Sciences traditionnelles)
+
+- Menu Sciences traditionnelles → **Abajad** : valeur abjad de n'importe quel texte arabe, dans les deux systèmes — حساب الجمل التقليدي (Mashreqi, Basmala = 786) et المغربي (Maghrébi, Basmala = 1026) —, avec le nombre de lettres et de mots et le détail lettre par lettre.
+- Un verset ou une sourate entière se charge directement depuis le Coran (texte Uthmani, Basmala en option) ; voyelles, signes de récitation et numéros de versets sont ignorés, ٱ compte comme ا.
+- Accès premium (formule 1 an), comme Al Qalam, Géomancie et Hatims. Les anciens liens /abajad et /abjad mènent de nouveau au module.
+
 ## SW v47.47 — Application web : plus de module Android chargé pour rien
 
 - Le module Capacitor (propre à l'ancienne application Android) n'est plus téléchargé dans l'application web ni dans le navigateur : il ne sert qu'à la coquille native. Son chargement échouait parfois sur réseau lent et remontait en « Ressource indisponible » sur /menu (diagnostic du 20/12/2026).

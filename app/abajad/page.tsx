@@ -1,0 +1,203 @@
+'use client';
+// Module « Abajad » (Sciences traditionnelles, forfait 1 An — PREMIUM_LEVEL) :
+// valeur abjad d'un texte arabe quelconque, d'un verset ou d'une sourate
+// entière, dans les deux systèmes — حساب الجمل التقليدي (Mashreqi) et
+// المغربي (Maghrébi). Le calcul est local (lib/abjad.js : abajadTextStats) ;
+// le texte coranique vient de lib/quranUthmani.js (même source qu'Al-Qalam).
+// L'accès est vérifié au premier calcul (ensureAccess) ; ensuite les
+// résultats suivent la saisie en direct.
+import './abajad.css';
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
+import { ArrowLeft, BookOpen, Eraser } from 'lucide-react';
+import { useAccess } from '@/components/AccessProvider';
+import { PREMIUM_LEVEL } from '@/lib/access';
+import { abajadTextStats, stripLeadingBasmala } from '@/lib/abjad';
+import { loadQuranUthmani } from '@/lib/quranUthmani';
+
+type Ayah = { numberInSurah: number; text: string };
+type Surah = { number: number; name: string; englishName: string; ayahs: Ayah[] };
+type LetterRow = { letter: string; count: number; mash: number; magh: number; mashTotal: number; maghTotal: number };
+type Stats = { mash: number; magh: number; letterCount: number; wordCount: number; letters: LetterRow[] };
+
+const fmt = (n: number) => n.toLocaleString('fr-FR');
+const clean = (s: string) => String(s || '').replace(/\uFEFF/g, '');
+
+export default function AbajadPage() {
+  const { ensureAccess } = useAccess() as unknown as { ensureAccess: (minLevel?: number) => Promise<boolean> };
+
+  const [text, setText] = useState('');
+  const [unlocked, setUnlocked] = useState(false);
+  const [showDetail, setShowDetail] = useState(false);
+
+  const [surahs, setSurahs] = useState<Surah[] | null>(null);
+  const [quranState, setQuranState] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [surahNo, setSurahNo] = useState(1);
+  const [ayahNo, setAyahNo] = useState(0); // 0 = sourate entière
+  const [withBasmala, setWithBasmala] = useState(false);
+
+  const stats = useMemo(() => abajadTextStats(text) as Stats, [text]);
+
+  async function openQuran() {
+    if (surahs || quranState === 'loading') return;
+    setQuranState('loading');
+    const data = (await loadQuranUthmani()) as Surah[] | null;
+    if (data) {
+      setSurahs(data);
+      setQuranState('idle');
+    } else {
+      setQuranState('error');
+    }
+  }
+
+  const surah = surahs?.find((s) => s.number === surahNo) || null;
+  // La Basmala ne précède le texte que dans les sourates 2 à 114 sauf la 9,
+  // en tête du verset 1 (dans la Fatiha elle est le verset 1 lui-même).
+  const basmalaOptional = surahNo !== 1 && surahNo !== 9 && ayahNo <= 1;
+
+  function insertQuranText() {
+    if (!surah) return;
+    const ayahs = ayahNo ? surah.ayahs.filter((a) => a.numberInSurah === ayahNo) : surah.ayahs;
+    const parts = ayahs.map((a) => {
+      const t = clean(a.text);
+      return a.numberInSurah === 1 && basmalaOptional && !withBasmala ? stripLeadingBasmala(t) : t;
+    });
+    setText(parts.join(' '));
+  }
+
+  async function calculate() {
+    if (unlocked) return;
+    const ok = await ensureAccess(PREMIUM_LEVEL);
+    if (ok) setUnlocked(true);
+  }
+
+  const hasText = stats.letterCount > 0;
+
+  return (
+    <div className="container abajad-page">
+      <Link href="/menu" className="back-btn"><ArrowLeft size={18} aria-hidden="true" /> Retour</Link>
+      <header className="abajad-header">
+        <p className="abajad-eyebrow">Sciences traditionnelles</p>
+        <h1 className="abajad-title">Abajad</h1>
+        <p className="abajad-intro">Valeur abjad d’un verset, d’une sourate ou de n’importe quel texte arabe.</p>
+      </header>
+
+      <section className="glass-panel abajad-panel">
+        <details className="abajad-quran" onToggle={(e) => { if ((e.target as HTMLDetailsElement).open) openQuran(); }}>
+          <summary><BookOpen size={16} aria-hidden="true" /> Charger un verset ou une sourate</summary>
+          {quranState === 'loading' && <p className="abajad-muted">Chargement du Coran…</p>}
+          {quranState === 'error' && (
+            <p className="abajad-error" role="alert">
+              Coran indisponible (connexion ?).{' '}
+              <button type="button" className="abajad-link" onClick={() => { setQuranState('idle'); openQuran(); }}>Réessayer</button>
+            </p>
+          )}
+          {surahs && (
+            <div className="abajad-quran-fields">
+              <label className="abajad-field">
+                <span>Sourate</span>
+                <select value={surahNo} onChange={(e) => { setSurahNo(Number(e.target.value)); setAyahNo(0); }}>
+                  {surahs.map((s) => (
+                    <option key={s.number} value={s.number}>{s.number}. {s.englishName} — {s.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="abajad-field">
+                <span>Verset</span>
+                <select value={ayahNo} onChange={(e) => setAyahNo(Number(e.target.value))}>
+                  <option value={0}>Sourate entière</option>
+                  {surah?.ayahs.map((a) => (
+                    <option key={a.numberInSurah} value={a.numberInSurah}>Verset {a.numberInSurah}</option>
+                  ))}
+                </select>
+              </label>
+              {basmalaOptional && (
+                <label className="abajad-check">
+                  <input type="checkbox" checked={withBasmala} onChange={(e) => setWithBasmala(e.target.checked)} />
+                  Inclure la Basmala
+                </label>
+              )}
+              <button type="button" className="abajad-secondary" onClick={insertQuranText}>Mettre le texte dans la saisie</button>
+            </div>
+          )}
+        </details>
+
+        <label className="abajad-field abajad-text-field">
+          <span>نص البحث · Texte arabe</span>
+          <textarea
+            dir="rtl"
+            lang="ar"
+            rows={5}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="بسم الله الرحمن الرحيم"
+          />
+        </label>
+        <div className="abajad-actions">
+          {!unlocked && (
+            <button type="button" className="abajad-primary" onClick={calculate}>Calculer</button>
+          )}
+          {text && (
+            <button type="button" className="abajad-secondary abajad-clear" onClick={() => setText('')}>
+              <Eraser size={16} aria-hidden="true" /> Effacer
+            </button>
+          )}
+        </div>
+      </section>
+
+      {unlocked && (
+        <section className="abajad-results" aria-live="polite" aria-label="Résultats">
+          <div className="abajad-cards">
+            <div className="abajad-card">
+              <p className="abajad-card-ar" lang="ar" dir="rtl">حساب الجمل التقليدي</p>
+              <p className="abajad-card-fr">Mashreqi (traditionnel)</p>
+              <p className="abajad-value" data-testid="abajad-mash">{fmt(stats.mash)}</p>
+            </div>
+            <div className="abajad-card">
+              <p className="abajad-card-ar" lang="ar" dir="rtl">المغربي</p>
+              <p className="abajad-card-fr">Maghrébi</p>
+              <p className="abajad-value" data-testid="abajad-magh">{fmt(stats.magh)}</p>
+            </div>
+          </div>
+          <p className="abajad-muted abajad-counts">
+            {hasText
+              ? `${fmt(stats.letterCount)} lettre${stats.letterCount > 1 ? 's' : ''} · ${fmt(stats.wordCount)} mot${stats.wordCount > 1 ? 's' : ''}`
+              : 'Saisissez ou chargez un texte arabe.'}
+          </p>
+
+          {hasText && (
+            <div className="glass-panel abajad-detail">
+              <button type="button" className="abajad-link" aria-expanded={showDetail} onClick={() => setShowDetail((v) => !v)}>
+                {showDetail ? 'Masquer le détail par lettre' : 'Voir le détail par lettre'}
+              </button>
+              {showDetail && (
+                <div className="abajad-table-wrap">
+                  <table className="abajad-table">
+                    <thead>
+                      <tr><th>Lettre</th><th>Nombre</th><th>Mashreqi</th><th>Maghrébi</th></tr>
+                    </thead>
+                    <tbody>
+                      {stats.letters.map((l) => (
+                        <tr key={l.letter}>
+                          <td className="abajad-letter" lang="ar">{l.letter}</td>
+                          <td>{fmt(l.count)}</td>
+                          <td>{l.count > 1 ? `${fmt(l.mash)} × ${fmt(l.count)} = ${fmt(l.mashTotal)}` : fmt(l.mash)}</td>
+                          <td>{l.count > 1 ? `${fmt(l.magh)} × ${fmt(l.count)} = ${fmt(l.maghTotal)}` : fmt(l.magh)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+          <p className="abajad-note">
+            Seules les lettres écrites comptent : voyelles, signes de récitation, alif suscrit, chiffres et ponctuation sont ignorés ;
+            <bdi lang="ar">ٱ</bdi> compte comme <bdi lang="ar">ا</bdi>, <bdi lang="ar">ة</bdi> comme <bdi lang="ar">ه</bdi>,{' '}
+            <bdi lang="ar">ى</bdi> et <bdi lang="ar">ئ</bdi> comme <bdi lang="ar">ي</bdi>, <bdi lang="ar">ؤ</bdi> comme <bdi lang="ar">و</bdi>.
+          </p>
+        </section>
+      )}
+    </div>
+  );
+}
