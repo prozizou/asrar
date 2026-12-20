@@ -1,3 +1,8 @@
+## SW v47.51 — Abajad : le Coran en chiffres
+
+- Abajad → **Le Coran en chiffres** : pour chacune des 114 sourates, le nombre de versets, de mots et de lettres et les valeurs abjad Mashreqi (حساب الجمل التقليدي), Maghrébi et de vos systèmes personnels, avec en tête le total du Coran entier (6 236 versets). Al-Fatiha : 7 versets, 29 mots, 139 lettres, 10 143 et 9 183.
+- Recherche d'une sourate par numéro ou par nom ; la Basmala en tête des sourates (2 à 114, sauf 9) peut être comptée ou non.
+
 ## SW v47.50 — Abajad : vos propres systèmes de valeurs
 
 - Abajad → **Ajouter mon système de valeurs** : un nom, puis la valeur de chacune des 33 lettres — les 28 lettres et ة, ى, ء, ؤ, ئ, qui ont ici leur propre valeur. Remplissage rapide à partir du Maghrébi, du Mashreqi ou tout à 0.

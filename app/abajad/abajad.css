@@ -149,3 +149,29 @@
   .app-dialog.abajad-editor-overlay { align-items: center; padding: 24px; }
   .abajad-editor { border-radius: 20px; }
 }
+
+/* Le Coran en chiffres (app/abajad/coran). */
+.abajad-header-link {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; min-height: 40px;
+  color: var(--accent); font-weight: 600; text-decoration: none;
+}
+.qs-total { padding: 14px 16px; margin-bottom: 14px; border-color: var(--accent); }
+.qs-tools { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.qs-list { list-style: none; margin: 0; padding: 0; }
+.qs-surah { padding: 12px 0 14px; border-bottom: 1px solid var(--glass-border); }
+.qs-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 8px; font-size: 1.05rem; font-weight: 700; color: var(--text-main); }
+.qs-title [lang="ar"] { font-family: 'Amiri', 'Noto Naskh Arabic', var(--font-ui); font-size: 1.2rem; }
+.qs-number {
+  min-width: 30px; height: 30px; padding: 0 6px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px; background: var(--surface-2); border: 1px solid var(--glass-border); color: var(--accent); font-size: .85rem;
+}
+.qs-en { font-size: .8rem; font-weight: 500; color: var(--text-dim); }
+.qs-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.qs-grid > div { grid-column: span 2; }
+.qs-grid > div { min-width: 0; padding: 6px 8px; border-radius: 10px; background: var(--surface-2); text-align: center; }
+.qs-grid dt { font-size: .72rem; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qs-grid dd { margin: 2px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-main); overflow-wrap: anywhere; }
+.qs-grid dd.qs-fr { margin: 0; font-size: .68rem; font-weight: 500; color: var(--text-muted); }
+.qs-grid .qs-value dd:not(.qs-fr) { color: var(--accent); }
+.qs-grid > div.qs-value { grid-column: span 3; }
+
