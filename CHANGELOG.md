@@ -1,3 +1,9 @@
+## SW v47.52 — Le Coran en chiffres : détail verset par verset
+
+- Un appui sur une sourate ouvre ses versets : texte, rang dans le Coran (الترتيب في القرآن), mots, lettres et valeurs Mashreqi, Maghrébi et de vos systèmes. Al-Fatiha : 786 / 1 026, 581, 618, 241, 836 / 1 076, 1 072 / 1 282, 6 009 / 4 359.
+- Les multiples de 19 (le nombre de lettres de la Basmala) ressortent en rouge, dans la liste des sourates comme dans les versets.
+- Le bouton « Retour aux sourates » et le retour d'Android ramènent à la liste.
+
 ## SW v47.51 — Abajad : le Coran en chiffres
 
 - Abajad → **Le Coran en chiffres** : pour chacune des 114 sourates, le nombre de versets, de mots et de lettres et les valeurs abjad Mashreqi (حساب الجمل التقليدي), Maghrébi et de vos systèmes personnels, avec en tête le total du Coran entier (6 236 versets). Al-Fatiha : 7 versets, 29 mots, 139 lettres, 10 143 et 9 183.

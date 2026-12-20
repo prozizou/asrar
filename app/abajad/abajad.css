@@ -175,3 +175,25 @@
 .qs-grid .qs-value dd:not(.qs-fr) { color: var(--accent); }
 .qs-grid > div.qs-value { grid-column: span 3; }
 
+
+/* Détail par verset et multiples de 19. */
+.qs-clickable { position: relative; }
+.qs-open {
+  display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; width: auto; min-height: 0;
+  margin: 0; padding: 0; border: none; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer;
+}
+.qs-open [lang="ar"] { font-family: 'Amiri', 'Noto Naskh Arabic', var(--font-ui); font-size: 1.2rem; }
+.qs-open, .qs-open:hover, .qs-open:active { transform: none; box-shadow: none; }
+.qs-clickable { cursor: pointer; border-radius: 12px; }
+.qs-clickable:active { background: var(--surface-2); }
+.qs-clickable:hover .qs-chevron { color: var(--accent); }
+.qs-chevron { color: var(--accent); }
+.qs-chevron { margin-left: auto; color: var(--text-muted); align-self: center; }
+.qs-surah-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.qs-surah-title [lang="ar"] { font-family: 'Amiri', 'Noto Naskh Arabic', var(--font-ui); }
+.qs-ayah-text {
+  margin: 0 0 8px; font-size: 1.15rem; line-height: 2; color: var(--text-main);
+  font-family: 'Amiri', 'Scheherazade New', 'Noto Naskh Arabic', var(--font-ui);
+}
+.qs-19, .qs-grid .qs-value dd .qs-19 { color: #ef4444; }
+[data-theme="light"] .qs-19 { color: #b91c1c; }
