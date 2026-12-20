@@ -1,3 +1,7 @@
+## SW v47.54 — Chercher un PM : copier un tronçon
+
+- Chaque résultat de « Chercher un PM dans le Coran » a son bouton **Copier** : le tronçon, le mot ou le verset trouvé (le passage surligné, avec ses voyelles) part dans le presse-papiers ; le bouton confirme « Copié ».
+
 ## SW v47.53 — Abajad : chercher un PM dans le Coran
 
 - Abajad → **Chercher un PM dans le Coran** : un nombre et un système (Maghrébi, Mashreqi ou personnel) donnent tous les mots, tronçons de verset (mots consécutifs), versets entiers et sourates entières de même valeur, le passage surligné dans son verset. Exemple : 644 en Maghrébi → 12 mots (يدخل × 8, فصدقت, فاعتزلون, تدمر, الوسواس).
