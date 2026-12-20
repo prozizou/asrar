@@ -9,7 +9,7 @@
 import './abajad.css';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, BarChart3, BookOpen, Eraser, Pencil, Plus } from 'lucide-react';
+import { ArrowLeft, BarChart3, BookOpen, Search, Eraser, Pencil, Plus } from 'lucide-react';
 import { useAccess } from '@/components/AccessProvider';
 import { PREMIUM_LEVEL } from '@/lib/access';
 import { abajadTextStats, divisorPairs, formatFactorization, stripLeadingBasmala } from '@/lib/abjad';
@@ -117,7 +117,10 @@ export default function AbajadPage() {
         <p className="abajad-eyebrow">Sciences traditionnelles</p>
         <h1 className="abajad-title">Abajad</h1>
         <p className="abajad-intro">Valeur abjad d’un verset, d’une sourate ou de n’importe quel texte arabe.</p>
-        <Link href="/abajad/coran" className="abajad-header-link"><BarChart3 size={17} aria-hidden="true" /> Le Coran en chiffres (toutes les sourates)</Link>
+        <div className="abajad-header-links">
+          <Link href="/abajad/coran" className="abajad-header-link"><BarChart3 size={17} aria-hidden="true" /> Le Coran en chiffres</Link>
+          <Link href="/abajad/recherche" className="abajad-header-link"><Search size={17} aria-hidden="true" /> Chercher un PM dans le Coran</Link>
+        </div>
       </header>
 
       <section className="glass-panel abajad-panel">
@@ -216,6 +219,11 @@ export default function AbajadPage() {
             <button type="button" className="abajad-secondary abajad-add-system" onClick={newSystem}>
               <Plus size={16} aria-hidden="true" /> Ajouter mon système de valeurs
             </button>
+          )}
+          {stats.magh > 0 && (
+            <Link className="abajad-header-link abajad-find-link" href={`/abajad/recherche?v=${stats.magh}&s=magh`}>
+              <Search size={16} aria-hidden="true" /> Chercher {fmt(stats.magh)} (Maghrébi) dans le Coran
+            </Link>
           )}
           <p className="abajad-muted abajad-counts">
             {hasText

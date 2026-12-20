@@ -1,3 +1,9 @@
+## SW v47.53 — Abajad : chercher un PM dans le Coran
+
+- Abajad → **Chercher un PM dans le Coran** : un nombre et un système (Maghrébi, Mashreqi ou personnel) donnent tous les mots, tronçons de verset (mots consécutifs), versets entiers et sourates entières de même valeur, le passage surligné dans son verset. Exemple : 644 en Maghrébi → 12 mots (يدخل × 8, فصدقت, فاعتزلون, تدمر, الوسواس).
+- Depuis un calcul, le lien « Chercher … (Maghrébi) dans le Coran » lance directement la recherche du total.
+- Les versets s'affichent avec la police coranique d'Al Qalam : tous les signes du texte Uthmani sont rendus, y compris sur les téléphones qui n'en ont pas.
+
 ## SW v47.52 — Le Coran en chiffres : détail verset par verset
 
 - Un appui sur une sourate ouvre ses versets : texte, rang dans le Coran (الترتيب في القرآن), mots, lettres et valeurs Mashreqi, Maghrébi et de vos systèmes. Al-Fatiha : 786 / 1 026, 581, 618, 241, 836 / 1 076, 1 072 / 1 282, 6 009 / 4 359.

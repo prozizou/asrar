@@ -9,7 +9,7 @@
 import '../abajad.css';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ChevronLeft } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, Search } from 'lucide-react';
 import { useAccess } from '@/components/AccessProvider';
 import { PREMIUM_LEVEL } from '@/lib/access';
 import { loadQuranUthmani } from '@/lib/quranUthmani';
@@ -168,6 +168,9 @@ export default function QuranStatsPage() {
             ? 'Chaque verset : rang dans le Coran, mots, lettres et valeurs abjad.'
             : 'Versets, mots, lettres et valeurs abjad de chaque sourate et du Coran entier. Touchez une sourate pour le détail de ses versets.'}
         </p>
+        {!openRow && (
+          <Link href="/abajad/recherche" className="abajad-header-link"><Search size={17} aria-hidden="true" /> Chercher un PM dans le Coran</Link>
+        )}
       </header>
 
       {access === 'denied' && (

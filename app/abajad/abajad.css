@@ -2,6 +2,13 @@
    Même chrome que le reste de l'app (.container/.glass-panel/.back-btn) et
    mêmes jetons de design globaux (--accent, --surface-2, --text-*, …). */
 
+/* Police coranique d'Al Qalam (tous les signes du texte Uthmani : ٱ, ۡ, ۚ…),
+   téléchargée seulement quand un verset s'affiche. */
+@font-face {
+  font-family: 'Abajad Quran'; font-style: normal; font-weight: 400 700;
+  font-display: swap; src: url('/fonts/ScheherazadeNew-Bold.ttf') format('truetype');
+}
+
 .abajad-page { max-width: 720px; }
 .abajad-header { margin-bottom: 16px; }
 .abajad-eyebrow { margin: 0; font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
@@ -192,8 +199,32 @@
 .qs-surah-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .qs-surah-title [lang="ar"] { font-family: 'Amiri', 'Noto Naskh Arabic', var(--font-ui); }
 .qs-ayah-text {
-  margin: 0 0 8px; font-size: 1.15rem; line-height: 2; color: var(--text-main);
-  font-family: 'Amiri', 'Scheherazade New', 'Noto Naskh Arabic', var(--font-ui);
+  margin: 0 0 8px; font-size: 1.2rem; line-height: 2.1; color: var(--text-main); font-weight: 400;
+  font-family: 'Abajad Quran', 'Scheherazade New', 'Noto Naskh Arabic', var(--font-ui);
 }
 .qs-19, .qs-grid .qs-value dd .qs-19 { color: #ef4444; }
 [data-theme="light"] .qs-19 { color: #b91c1c; }
+
+/* Chercher un PM dans le Coran (app/abajad/recherche). */
+.abajad-header-links { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.qsr-row { display: flex; align-items: flex-end; gap: 10px; margin: 6px 0 8px; }
+.qsr-field { flex: 1; }
+.qsr-field input { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.qsr-go { flex: 0 0 auto; width: auto; margin: 0; display: inline-flex; align-items: center; gap: 6px; }
+.qsr-go:disabled { opacity: .55; cursor: default; }
+.qsr-results { margin-top: 16px; }
+.qsr-summary { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--glass-border); font-weight: 600; text-align: center; }
+.qsr-section { margin-bottom: 22px; }
+.qsr-title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 1.05rem; color: var(--text-main); }
+.qsr-count { padding: 1px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--glass-border); color: var(--accent); font-size: .8rem; }
+.qsr-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; padding: 0; direction: rtl; }
+.qsr-chips li { padding: 3px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--glass-border); font-size: .9rem; }
+.qsr-chips [lang="ar"] { font-family: 'Amiri', 'Noto Naskh Arabic', var(--font-ui); font-size: 1.05rem; }
+.qsr-list { list-style: none; margin: 0; padding: 0; }
+.qsr-item { padding: 8px 0; border-bottom: 1px solid var(--glass-border); }
+.qsr-ref { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 4px; font-size: .78rem; color: var(--text-dim); }
+.qsr-ref [lang="ar"] { font-family: 'Amiri', 'Noto Naskh Arabic', var(--font-ui); font-size: .95rem; color: var(--accent); }
+.qs-ayah-text span, .qs-ayah-text mark { font-family: inherit; }
+.qsr-mark { background: none; color: var(--accent); font-weight: 700; }
+.qsr-more { width: 100%; margin-top: 10px; }
+.abajad-find-link { display: flex; justify-content: center; margin: 8px 0 0; }
