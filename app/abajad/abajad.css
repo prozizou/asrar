@@ -95,3 +95,57 @@
   .abajad-quran-fields { grid-template-columns: minmax(0, 1fr); }
   .abajad-value { font-size: 1.6rem; }
 }
+
+/* Systèmes de valeurs personnels : cartes, bouton d'ajout, éditeur. */
+.abajad-card-custom { position: relative; }
+.abajad-card-custom .abajad-card-ar { overflow-wrap: anywhere; padding: 0 22px; }
+.abajad-card-edit {
+  position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; min-height: 0; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center; border-radius: 10px;
+  border: none; background: transparent; color: var(--text-dim); cursor: pointer;
+}
+.abajad-card-edit:hover { color: var(--accent); }
+.abajad-add-system { width: 100%; margin-top: 12px; }
+.abajad-switch { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.abajad-switch-btn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.app-dialog.abajad-editor-overlay {
+  display: flex; align-items: flex-end; justify-content: center; padding: 0; background: rgba(0, 0, 0, .55);
+}
+.abajad-editor {
+  width: 100%; max-width: 560px; max-height: 92dvh; overflow-y: auto; box-sizing: border-box;
+  padding: 18px 16px calc(18px + var(--sab, 0px)); border-radius: 20px 20px 0 0;
+  background: var(--bg-deep); border: 1px solid var(--glass-border);
+}
+.abajad-editor-title { margin: 0 0 12px; font-family: var(--font-display); font-size: 1.2rem; color: var(--text-main); }
+.abajad-editor-name {
+  width: 100%; box-sizing: border-box; min-height: 44px; padding: 8px 12px; border-radius: 12px;
+  border: 1px solid var(--glass-border); background: var(--surface-2); color: var(--text-main); font: inherit; outline: none;
+}
+.abajad-editor-name:focus { border-color: var(--accent); }
+.abajad-editor-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0; font-size: .8rem; color: var(--text-dim); }
+.abajad-chip {
+  width: auto; flex: 0 0 auto; margin: 0;
+  min-height: 34px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--glass-border);
+  background: var(--surface-2); color: var(--text-main); font: inherit; font-size: .8rem; cursor: pointer;
+}
+.abajad-editor-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 8px; }
+.abajad-editor-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.abajad-editor-letter { font-size: 1.35rem; line-height: 1.5; color: var(--accent); font-family: 'Amiri', 'Noto Naskh Arabic', var(--font-ui); }
+.abajad-editor-cell input {
+  width: 100%; box-sizing: border-box; min-height: 40px; padding: 6px 4px; text-align: center;
+  border: none; border-bottom: 1px solid var(--glass-border); border-radius: 0; background: transparent;
+  color: var(--text-main); font: inherit; font-variant-numeric: tabular-nums; outline: none;
+}
+.abajad-editor-cell input:focus { border-bottom-color: var(--accent); }
+.abajad-editor-actions { display: flex; gap: 10px; margin-top: 16px; }
+.abajad-editor-actions .abajad-primary { flex: 1; margin: 0; }
+.abajad-editor-actions .abajad-secondary { width: auto; flex: 0 0 auto; margin: 0; }
+.abajad-danger { width: auto; margin: 0; }
+.abajad-editor-delete { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; font-size: .85rem; color: var(--text-dim); }
+.abajad-danger { min-height: 36px; padding: 6px 14px; border-radius: 10px; border: none; background: #c2410c; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.abajad-delete-link { display: block; margin: 12px auto 0; color: #e0607a; }
+@media (min-width: 600px) {
+  .app-dialog.abajad-editor-overlay { align-items: center; padding: 24px; }
+  .abajad-editor { border-radius: 20px; }
+}

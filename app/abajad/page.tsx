@@ -8,12 +8,14 @@
 // résultats suivent la saisie en direct.
 import './abajad.css';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
-import { ArrowLeft, BookOpen, Eraser } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, BookOpen, Eraser, Pencil, Plus } from 'lucide-react';
 import { useAccess } from '@/components/AccessProvider';
 import { PREMIUM_LEVEL } from '@/lib/access';
 import { abajadTextStats, divisorPairs, formatFactorization, stripLeadingBasmala } from '@/lib/abjad';
 import { loadQuranUthmani } from '@/lib/quranUthmani';
+import { deleteSystem, loadSystems, MAX_SYSTEMS, newSystemId, saveSystem, systemTotal, valuesFrom } from '@/lib/abajadSystems';
+import SystemEditor, { type AbajadSystem } from './SystemEditor';
 
 type Ayah = { numberInSurah: number; text: string };
 type Surah = { number: number; name: string; englishName: string; ayahs: Ayah[] };
@@ -31,7 +33,15 @@ export default function AbajadPage() {
   const [showDetail, setShowDetail] = useState(false);
   const [showPairs, setShowPairs] = useState(false);
   // Le poids mystique (PM) de l'app se compte en Maghrébi (calculatePoidsMystique).
-  const [pairsSystem, setPairsSystem] = useState<'magh' | 'mash'>('magh');
+  // 'magh' | 'mash' | id d'un système personnel.
+  const [pairsSystem, setPairsSystem] = useState<string>('magh');
+
+  // Systèmes de valeurs personnels (lib/abajadSystems.js, gardés sur l'appareil).
+  const [systems, setSystems] = useState<AbajadSystem[]>([]);
+  const [editing, setEditing] = useState<{ system: AbajadSystem; isNew: boolean } | null>(null);
+  useEffect(() => {
+    setSystems(loadSystems() as AbajadSystem[]);
+  }, []);
 
   const [surahs, setSurahs] = useState<Surah[] | null>(null);
   const [quranState, setQuranState] = useState<'idle' | 'loading' | 'error'>('idle');
@@ -75,7 +85,29 @@ export default function AbajadPage() {
   }
 
   const hasText = stats.letterCount > 0;
-  const pmTotal = pairsSystem === 'magh' ? stats.magh : stats.mash;
+  const customTotals = useMemo(
+    () => systems.map((sys) => ({ ...sys, total: systemTotal(text, sys.values) as number })),
+    [systems, text],
+  );
+  const totalsForPairs: { key: string; label: string; value: number }[] = [
+    { key: 'magh', label: 'Maghrébi', value: stats.magh },
+    { key: 'mash', label: 'Mashreqi', value: stats.mash },
+    ...customTotals.map((c) => ({ key: c.id, label: c.name, value: c.total })),
+  ];
+  const pmTotal = (totalsForPairs.find((t) => t.key === pairsSystem) || totalsForPairs[0]).value;
+
+  function newSystem() {
+    setEditing({ system: { id: newSystemId(), name: '', values: valuesFrom('maghrebi') }, isNew: true });
+  }
+  function onSaveSystem(sys: AbajadSystem) {
+    setSystems(saveSystem(sys) as AbajadSystem[]);
+    setEditing(null);
+  }
+  function onDeleteSystem(id: string) {
+    setSystems(deleteSystem(id) as AbajadSystem[]);
+    if (pairsSystem === id) setPairsSystem('magh');
+    setEditing(null);
+  }
   const pairs = useMemo(() => (showPairs ? (divisorPairs(pmTotal) as [number, number][]) : []), [showPairs, pmTotal]);
 
   return (
@@ -163,7 +195,27 @@ export default function AbajadPage() {
               <p className="abajad-card-fr">Maghrébi</p>
               <p className="abajad-value" data-testid="abajad-magh">{fmt(stats.magh)}</p>
             </div>
+            {customTotals.map((c) => (
+              <div className="abajad-card abajad-card-custom" key={c.id}>
+                <p className="abajad-card-ar" dir="auto">{c.name}</p>
+                <p className="abajad-card-fr">Système personnel</p>
+                <p className="abajad-value" data-testid="abajad-custom">{fmt(c.total)}</p>
+                <button
+                  type="button"
+                  className="abajad-card-edit"
+                  aria-label={`Modifier le système ${c.name}`}
+                  onClick={() => setEditing({ system: c, isNew: false })}
+                >
+                  <Pencil size={15} aria-hidden="true" />
+                </button>
+              </div>
+            ))}
           </div>
+          {systems.length < MAX_SYSTEMS && (
+            <button type="button" className="abajad-secondary abajad-add-system" onClick={newSystem}>
+              <Plus size={16} aria-hidden="true" /> Ajouter mon système de valeurs
+            </button>
+          )}
           <p className="abajad-muted abajad-counts">
             {hasText
               ? `${fmt(stats.letterCount)} lettre${stats.letterCount > 1 ? 's' : ''} · ${fmt(stats.wordCount)} mot${stats.wordCount > 1 ? 's' : ''}`
@@ -178,7 +230,7 @@ export default function AbajadPage() {
               {showPairs && (
                 <>
                   <div className="abajad-switch" role="radiogroup" aria-label="Total à décomposer">
-                    {([['magh', 'Maghrébi', stats.magh], ['mash', 'Mashreqi', stats.mash]] as const).map(([key, label, value]) => (
+                    {totalsForPairs.map(({ key, label, value }) => (
                       <button
                         key={key}
                         type="button"
@@ -187,7 +239,7 @@ export default function AbajadPage() {
                         className={'abajad-switch-btn' + (pairsSystem === key ? ' is-active' : '')}
                         onClick={() => setPairsSystem(key)}
                       >
-                        {label} · {fmt(value)}
+                        <bdi>{label}</bdi> · {fmt(value)}
                       </button>
                     ))}
                   </div>
@@ -241,9 +293,20 @@ export default function AbajadPage() {
           <p className="abajad-note">
             Seules les lettres écrites comptent : voyelles, signes de récitation, alif suscrit, chiffres et ponctuation sont ignorés ;
             <bdi lang="ar">ٱ</bdi> compte comme <bdi lang="ar">ا</bdi>, <bdi lang="ar">ة</bdi> comme <bdi lang="ar">ه</bdi>,{' '}
-            <bdi lang="ar">ى</bdi> et <bdi lang="ar">ئ</bdi> comme <bdi lang="ar">ي</bdi>, <bdi lang="ar">ؤ</bdi> comme <bdi lang="ar">و</bdi>.
+            <bdi lang="ar">ى</bdi> et <bdi lang="ar">ئ</bdi> comme <bdi lang="ar">ي</bdi>, <bdi lang="ar">ؤ</bdi> comme <bdi lang="ar">و</bdi>{' '}
+            dans les deux systèmes intégrés ; vos propres systèmes leur donnent la valeur que vous avez choisie.
           </p>
         </section>
+      )}
+
+      {editing && (
+        <SystemEditor
+          system={editing.system}
+          isNew={editing.isNew}
+          onSave={onSaveSystem}
+          onDelete={onDeleteSystem}
+          onClose={() => setEditing(null)}
+        />
       )}
     </div>
   );

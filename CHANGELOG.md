@@ -1,3 +1,8 @@
+## SW v47.50 — Abajad : vos propres systèmes de valeurs
+
+- Abajad → **Ajouter mon système de valeurs** : un nom, puis la valeur de chacune des 33 lettres — les 28 lettres et ة, ى, ء, ؤ, ئ, qui ont ici leur propre valeur. Remplissage rapide à partir du Maghrébi, du Mashreqi ou tout à 0.
+- Chaque système s'affiche en carte à côté des deux systèmes intégrés (crayon pour le modifier ou le supprimer) et peut être décomposé comme eux. Les systèmes sont gardés sur l'appareil (jusqu'à 20).
+
 ## SW v47.49 — Abajad : décomposition du total
 
 - Abajad → **Décomposer le total** : le total (Maghrébi par défaut, ou Mashreqi) est donné en facteurs premiers (1 026 = 2 × 3³ × 19) et en tous ses produits a × b, du plus petit facteur au plus grand (2 × 513, 3 × 342 … 513 × 2). Un total premier est signalé comme tel.
