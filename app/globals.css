@@ -821,6 +821,11 @@ img, svg:not(.lucide), video { max-width: 100%; height: auto; }
 .nug-address { display: block; margin-top: 8px; padding: 10px; border-radius: 10px; text-align: center;
   font-weight: 700; letter-spacing: .02em; background: rgba(255,255,255,.08); color: #fff; }
 .nug-tip { display: block; margin-top: 6px; font-size: .85rem; color: #cfd8dc; }
+.nug-bridge { margin: 0 0 18px; }
+.nug-btn-main { padding: 18px; font-size: 1.1rem; text-align: center; }
+.nug-bridge .nug-tip { margin: 10px 0 6px !important; }
+.nug-link { width: auto; margin: 4px auto 0; padding: 8px; background: none; border: 0; color: #cfd8dc; text-decoration: underline; font: inherit; font-size: .88rem; cursor: pointer; }
+.nug-link:hover { transform: none; box-shadow: none; }
 
 /* ═══════════════════════════════════════════════════════════════════════
    Bottom sheet de connexion (components/AuthProvider.js LoginScreen)

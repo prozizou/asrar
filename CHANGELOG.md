@@ -1,3 +1,9 @@
+## SW v47.55 — Ancienne application Android : passage en un appui
+
+- L'écran de l'ancienne application propose un seul bouton, **« Passer à la nouvelle ASRAR PRO »**, qui ouvre le navigateur sans rien copier. Il vise asrarpro.com (sans « www »), adresse que l'ancienne application ne réclame pas.
+- Page relais asrarpro.com/decouvrir/passer-au-web : 1. désinstaller l'ancienne application (Play Store) ; 2. installer la nouvelle (www.asrarpro.com/installer, qui reste alors dans le navigateur).
+- Tout le reste de asrarpro.com renvoie vers www.asrarpro.com. Tant que asrarpro.com n'est pas relié au site dans Vercel, l'écran garde l'ancien parcours (copier l'adresse), qui reste aussi en repli (« Le navigateur ne s'ouvre pas ? »).
+
 ## SW v47.54 — Chercher un PM : copier un tronçon
 
 - Chaque résultat de « Chercher un PM dans le Coran » a son bouton **Copier** : le tronçon, le mot ou le verset trouvé (le passage surligné, avec ses voyelles) part dans le presse-papiers ; le bouton confirme « Copié ».
