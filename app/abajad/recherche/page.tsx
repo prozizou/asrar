@@ -7,7 +7,7 @@
 import '../abajad.css';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Search } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Search } from 'lucide-react';
 import { useAccess } from '@/components/AccessProvider';
 import { PREMIUM_LEVEL } from '@/lib/access';
 import { loadQuranUthmani } from '@/lib/quranUthmani';
@@ -29,7 +29,51 @@ type Result = {
 const PAGE = 30;
 const fmt = (n: number) => n.toLocaleString('fr-FR');
 
-function VerseCard({ verse, marks }: { verse: Verse; marks: Set<number> }) {
+// Texte surligné d'un verset : les passages marqués consécutifs, séparés par « … ».
+function markedText(verse: Verse, marks: Set<number>) {
+  const runs: string[] = [];
+  let run = '';
+  verse.tokens.forEach((t, i) => {
+    if (marks.has(i)) run += t;
+    else if (run) { runs.push(run.trim()); run = ''; }
+  });
+  if (run) runs.push(run.trim());
+  return runs.filter(Boolean).join(' … ');
+}
+
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Navigateur sans accès au presse-papiers (WebView ancienne, http) : copie à l'ancienne.
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch {}
+    ta.remove();
+    return ok;
+  }
+}
+
+function VerseCard({ verse, marks, kind }: { verse: Verse; marks: Set<number>; kind: 'mot' | 'tronçon' | 'verset' }) {
+  const [copied, setCopied] = useState<'ok' | 'fail' | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  async function onCopy() {
+    const ok = await copyText(markedText(verse, marks));
+    setCopied(ok ? 'ok' : 'fail');
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(null), 2000);
+  }
+
+  const label = kind === 'mot' ? (marks.size > 1 ? 'Copier les mots' : 'Copier le mot') : `Copier le ${kind}`;
   return (
     <li className="qsr-item">
       <p className="qsr-ref">
@@ -39,6 +83,15 @@ function VerseCard({ verse, marks }: { verse: Verse; marks: Set<number> }) {
       <p className="qs-ayah-text" lang="ar" dir="rtl">
         {verse.tokens.map((t, i) => (marks.has(i) ? <mark key={i} className="qsr-mark">{t}</mark> : <span key={i}>{t}</span>))}
       </p>
+      <button
+        type="button"
+        className={'qsr-copy' + (copied === 'ok' ? ' is-done' : '')}
+        aria-label={`${label}, sourate ${verse.surah} verset ${verse.ayah}`}
+        onClick={onCopy}
+      >
+        {copied === 'ok' ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+        <span aria-live="polite">{copied === 'ok' ? 'Copié' : copied === 'fail' ? 'Copie impossible' : label}</span>
+      </button>
     </li>
   );
 }
@@ -224,7 +277,7 @@ export default function QuranValueSearchPage() {
             <ol className="qsr-list" data-testid="qsr-words">
               {result.words.slice(0, shown.words).map((w) => {
                 const verse = verseOf(w.v);
-                return <VerseCard key={w.v} verse={verse} marks={new Set(w.idx.map((k) => verse.wordTokens[k]))} />;
+                return <VerseCard key={w.v} kind="mot" verse={verse} marks={new Set(w.idx.map((k) => verse.wordTokens[k]))} />;
               })}
             </ol>
           </Section>
@@ -233,7 +286,7 @@ export default function QuranValueSearchPage() {
             <ol className="qsr-list" data-testid="qsr-verses">
               {result.verses.slice(0, shown.verses).map((v) => {
                 const verse = verseOf(v);
-                return <VerseCard key={v} verse={verse} marks={new Set(verse.tokens.map((_, i) => i))} />;
+                return <VerseCard key={v} kind="verset" verse={verse} marks={new Set(verse.tokens.map((_, i) => i))} />;
               })}
             </ol>
           </Section>
@@ -241,7 +294,7 @@ export default function QuranValueSearchPage() {
           <Section title="Tronçons de verset" count={result.segments.length} shown={shown.segments} onMore={() => setShown((x) => ({ ...x, segments: x.segments + PAGE }))}>
             <ol className="qsr-list" data-testid="qsr-segments">
               {result.segments.slice(0, shown.segments).map((s) => (
-                <VerseCard key={`${s.v}-${s.from}-${s.to}`} verse={verseOf(s.v)} marks={segMarks(s.v, s.from, s.to)} />
+                <VerseCard key={`${s.v}-${s.from}-${s.to}`} kind="tronçon" verse={verseOf(s.v)} marks={segMarks(s.v, s.from, s.to)} />
               ))}
             </ol>
           </Section>

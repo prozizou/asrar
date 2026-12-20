@@ -29,7 +29,9 @@ export default function PwaGate({ children }) {
     // met RIEN en cache (l'app n'a pas de mode hors-ligne : tout dépend de
     // Firebase/des API) — il ne sert qu'à satisfaire les critères
     // d'installabilité PWA.
-    if ('serviceWorker' in navigator) {
+    // Pas sur asrarpro.com (sans www) : simple page relais de l'ancien APK
+    // (lib/pwaMigration.js), dont /sw.js n'est pas servi (renvoi vers www).
+    if ('serviceWorker' in navigator && location.hostname !== 'asrarpro.com') {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
 
       // public/sw.js appelle self.skipWaiting() + clients.claim() : un

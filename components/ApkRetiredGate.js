@@ -10,18 +10,38 @@
 //      installé, Android lui renvoie tout lien www.asrarpro.com ;
 //   2. désinstaller cet APK (fiche Play Store, bouton « Désinstaller ») ;
 //   3. ouvrir ASRAR PRO depuis l'écran d'accueil.
-import { Copy, Check, Globe, Trash2 } from 'lucide-react';
+//
+// Passerelle en un appui : quand asrarpro.com (sans www) répond lui-même
+// (sonde BRIDGE_PROBE_URL), un seul bouton ouvre la page relais dans le
+// navigateur — l'APK ne réclame que www. Le parcours « copier l'adresse »
+// reste en repli (et tant que la passerelle n'est pas en service).
+import { Copy, Check, Globe, Trash2, ExternalLink } from 'lucide-react';
 import Modal from './Modal';
 import { useEffect, useState } from 'react';
 import { isNativeApp } from '@/lib/externalWindow';
-import { SHORT_ADDRESS, marketUrl } from '@/lib/pwaMigration';
+import { SHORT_ADDRESS, marketUrl, BRIDGE_PROBE_URL, BRIDGE_URL, bridgeReady } from '@/lib/pwaMigration';
 
 export default function ApkRetiredGate() {
   const [native, setNative] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
 
+  const [bridge, setBridge] = useState(false);
+  const [showManual, setShowManual] = useState(false);
+
   useEffect(() => { setNative(isNativeApp()); }, []);
+
+  useEffect(() => {
+    if (!native) return undefined;
+    let alive = true;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = setTimeout(() => ctrl?.abort(), 6000);
+    fetch(BRIDGE_PROBE_URL, { cache: 'no-store', signal: ctrl?.signal })
+      .then((res) => { if (alive) setBridge(bridgeReady(res.url, res.ok)); })
+      .catch(() => {})
+      .finally(() => clearTimeout(timer));
+    return () => { alive = false; clearTimeout(timer); ctrl?.abort(); };
+  }, [native]);
 
   if (!native) return null;
 
@@ -43,6 +63,20 @@ export default function ApkRetiredGate() {
           Cette application Android n&apos;est plus disponible. La nouvelle ASRAR PRO garde le même compte, les mêmes
           contenus et vos abonnements.
         </p>
+        {bridge && (
+          <div className="nug-bridge">
+            <a className="nug-btn nug-btn-main" href={BRIDGE_URL}>
+              <ExternalLink size={18} aria-hidden="true" style={{ verticalAlign: -3 }} /> Passer à la nouvelle ASRAR PRO
+            </a>
+            <p className="nug-tip">Le navigateur s’ouvre : suivez les deux étapes (désinstaller celle-ci, installer la nouvelle).</p>
+            {!showManual && (
+              <button type="button" className="nug-link" onClick={() => setShowManual(true)}>
+                Le navigateur ne s’ouvre pas ?
+              </button>
+            )}
+          </div>
+        )}
+        {(!bridge || showManual) && (
         <ol className="nug-steps">
           <li>
             <b>Installer la nouvelle application</b> : copiez l&apos;adresse, ouvrez <b>Chrome</b> et collez-la dans
@@ -65,6 +99,7 @@ export default function ApkRetiredGate() {
           </li>
           <li><b>Ouvrir ASRAR PRO</b> depuis l&apos;écran d&apos;accueil et vous connecter.</li>
         </ol>
+        )}
       </div>
     </Modal>
   );

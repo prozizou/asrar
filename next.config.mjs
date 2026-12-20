@@ -13,6 +13,9 @@ if (!appVersion) throw new Error('Version du service worker introuvable.');
 // vers les routes React, pour que TOUS les liens déjà partagés continuent de
 // fonctionner.
 
+// Hôte de la passerelle APK (= BRIDGE_HOST de lib/pwaMigration.js).
+const BRIDGE_HOST = 'asrarpro.com';
+
 // Anciennes pages statiques → nouvelles routes SPA.
 // Le Marché vit sur /marche (l'accueil / renvoie au menu, app/page.tsx).
 const LEGACY = [
@@ -126,6 +129,15 @@ const nextConfig = {
         source: '/fonts/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400' }],
       },
+      // Sonde de la passerelle APK (lib/pwaMigration.js) : lue depuis l'APK
+      // (www) sur asrarpro.com, jamais mise en cache.
+      {
+        source: '/apk-bridge.json',
+        headers: [
+          { key: 'Access-Control-Allow-Origin', value: '*' },
+          { key: 'Cache-Control', value: 'no-store' },
+        ],
+      },
       // Assets statiques de l'app (logos, icônes) : cache long + revalidation.
       {
         source: '/assets/:path*',
@@ -145,6 +157,16 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      // Adresse sans « www » : passerelle de l'ancien APK (lib/pwaMigration.js,
+      // BRIDGE_*). Seules la page relais, sa sonde et ses fichiers y sont servis ;
+      // tout le reste renvoie vers www.asrarpro.com, l'adresse unique du site.
+      { source: '/', has: [{ type: 'host', value: BRIDGE_HOST }], destination: 'https://www.asrarpro.com/', permanent: false },
+      {
+        source: '/:path((?!_next/|assets/|fonts/|decouvrir/passer-au-web|apk-bridge\\.json|favicon|icon|apple-touch|manifest\\.json).*)',
+        has: [{ type: 'host', value: BRIDGE_HOST }],
+        destination: 'https://www.asrarpro.com/:path',
+        permanent: false,
+      },
       // L'application s'ouvre sur le menu ; les anciens liens produit/boutique
       // (/?item=, /?shop=) vont au Marché. Next conserve la chaîne de requête.
       // Fait ici (307 côté serveur) plutôt que dans app/page.tsx, dont la
