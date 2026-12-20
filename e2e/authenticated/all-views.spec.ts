@@ -178,13 +178,13 @@ for (const kind of ['product', 'secret']) {
 test('les modules retirés ne réapparaissent pas dans les favoris, les récents ou la recherche', async ({ page, login }) => {
   await login('free');
   await page.evaluate(() => {
-    for (const key of ['asrar_favorite_modules', 'asrar_recent_modules']) localStorage.setItem(key, JSON.stringify(['/abajad', '/thalsams', '/formation']));
+    for (const key of ['asrar_favorite_modules', 'asrar_recent_modules']) localStorage.setItem(key, JSON.stringify(['/thalsams', '/formation']));
   });
   await page.goto('/menu');
-  await expect(page.locator('a[href="/abajad"], a[href="/thalsams"], a[href="/formation"]')).toHaveCount(0);
+  await expect(page.locator('a[href="/thalsams"], a[href="/formation"]')).toHaveCount(0);
   const search = page.getByRole('searchbox', { name: 'Rechercher un module' });
-  for (const term of ['Abajad', 'Thalsams', 'Formation']) {
+  for (const term of ['Thalsams', 'Formation']) {
     await search.fill(term);
-    await expect(page.locator('a[href="/abajad"], a[href="/thalsams"], a[href="/formation"]')).toHaveCount(0);
+    await expect(page.locator('a[href="/thalsams"], a[href="/formation"]')).toHaveCount(0);
   }
 });

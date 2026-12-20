@@ -16,8 +16,8 @@ const CASES: Array<[string, string]> = [
   ['/marche/marche.html', '/marche'],
   ['/menu/marche', '/marche'],
   ['/asrar/asrar.html', '/asrar'],
-  ['/abajad/abajad.html', '/menu/outils'],
-  ['/abajad', '/menu/outils'],
+  ['/abajad/abajad.html', '/abajad'], // module Abajad rétabli (2026-12-20)
+  ['/abjad', '/abajad'],
   ['/thalsams', '/menu/outils'],
   ['/formation', '/menu/ressources'],
   ['/formation/formation.html', '/menu/ressources'],

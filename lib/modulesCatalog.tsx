@@ -15,7 +15,7 @@ import type { ReactNode } from 'react';
 import {
   Scroll, Globe, Sparkles, Users, Wand2, BookOpen, Gift,
   Feather, Grid3x3, Hash, Moon, Layers, Calendar, Video, MessagesSquare,
-  Store, ShoppingBag, ClipboardList,
+  Store, ShoppingBag, ClipboardList, Calculator,
 } from 'lucide-react';
 
 export interface ModuleTile {
@@ -81,6 +81,7 @@ const RAW_CATEGORIES: ModuleCategory[] = [
     items: [
       { icon: <Feather {...ICON} />, label: 'Al Qalam', desc: 'Verset en calligraphie', href: '/alqalam', keywords: ['calligraphie', 'ecriture', 'qalam', 'verset'] },
       { icon: <Grid3x3 {...ICON} />, label: 'Géomancie', desc: 'Tirage géomantique', href: '/geomancie', keywords: ['tourab', 'tirage', 'raml', 'khatt'] },
+      { icon: <Calculator {...ICON} />, label: 'Abajad', desc: 'Valeur abjad d’un texte arabe', href: '/abajad', keywords: ['abjad', 'abajad', 'jumal', 'hisab', 'valeur', 'verset', 'sourate', 'coran', 'numerologie', 'maghrebi', 'mashreqi'] },
       { icon: <Hash {...ICON} />, label: 'Hatims', desc: 'Carrés numériques', href: '/wafq/carre', keywords: ['carre magique', 'kanzou', 'wafq', 'carres numeriques', 'export word', 'word'] },
     ],
   },

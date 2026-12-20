@@ -15,9 +15,9 @@ import { test, expect } from '@playwright/test';
 // Un échantillon volontairement large : modules gratuits, modules premium, et
 // les 4 tuiles masquées du menu (2026-09-02) — toutes doivent réagir pareil.
 const ROUTES = [
-  '/', '/menu', '/asrar', '/abajad', '/planete', '/combinaisons',
+  '/', '/menu', '/asrar', '/planete', '/combinaisons',
   '/zikr', '/visio', '/asrar-chat', '/rouwhania', '/bibliotheque', '/parrainage', '/notifications', '/compte', '/commandes',
-  '/alqalam', '/geomancie', // premium
+  '/alqalam', '/geomancie', '/abajad', // premium
   '/thalsams', '/wafq', '/tafsir', '/formation', '/wafq/carre', // modules retirés redirigés, outils restants protégés
 ];
 

@@ -1,3 +1,39 @@
+## SW v47.53 — Abajad : chercher un PM dans le Coran
+
+- Abajad → **Chercher un PM dans le Coran** : un nombre et un système (Maghrébi, Mashreqi ou personnel) donnent tous les mots, tronçons de verset (mots consécutifs), versets entiers et sourates entières de même valeur, le passage surligné dans son verset. Exemple : 644 en Maghrébi → 12 mots (يدخل × 8, فصدقت, فاعتزلون, تدمر, الوسواس).
+- Depuis un calcul, le lien « Chercher … (Maghrébi) dans le Coran » lance directement la recherche du total.
+- Les versets s'affichent avec la police coranique d'Al Qalam : tous les signes du texte Uthmani sont rendus, y compris sur les téléphones qui n'en ont pas.
+
+## SW v47.52 — Le Coran en chiffres : détail verset par verset
+
+- Un appui sur une sourate ouvre ses versets : texte, rang dans le Coran (الترتيب في القرآن), mots, lettres et valeurs Mashreqi, Maghrébi et de vos systèmes. Al-Fatiha : 786 / 1 026, 581, 618, 241, 836 / 1 076, 1 072 / 1 282, 6 009 / 4 359.
+- Les multiples de 19 (le nombre de lettres de la Basmala) ressortent en rouge, dans la liste des sourates comme dans les versets.
+- Le bouton « Retour aux sourates » et le retour d'Android ramènent à la liste.
+
+## SW v47.51 — Abajad : le Coran en chiffres
+
+- Abajad → **Le Coran en chiffres** : pour chacune des 114 sourates, le nombre de versets, de mots et de lettres et les valeurs abjad Mashreqi (حساب الجمل التقليدي), Maghrébi et de vos systèmes personnels, avec en tête le total du Coran entier (6 236 versets). Al-Fatiha : 7 versets, 29 mots, 139 lettres, 10 143 et 9 183.
+- Recherche d'une sourate par numéro ou par nom ; la Basmala en tête des sourates (2 à 114, sauf 9) peut être comptée ou non.
+
+## SW v47.50 — Abajad : vos propres systèmes de valeurs
+
+- Abajad → **Ajouter mon système de valeurs** : un nom, puis la valeur de chacune des 33 lettres — les 28 lettres et ة, ى, ء, ؤ, ئ, qui ont ici leur propre valeur. Remplissage rapide à partir du Maghrébi, du Mashreqi ou tout à 0.
+- Chaque système s'affiche en carte à côté des deux systèmes intégrés (crayon pour le modifier ou le supprimer) et peut être décomposé comme eux. Les systèmes sont gardés sur l'appareil (jusqu'à 20).
+
+## SW v47.49 — Abajad : décomposition du total
+
+- Abajad → **Décomposer le total** : le total (Maghrébi par défaut, ou Mashreqi) est donné en facteurs premiers (1 026 = 2 × 3³ × 19) et en tous ses produits a × b, du plus petit facteur au plus grand (2 × 513, 3 × 342 … 513 × 2). Un total premier est signalé comme tel.
+
+## SW v47.48 — Nouveau module Abajad (Sciences traditionnelles)
+
+- Menu Sciences traditionnelles → **Abajad** : valeur abjad de n'importe quel texte arabe, dans les deux systèmes — حساب الجمل التقليدي (Mashreqi, Basmala = 786) et المغربي (Maghrébi, Basmala = 1026) —, avec le nombre de lettres et de mots et le détail lettre par lettre.
+- Un verset ou une sourate entière se charge directement depuis le Coran (texte Uthmani, Basmala en option) ; voyelles, signes de récitation et numéros de versets sont ignorés, ٱ compte comme ا.
+- Accès premium (formule 1 an), comme Al Qalam, Géomancie et Hatims. Les anciens liens /abajad et /abjad mènent de nouveau au module.
+
+## SW v47.47 — Application web : plus de module Android chargé pour rien
+
+- Le module Capacitor (propre à l'ancienne application Android) n'est plus téléchargé dans l'application web ni dans le navigateur : il ne sert qu'à la coquille native. Son chargement échouait parfois sur réseau lent et remontait en « Ressource indisponible » sur /menu (diagnostic du 20/12/2026).
+
 ## SW v47.46 — Refus des notifications : l'application se ferme
 
 - Plus de seconde fenêtre « Les notifications sont bloquées » : un refus ferme l'application. Si le navigateur n'autorise pas la fermeture, un écran d'une ligne reste à la place (« ASRAR PRO ne fonctionne pas sans notifications… ») et disparaît de lui-même une fois les notifications autorisées dans les réglages.
