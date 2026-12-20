@@ -1,3 +1,7 @@
+## SW v47.47 — Application web : plus de module Android chargé pour rien
+
+- Le module Capacitor (propre à l'ancienne application Android) n'est plus téléchargé dans l'application web ni dans le navigateur : il ne sert qu'à la coquille native. Son chargement échouait parfois sur réseau lent et remontait en « Ressource indisponible » sur /menu (diagnostic du 20/12/2026).
+
 ## SW v47.46 — Refus des notifications : l'application se ferme
 
 - Plus de seconde fenêtre « Les notifications sont bloquées » : un refus ferme l'application. Si le navigateur n'autorise pas la fermeture, un écran d'une ligne reste à la place (« ASRAR PRO ne fonctionne pas sans notifications… ») et disparaît de lui-même une fois les notifications autorisées dans les réglages.
