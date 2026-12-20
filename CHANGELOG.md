@@ -1,3 +1,7 @@
+## SW v47.49 — Abajad : décomposition du total
+
+- Abajad → **Décomposer le total** : le total (Maghrébi par défaut, ou Mashreqi) est donné en facteurs premiers (1 026 = 2 × 3³ × 19) et en tous ses produits a × b, du plus petit facteur au plus grand (2 × 513, 3 × 342 … 513 × 2). Un total premier est signalé comme tel.
+
 ## SW v47.48 — Nouveau module Abajad (Sciences traditionnelles)
 
 - Menu Sciences traditionnelles → **Abajad** : valeur abjad de n'importe quel texte arabe, dans les deux systèmes — حساب الجمل التقليدي (Mashreqi, Basmala = 786) et المغربي (Maghrébi, Basmala = 1026) —, avec le nombre de lettres et de mots et le détail lettre par lettre.

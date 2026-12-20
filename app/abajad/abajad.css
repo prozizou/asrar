@@ -68,6 +68,22 @@
 .abajad-counts { text-align: center; margin: 10px 0 14px; }
 
 .abajad-detail { padding: 12px 16px; }
+/* Décomposition du total (PM) en produits a × b. */
+.abajad-pairs { margin-bottom: 12px; }
+.abajad-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.abajad-switch-btn {
+  min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--glass-border);
+  background: var(--surface-2); color: var(--text-dim); font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer;
+}
+.abajad-switch-btn.is-active { border-color: var(--accent); color: var(--text-main); background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); }
+.abajad-factor { margin: 4px 0 10px; text-align: center; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.abajad-pair-list { list-style: none; margin: 0 auto; padding: 0; max-width: 320px; }
+.abajad-pair {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 7px 4px;
+  border-bottom: 1px solid var(--glass-border); font-variant-numeric: tabular-nums; font-size: .92rem;
+}
+.abajad-pair span:first-child { text-align: right; }
+.abajad-times { color: var(--text-muted); }
 .abajad-table-wrap { overflow-x: auto; margin-top: 8px; }
 .abajad-table { width: 100%; border-collapse: collapse; font-size: .85rem; font-variant-numeric: tabular-nums; }
 .abajad-table th, .abajad-table td { padding: 7px 8px; text-align: center; border-bottom: 1px solid var(--glass-border); white-space: nowrap; }

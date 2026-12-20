@@ -12,7 +12,7 @@ import { useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen, Eraser } from 'lucide-react';
 import { useAccess } from '@/components/AccessProvider';
 import { PREMIUM_LEVEL } from '@/lib/access';
-import { abajadTextStats, stripLeadingBasmala } from '@/lib/abjad';
+import { abajadTextStats, divisorPairs, formatFactorization, stripLeadingBasmala } from '@/lib/abjad';
 import { loadQuranUthmani } from '@/lib/quranUthmani';
 
 type Ayah = { numberInSurah: number; text: string };
@@ -29,6 +29,9 @@ export default function AbajadPage() {
   const [text, setText] = useState('');
   const [unlocked, setUnlocked] = useState(false);
   const [showDetail, setShowDetail] = useState(false);
+  const [showPairs, setShowPairs] = useState(false);
+  // Le poids mystique (PM) de l'app se compte en Maghrébi (calculatePoidsMystique).
+  const [pairsSystem, setPairsSystem] = useState<'magh' | 'mash'>('magh');
 
   const [surahs, setSurahs] = useState<Surah[] | null>(null);
   const [quranState, setQuranState] = useState<'idle' | 'loading' | 'error'>('idle');
@@ -72,6 +75,8 @@ export default function AbajadPage() {
   }
 
   const hasText = stats.letterCount > 0;
+  const pmTotal = pairsSystem === 'magh' ? stats.magh : stats.mash;
+  const pairs = useMemo(() => (showPairs ? (divisorPairs(pmTotal) as [number, number][]) : []), [showPairs, pmTotal]);
 
   return (
     <div className="container abajad-page">
@@ -164,6 +169,48 @@ export default function AbajadPage() {
               ? `${fmt(stats.letterCount)} lettre${stats.letterCount > 1 ? 's' : ''} · ${fmt(stats.wordCount)} mot${stats.wordCount > 1 ? 's' : ''}`
               : 'Saisissez ou chargez un texte arabe.'}
           </p>
+
+          {hasText && (
+            <div className="glass-panel abajad-detail abajad-pairs">
+              <button type="button" className="abajad-link" aria-expanded={showPairs} onClick={() => setShowPairs((v) => !v)}>
+                {showPairs ? 'Masquer la décomposition du total' : 'Décomposer le total'}
+              </button>
+              {showPairs && (
+                <>
+                  <div className="abajad-switch" role="radiogroup" aria-label="Total à décomposer">
+                    {([['magh', 'Maghrébi', stats.magh], ['mash', 'Mashreqi', stats.mash]] as const).map(([key, label, value]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        role="radio"
+                        aria-checked={pairsSystem === key}
+                        className={'abajad-switch-btn' + (pairsSystem === key ? ' is-active' : '')}
+                        onClick={() => setPairsSystem(key)}
+                      >
+                        {label} · {fmt(value)}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="abajad-factor" data-testid="abajad-factor">
+                    {fmt(pmTotal)} = {formatFactorization(pmTotal)}
+                  </p>
+                  {pairs.length ? (
+                    <ul className="abajad-pair-list" aria-label={`Décomposition de ${fmt(pmTotal)}`}>
+                      {pairs.map(([a, b]) => (
+                        <li key={a} className="abajad-pair">
+                          <span>{fmt(a)}</span><span className="abajad-times" aria-label="fois">×</span><span>{fmt(b)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="abajad-muted">
+                      {pmTotal > 3 ? 'Nombre premier : aucune décomposition.' : 'Total trop petit pour être décomposé.'}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
 
           {hasText && (
             <div className="glass-panel abajad-detail">
