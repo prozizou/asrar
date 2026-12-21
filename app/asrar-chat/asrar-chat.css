@@ -355,6 +355,11 @@ button.ac-row:hover { background: var(--ac-container); }
 @keyframes ac-flash { 0%, 40% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 0 transparent; } }
 .ac-bubble.deleted { flex-direction: row; align-items: center; gap: 10px; font-size: .88rem; font-style: italic; color: var(--text-dim); padding: 9px 16px; }
 .ac-text { margin: 0; font-size: .96rem; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-main); }
+/* Liens cliquables dans les messages. */
+.ac-link { color: #6ab7ff; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; word-break: break-all; }
+.ac-msg.mine .ac-link { color: #ffcf8a; }
+html[data-theme='light'] .ac-link { color: #0b63c5; }
+html[data-theme='light'] .ac-msg.mine .ac-link { color: #8a4b00; }
 .ac-meta { align-self: flex-end; display: inline-flex; align-items: center; gap: 5px; margin-top: -2px; font-size: .7rem; line-height: 1; color: var(--text-dim); white-space: nowrap; direction: ltr; }
 .ac-meta.on-media { position: absolute; right: 10px; bottom: 9px; margin: 0; padding: 3px 7px; border-radius: 10px; background: rgba(0, 0, 0, .55); color: #fff; }
 .ac-edited { font-style: italic; }
@@ -569,3 +574,25 @@ html.kb-open .ac-composer-wrap { padding-bottom: 0; }
 /* Commande ouverte : moyens de paiement toujours visibles (changer de moyen). */
 .ac-pay-step { margin: 4px 0 -2px; font-size: .86rem; font-weight: 600; color: var(--text-dim); }
 .ac-method.off { opacity: .45; }
+
+/* Inviter · parrainages */
+.ac-invite { display: flex; flex-direction: column; gap: 14px; }
+.ac-invite-link { display: flex; flex-direction: column; gap: 10px; }
+.ac-invite-link code {
+  display: block; padding: 10px 12px; border-radius: 12px; background: var(--ac-container-high);
+  font-size: .82rem; overflow-wrap: anywhere; word-break: break-all; color: var(--text-main);
+}
+.ac-invite-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ac-invite-stats span {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 12px;
+  background: var(--ac-tonal); font-size: .76rem; text-align: center; color: var(--text-muted);
+}
+.ac-invite-stats strong { font-size: 1.3rem; color: var(--text-main); }
+.ac-invite-board h3 { margin: 0 0 2px; font-size: 1rem; }
+.ac-invite-board .ac-hint { margin: 0 0 8px; }
+.ac-invite-count {
+  display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 4px 10px; border-radius: 999px;
+  background: var(--ac-tonal-strong); font-weight: 700; font-size: .85rem; color: var(--text-main);
+}
+.ac-invite-people { list-style: none; margin: 0 0 6px 46px; padding: 0; border-left: 2px solid var(--ac-outline); }
+.ac-invite-people .ac-row { padding-block: 6px; }

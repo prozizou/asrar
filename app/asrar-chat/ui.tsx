@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 import ModalUntyped from '@/components/Modal';
 import { fcfa, POST_KIND_LABELS } from '@/lib/asrarChat/logic';
+import { linkParts, internalPath } from '@/lib/asrarChat/links';
+import { useAc } from './context';
 
 export const Modal = ModalUntyped as any;
 export type Notify = (msg: string, type?: 'success' | 'error' | 'info') => void;
@@ -154,4 +156,35 @@ export function useNow(ms = 30000) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t); }, [ms]);
   return now;
+}
+
+/**
+ * Texte d'un message avec ses liens cliquables. Lien vers ASRAR PRO
+ * (invitation, publication…) : ouvert sur place ; autre site : nouvel onglet.
+ */
+export function LinkText({ text }: { text: string }) {
+  const { openLink } = useAc();
+  return (
+    <>
+      {linkParts(text).map((part: { text: string; href?: string }, i: number) => {
+        if (!part.href) return part.text;
+        const inner = typeof window !== 'undefined' ? internalPath(part.href, window.location.origin) : null;
+        return (
+          <a
+            key={i}
+            className="ac-link"
+            href={part.href}
+            dir="ltr"
+            {...(inner ? {} : { target: '_blank', rel: 'noopener noreferrer nofollow ugc' })}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (inner) { e.preventDefault(); openLink(inner); }
+            }}
+          >
+            {part.text}
+          </a>
+        );
+      })}
+    </>
+  );
 }

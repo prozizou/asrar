@@ -15,6 +15,8 @@ export interface AcContext {
   openProfile: (uid: string) => void;
   publishIn: (cid: string | null) => void;
   setTab: (tab: Tab) => void;
+  /** Lien vers l'application (chemin + paramètres) cliqué dans un message. */
+  openLink: (path: string) => void;
 }
 export const AcCtx = createContext<AcContext>(null as any);
 export const useAc = () => useContext(AcCtx);

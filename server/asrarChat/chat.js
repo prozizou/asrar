@@ -227,6 +227,11 @@ async function joinConv(db, user, body) {
     [`${P.members}/${cid}/${user.uid}`]: { role: "member", joinedAt: now, lastReadAt: now },
     [`${P.userConvs}/${user.uid}/${cid}`]: now,
   });
+  // Parrainage : arrivée attribuée au membre dont le lien personnel a servi.
+  if (body.ref) {
+    try { await require("./invites").creditReferral(db, cid, user.uid, body.ref); }
+    catch (error) { reportError("asrar-chat-referral", error); }
+  }
   return { id: cid };
 }
 
