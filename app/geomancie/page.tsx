@@ -15,13 +15,14 @@
 // lib/rouwhania.js dans le batch précédent (#120). useAccess()/Spinner.js
 // suivent le même traitement (cast) que dans les batches précédents (#114,
 // #116, #118, #120).
-import { ArrowLeft, Check } from 'lucide-react';
+import { ArrowLeft, Check, Search, X } from 'lucide-react';
 import AccessibleModalUntyped from '@/components/Modal';
 import './geomancie.css';
 import { splitSentences } from '@/lib/readableText';
+import { highlightParts, searchThemeInterpretations, MIN_QUERY_LENGTH } from '@/lib/geomancieSearch';
 import { useAuth } from '@/components/AuthProvider';
 import { SUPER_ADMIN_EMAIL } from '@/lib/plans';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { apiPost } from '@/lib/api';
 import { useAccess } from '@/components/AccessProvider';
@@ -110,6 +111,8 @@ export default function GeomanciePage() {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [view, setView] = useState<'home' | 'ecu'>('home');
   const [modalIndex, setModalIndex] = useState<number | null>(null);
+  // Terme cherché dans les interprétations de l'écu (surligné aussi dans le détail).
+  const [searchQuery, setSearchQuery] = useState('');
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [busy, setBusy] = useState<'pdf' | 'share' | null>(null);
   const [toast, setToast] = useState<{ id: number; msg: string } | null>(null);
@@ -128,6 +131,7 @@ export default function GeomanciePage() {
     setActiveFig(null);
     setHoverIdx(null);
     setModalIndex(null);
+    setSearchQuery('');
   }, []);
   const goBackHome = useHistoryClose(view === 'ecu', backToHome);
 
@@ -457,6 +461,14 @@ export default function GeomanciePage() {
               </div>
             )}
 
+            <EcuSearch
+              houses={houses}
+              fbData={fbData}
+              query={searchQuery}
+              onQuery={setSearchQuery}
+              onOpen={openHouseModal}
+            />
+
             {synth && (
               <div className="synthesis-container">
                 <button type="button" className="synthesis-card" onClick={() => highlightFigure(synth.repKey)}>
@@ -484,7 +496,7 @@ export default function GeomanciePage() {
       </div>
 
       {modalIndex != null && (
-        <HouseModal data={houseModalData(modalIndex, houses, fbData)} onClose={closeModal} />
+        <HouseModal data={houseModalData(modalIndex, houses, fbData)} query={searchQuery} onClose={closeModal} />
       )}
 
       {toast && <div className="geo-toast">{toast.msg}</div>}
@@ -619,16 +631,101 @@ function HouseCell({ idx, fig, fbData, active, onOpen, onHover, style, innerRef 
 // Bloc d'interprétation : domaine, puis UNE phrase par ligne, introduite
 // par « Interprétation N : » (le texte Firebase arrive d'un seul bloc ;
 // chaque point = retour à la ligne). `prefix` n'est plus affiché.
-function ModalBlock({ tone, title, domaine, interpretation, prefix }: { tone: 'blue' | 'gold'; title: string; domaine: string; interpretation: string; prefix: string }) {
+// Texte avec le terme cherché surligné (<mark>), insensible à la casse et aux accents.
+function Highlighted({ text, query }: { text: string; query?: string }) {
+  if (!query) return <>{text}</>;
+  return (
+    <>
+      {highlightParts(text, query).map((p: { text: string; hit: boolean }, i: number) =>
+        p.hit ? <mark key={i} className="geo-hit">{p.text}</mark> : <span key={i}>{p.text}</span>)}
+    </>
+  );
+}
+
+type SearchHit = { block: string; titre: string; field: 'domaine' | 'interpretation'; text: string };
+type SearchHouse = { houseIndex: number; houseName: string; figure: string; hits: SearchHit[] };
+
+// Barre de recherche de l'écu : un mot (ex. « maladie ») est cherché dans la
+// Parole et le Secret final des 16 maisons, plus le Juge et la Sentence ; chaque
+// résultat ouvre le détail de la maison, où le terme reste surligné.
+function EcuSearch({ houses, fbData, query, onQuery, onOpen }: { houses: any[]; fbData: any[]; query: string; onQuery: (q: string) => void; onOpen: (idx: number) => void }) {
+  const deferred = useDeferredValue(query);
+  const result = useMemo(
+    () => searchThemeInterpretations(houses, fbData, deferred) as { total: number; houses: SearchHouse[] },
+    [houses, fbData, deferred],
+  );
+  const active = query.trim().length >= MIN_QUERY_LENGTH;
+  const loading = !fbData.length;
+  return (
+    <div className="ecu-search" role="search">
+      <label className="ecu-search-field">
+        <Search size={18} aria-hidden="true" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => onQuery(e.target.value)}
+          placeholder="Rechercher dans les interprétations (ex. maladie)"
+          aria-label="Rechercher dans les interprétations du thème"
+          enterKeyHint="search"
+          autoComplete="off"
+          spellCheck={false}
+        />
+        {query && (
+          <button type="button" className="ecu-search-clear" aria-label="Effacer la recherche" onClick={() => onQuery('')}>
+            <X size={16} aria-hidden="true" />
+          </button>
+        )}
+      </label>
+
+      {active && (
+        <div className="ecu-search-results" aria-live="polite">
+          {loading ? (
+            <p className="ecu-search-empty">Interprétations en cours de chargement…</p>
+          ) : result.houses.length === 0 ? (
+            <p className="ecu-search-empty">Aucune interprétation de ce thème ne contient « {query.trim()} ».</p>
+          ) : (
+            <>
+              <p className="ecu-search-count">
+                {result.total} occurrence{result.total > 1 ? 's' : ''} dans {result.houses.length} maison{result.houses.length > 1 ? 's' : ''}
+              </p>
+              <ul>
+                {result.houses.map((h) => (
+                  <li key={h.houseIndex}>
+                    <button type="button" className="ecu-search-house" onClick={() => onOpen(h.houseIndex)}>
+                      <span className="ecu-search-head">
+                        <strong>Maison {h.houseIndex + 1} – {h.houseName}</strong>
+                        <span className="ecu-search-fig">{h.figure}</span>
+                      </span>
+                      {h.hits.map((hit, i) => (
+                        <span key={i} className="ecu-search-hit">
+                          {(i === 0 || h.hits[i - 1].block !== hit.block) && (
+                            <span className="ecu-search-block">{hit.block} · {hit.titre}</span>
+                          )}
+                          <span className="ecu-search-text">{hit.field === 'domaine' && <span className="ecu-search-domaine">Domaine : </span>}<Highlighted text={hit.text} query={deferred} /></span>
+                        </span>
+                      ))}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ModalBlock({ tone, title, domaine, interpretation, prefix, query }: { tone: 'blue' | 'gold'; title: string; domaine: string; interpretation: string; prefix: string; query?: string }) {
   const sentences = splitSentences(interpretation);
   return (
     <div className={'modal-block ' + tone}>
       <h4 style={{ color: tone === 'blue' ? '#4facfe' : 'var(--gold)' }}>{title}</h4>
-      <p className="geo-domaine"><strong>Domaine :</strong> {domaine}</p>
+      <p className="geo-domaine"><strong>Domaine :</strong> <Highlighted text={domaine} query={query} /></p>
       {/* Chaque phrase = « Interprétation N : » (une ligne par point). */}
       <ol className="geo-reading" lang="fr">
         {sentences.map((text, i) => (
-          <li key={i}><strong className="geo-reading-num">Interprétation {sentences.length > 1 ? i + 1 : ''}{sentences.length > 1 ? ' ' : ''}:</strong> {text}</li>
+          <li key={i}><strong className="geo-reading-num">Interprétation {sentences.length > 1 ? i + 1 : ''}{sentences.length > 1 ? ' ' : ''}:</strong> <Highlighted text={text} query={query} /></li>
         ))}
       </ol>
     </div>
@@ -656,7 +753,7 @@ function CalcSteps({ houseIndex, c }: { houseIndex: number; c: any }) {
   );
 }
 
-function ReadingBlocks({ data, showMethod }: { data: any; showMethod: boolean }) {
+function ReadingBlocks({ data, showMethod, query }: { data: any; showMethod: boolean; query?: string }) {
   return (
     <>
       {showMethod && <CalcSteps houseIndex={data.houseIndex} c={data.calc} />}
@@ -666,6 +763,7 @@ function ReadingBlocks({ data, showMethod }: { data: any; showMethod: boolean })
         domaine={data.step1Data ? data.step1Data.domaine : 'Parole de la Maison'}
         interpretation={data.step1Data ? data.step1Data.interpretation : 'En attente des données Firebase...'}
         prefix="Interprétation :"
+        query={query}
       />
       <ModalBlock
         tone="gold"
@@ -673,12 +771,13 @@ function ReadingBlocks({ data, showMethod }: { data: any; showMethod: boolean })
         domaine={data.step2Data ? data.step2Data.domaine : 'Décret du Juge'}
         interpretation={data.step2Data ? data.step2Data.interpretation : 'En attente des données Firebase...'}
         prefix="Interprétation :"
+        query={query}
       />
     </>
   );
 }
 
-function HouseModal({ data, onClose }: { data: any; onClose: () => void }) {
+function HouseModal({ data, query, onClose }: { data: any; query?: string; onClose: () => void }) {
   // Méthodologie (calcul de la Parole et du secret, formule de la Sentence)
   // réservée au propriétaire de l'application ; les autres comptes ne voient
   // que les résultats et leurs interprétations.
@@ -713,6 +812,7 @@ function HouseModal({ data, onClose }: { data: any; onClose: () => void }) {
               domaine={data.data ? data.data.domaine : 'Le verdict final.'}
               interpretation={data.data ? data.data.interpretation : 'Données en cours de chargement...'}
               prefix=""
+              query={query}
             />
           </>
         )}
@@ -748,13 +848,14 @@ function HouseModal({ data, onClose }: { data: any; onClose: () => void }) {
               domaine={data.data ? data.data.domaine : 'Le point de chute final.'}
               interpretation={data.data ? data.data.interpretation : 'Données en cours de chargement...'}
               prefix=""
+              query={query}
             />
           </>
         )}
 
         {/* Même méthode pour toutes les maisons, Juge (M15) et Sentence (M16)
             compris : raisonnement, Parole, puis Parole + Juge. */}
-        {data.calc && <ReadingBlocks data={data} showMethod={showMethod} />}
+        {data.calc && <ReadingBlocks data={data} showMethod={showMethod} query={query} />}
       </div>
     </AccessibleModal>
   );
