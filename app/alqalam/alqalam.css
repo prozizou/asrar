@@ -523,8 +523,76 @@ html[data-theme='light'] .alq-page .popup-overlay { background: rgba(30, 40, 60,
 .alq-page .alq-result-hint.alq-link:hover { transform: none; box-shadow: none; }
 
 /* Écriture détachée : détail lettre ×valeur sous le champ. */
-.alq-page .alq-detached-summary { display: flex; flex-direction: column; gap: 6px; }
-.alq-page .alq-detached-label { font-size: 0.85rem; opacity: 0.8; }
-.alq-page .alq-detached-letters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
-.alq-page .alq-detached-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: var(--alq-chip-bg, rgba(127, 127, 127, 0.15)); font-size: 0.9rem; direction: ltr; unicode-bidi: isolate; }
-.alq-page .alq-detached-chip [lang="ar"] { font-size: 1.15rem; }
+
+/* ── Écriture détachée : surface épurée ──
+   Une seule carte, des sections séparées par des filets fins, des libellés
+   discrets et des contrôles de même hauteur. Thème sombre conservé (fond
+   noir, cartes gris foncé, accent orange). */
+.alq-page .alq-settings.is-detachee { gap: 20px; padding: 18px 16px; border: 1px solid var(--border-soft); border-radius: 18px; }
+.alq-settings.is-detachee .alq-mode-row { margin: 0 -16px; padding: 0 16px 14px; border-bottom: 1px solid var(--border-soft); }
+.alq-settings.is-detachee .alq-mode-chip { padding: 0; background: transparent; color: var(--text-main); font-size: 1rem; gap: 10px; }
+.alq-settings.is-detachee .alq-mode-chip svg {
+  box-sizing: content-box; padding: 7px; border-radius: 10px; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.alq-page .alq-settings.is-detachee .alq-text-btn {
+  min-height: 34px; padding: 0 14px; border: 1px solid var(--glass-border); color: var(--text-main); font-size: .8rem;
+}
+.alq-page .alq-settings.is-detachee .alq-text-btn:hover { border-color: var(--accent); color: var(--accent); background: transparent; }
+
+.alq-settings.is-detachee .alq-field { gap: 8px; }
+.alq-settings.is-detachee .alq-field > label,
+.alq-settings.is-detachee .alq-rep-row > label,
+.alq-settings.is-detachee .alq-detached-label { font-size: .8rem; font-weight: 600; letter-spacing: .01em; color: var(--text-muted); }
+.alq-settings.is-detachee .alq-help { font-size: .78rem; line-height: 1.5; color: var(--text-dim); }
+.alq-settings.is-detachee .alq-help.is-error { color: var(--status-danger-text, var(--danger)); }
+
+.alq-settings.is-detachee .alq-select { min-height: 52px; border-color: var(--border-soft); border-radius: 14px; }
+.alq-settings.is-detachee .alq-select:focus-within { border-color: var(--accent); }
+.alq-settings.is-detachee .alq-select > svg:first-child { left: 14px; }
+.alq-page .alq-settings.is-detachee .alq-select select { height: 50px; padding: 0 42px 0 44px; font-size: .98rem; }
+
+/* Texte arabe : grande zone lisible, interlignage généreux, défilement interne. */
+.alq-page .alq-settings.is-detachee .top-textarea {
+  min-height: 132px; max-height: 280px; padding: 14px 16px; border-color: var(--border-soft); border-radius: 14px;
+  font-size: 25px; line-height: 1.85; scrollbar-width: thin; scrollbar-color: var(--glass-border) transparent;
+}
+.alq-page .alq-settings.is-detachee .top-textarea:focus { border-color: var(--accent); }
+.alq-page .alq-settings.is-detachee .top-textarea::placeholder { color: var(--text-dim); opacity: .6; }
+.alq-page .alq-settings.is-detachee .suggestions-container { border-radius: 0 0 14px 14px; }
+
+/* Répétitions : libellé à gauche, compteur compact à droite. */
+.alq-settings.is-detachee .alq-rep-field { gap: 6px; }
+.alq-settings.is-detachee .alq-stepper { height: 44px; border-color: var(--border-soft); border-radius: 14px; }
+.alq-page .alq-settings.is-detachee .alq-stepper input { width: 64px; border-inline-color: var(--border-soft); }
+
+/* Lettres détachées : chiffres clés + grille régulière de pastilles. */
+.alq-detached { display: flex; flex-direction: column; gap: 12px; margin: 0 -16px; padding: 18px 16px 0; border-top: 1px solid var(--border-soft); }
+.alq-detached-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; }
+.alq-detached-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.alq-detached-stats > div { min-width: 0; padding: 10px 12px; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--surface-input); }
+.alq-detached-stats dt { margin: 0; font-size: .72rem; color: var(--text-muted); }
+.alq-detached-stats dd { margin: 2px 0 0; font: 700 1.1rem var(--font-ui); font-variant-numeric: tabular-nums; color: var(--text-main); overflow-wrap: anywhere; }
+.alq-detached-stats .is-error { border-color: color-mix(in srgb, var(--danger) 50%, transparent); }
+.alq-detached-stats .is-error dd { color: var(--status-danger-text, var(--danger)); }
+.alq-page .alq-detached-letters {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; direction: rtl;
+}
+/* Déplié : défilement interne, la page reste courte. */
+.alq-page .alq-detached-letters.is-expanded { max-height: 400px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-inline-end: 2px; }
+.alq-page .alq-detached-chip {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; padding: 2px 2px 5px;
+  border: 1px solid var(--border-soft); border-radius: 10px; background: var(--surface-input);
+}
+.alq-page .alq-detached-chip .alq-detached-letter { font-family: 'Scheherazade New', serif; font-size: 1.35rem; line-height: 1.5; color: var(--text-main); }
+.alq-page .alq-detached-chip .alq-detached-value {
+  direction: ltr; unicode-bidi: isolate; margin-top: -2px; font: 600 .72rem var(--font-ui); font-variant-numeric: tabular-nums; color: var(--accent);
+}
+
+/* Bouton principal : plein, sans halo. */
+.alq-page .alq-settings.is-detachee .alq-btn-primary { min-height: 52px; border-radius: 14px; font-size: 1rem; }
+.alq-page .alq-settings.is-detachee .alq-btn-primary:hover:not(:disabled) { box-shadow: none; }
+.alq-page .alq-settings.is-detachee .alq-tools { margin: 0 -16px -18px; border-top-color: var(--border-soft); }
+.alq-page .alq-settings.is-detachee .alq-tools summary { padding: 4px 16px; min-height: 52px; }
+.alq-page .alq-settings.is-detachee .alq-tools-content { padding: 0 16px 16px; }
+

@@ -27,3 +27,25 @@ test('Al Qalam : onglets Fichier / Outils, sans actions dupliquées', async ({ p
   await expect(actions).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath('alqalam-outils.png') });
 });
+
+// Écriture détachée : chiffres clés, aperçu replié puis déplié, génération.
+test('Al Qalam : écriture détachée épurée, aperçu des lettres et génération', async ({ page, login }) => {
+  await page.setViewportSize({ width: 412, height: 915 });
+  await login('premium'); await page.goto('/alqalam');
+  await page.getByRole('button', { name: /Écriture détachée/ }).click();
+  await page.getByLabel('Zone de saisie du texte arabe').fill('بسم الله الرحمن الرحيم الحمد لله رب العالمين');
+  const section = page.getByRole('region', { name: 'Lettres détachées' });
+  await expect(section.locator('.alq-detached-stats')).toContainText('Lettres');
+  await expect(section.locator('.alq-detached-stats dd').first()).toHaveText('37');
+  const chips = section.getByRole('list', { name: 'Lettres et nombre de répétitions' }).getByRole('listitem');
+  await expect(chips).toHaveCount(36);
+  await expect(chips.first()).toContainText('×2');
+  await expect(section.getByText('… et 1 autre lettre du texte.')).toBeVisible();
+  await section.getByRole('button', { name: 'Tout afficher (37)' }).click();
+  await expect(chips).toHaveCount(37);
+  await expect(section.getByText(/autres? lettres? du texte/)).toHaveCount(0);
+  await section.getByRole('button', { name: 'Réduire' }).click();
+  await expect(chips).toHaveCount(36);
+  await page.getByRole('button', { name: 'Générer le texte', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Copier, partager ou exporter : onglet Fichier' })).toBeVisible();
+});

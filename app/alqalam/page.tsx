@@ -69,6 +69,8 @@ const getPref = (k: string): string | null => {
 
 type WritingMode = 'simple' | 'intercalee' | 'rasmique' | 'detachee' | null;
 
+const DETACHED_PREVIEW = 36; // lettres affichées dans l'aperçu avant « Tout afficher »
+const DETACHED_PREVIEW_MAX = 1500; // plafond de l'aperçu déplié (textes très longs)
 const MODE_ICONS = { simple: Repeat, intercalee: LinkIcon, rasmique: PenTool, detachee: Ungroup } as const;
 
 const MODE_LABELS: Record<Exclude<WritingMode, null>, string> = {
@@ -174,6 +176,8 @@ export default function AlQalamPage() {
   // Écriture détachée d'un long texte : partie choisie, et partie écrite
   // (« partie 2 sur 7 » ajouté au nom du fichier exporté).
   const [detachedPart, setDetachedPart] = useState(0);
+  // Aperçu des lettres détachées : les premières, ou toutes à la demande.
+  const [showAllDetached, setShowAllDetached] = useState(false);
   const [writtenPart, setWrittenPart] = useState<{ part: number; count: number } | null>(null);
 
   // Version du texte pour l'intercalation : 'simple' (base existante, sans
@@ -288,7 +292,8 @@ export default function AlQalamPage() {
     const el = inputRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = Math.min(el.scrollHeight + 2, 220) + 'px';
+    // Écriture détachée : textes souvent longs (sourates), zone plus haute.
+    el.style.height = Math.min(el.scrollHeight + 2, writingMode === 'detachee' ? 280 : 220) + 'px';
   }, [inputText, writingMode]);
 
   useEffect(() => {
@@ -789,6 +794,7 @@ export default function AlQalamPage() {
   }, [writingMode, inputText]);
   // Nouveau texte : on repart de la première partie.
   useEffect(() => setDetachedPart(0), [inputText]);
+  const detachedShown = showAllDetached ? DETACHED_PREVIEW_MAX : DETACHED_PREVIEW;
   const onGenerate = () => (writingMode === 'intercalee' ? onIntercaler() : onWrite());
   const openTools = (tab?: 'fichier') => {
     setMenuOpen(false);
@@ -890,7 +896,7 @@ export default function AlQalamPage() {
             </div>
           </div>
         ) : (
-          <div className="controls-section alq-settings">
+          <div className={'controls-section alq-settings' + (writingMode === 'detachee' ? ' is-detachee' : '')}>
             {/* Mode courant + changement discret */}
             <div className="alq-mode-row">
               <span className="alq-mode-chip">
@@ -1006,15 +1012,32 @@ export default function AlQalamPage() {
             </div>
 
             {writingMode === 'detachee' && detachedPreview && (
-              <div className="alq-detached-summary" aria-live="polite">
-                <span className="alq-detached-label">Lettres détachées</span>
-                <p className="alq-detached-letters" dir="rtl" lang="ar">
-                  {detachedPreview.letters.slice(0, 60).map((l, i) => (
-                    <span key={i} className="alq-detached-chip"><span lang="ar">{l.letter}</span> ×{l.value.toLocaleString('fr-FR')}</span>
+              <section className="alq-detached" aria-live="polite" aria-label="Lettres détachées">
+                <div className="alq-detached-head">
+                  <span className="alq-detached-label">Lettres détachées</span>
+                  {detachedPreview.letters.length > DETACHED_PREVIEW && (
+                    <button type="button" className="alq-text-btn alq-detached-more" aria-expanded={showAllDetached} onClick={() => setShowAllDetached((v) => !v)}>
+                      {showAllDetached ? 'Réduire' : detachedPreview.letters.length > DETACHED_PREVIEW_MAX
+                        ? `Afficher ${DETACHED_PREVIEW_MAX.toLocaleString('fr-FR')} lettres`
+                        : `Tout afficher (${detachedPreview.letters.length.toLocaleString('fr-FR')})`}
+                    </button>
+                  )}
+                </div>
+                <dl className="alq-detached-stats">
+                  <div><dt>Lettres</dt><dd>{detachedPreview.letters.length.toLocaleString('fr-FR')}</dd></div>
+                  <div className={detachedPreview.total > MAX_DETACHED_TOTAL ? 'is-error' : ''}><dt>À écrire</dt><dd>{detachedPreview.total.toLocaleString('fr-FR')}</dd></div>
+                  <div><dt>Parties</dt><dd>{detachedPreview.total > MAX_DETACHED_TOTAL ? '–' : detachedPreview.parts.length.toLocaleString('fr-FR')}</dd></div>
+                </dl>
+                <ol className={'alq-detached-letters' + (showAllDetached ? ' is-expanded' : '')} dir="rtl" aria-label="Lettres et nombre de répétitions">
+                  {detachedPreview.letters.slice(0, detachedShown).map((l, i) => (
+                    <li key={i} className="alq-detached-chip">
+                      <span className="alq-detached-letter" lang="ar">{l.letter}</span>
+                      <span className="alq-detached-value">×{l.value.toLocaleString('fr-FR')}</span>
+                    </li>
                   ))}
-                </p>
-                {detachedPreview.letters.length > 60 && (
-                  <p className="alq-help">… et {plural(detachedPreview.letters.length - 60, 'autre lettre', 'autres lettres')} du texte.</p>
+                </ol>
+                {detachedPreview.letters.length > detachedShown && (
+                  <p className="alq-help">… et {plural(detachedPreview.letters.length - detachedShown, 'autre lettre', 'autres lettres')} du texte.</p>
                 )}
                 <p className={'alq-help' + (detachedPreview.total > MAX_DETACHED_TOTAL ? ' is-error' : '')}>
                   Total : {plural(detachedPreview.total, 'lettre')} à écrire une à une.
@@ -1038,7 +1061,7 @@ export default function AlQalamPage() {
                     </div>
                   </div>
                 )}
-              </div>
+              </section>
             )}
 
             <div className={'alq-actions' + (writingMode === 'intercalee' ? ' has-secondary' : '')}>

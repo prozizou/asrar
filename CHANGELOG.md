@@ -1,3 +1,10 @@
+## SW v47.59 — Écriture spirituelle : écriture détachée épurée
+
+- Surface plus sobre en mode « Écriture détachée » : une seule carte, sections séparées par des filets fins, libellés discrets, contrôles de même hauteur ; thème sombre et accent orange conservés.
+- Texte arabe plus lisible : zone plus haute (jusqu'à 280 px), interlignage plus aéré, défilement interne discret.
+- Lettres détachées : trois chiffres clés (lettres, total à écrire, parties), puis une grille régulière de pastilles (la lettre, sa valeur en dessous). Aperçu des 36 premières, bouton **Tout afficher** / **Réduire** (défilement interne une fois déplié).
+- Bouton « Générer le texte » plein, sans halo. Toutes les fonctions sont conservées (sourate, suggestions, répétitions, parties d'un long texte, fichier et outils).
+
 ## SW v47.58 — Asrar Chat : 3 mois de Premium offerts toutes les 100 personnes amenées
 
 - Toutes les **100 personnes** qui rejoignent un groupe ou une chaîne grâce au lien personnel d'un membre, celui-ci reçoit **3 mois de Premium**, automatiquement, ajoutés à son accès en cours. La récompense se renouvelle à chaque nouvelle tranche de 100.
