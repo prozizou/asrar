@@ -596,3 +596,22 @@ html.kb-open .ac-composer-wrap { padding-bottom: 0; }
 }
 .ac-invite-people { list-style: none; margin: 0 0 6px 46px; padding: 0; border-left: 2px solid var(--ac-outline); }
 .ac-invite-people .ac-row { padding-block: 6px; }
+
+/* Récompense de parrainage (3 mois de Premium) */
+.ac-reward, .ac-reward-banner {
+  border-radius: 16px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 22%, var(--bg-deep)), var(--ac-container));
+}
+.ac-reward { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.ac-reward h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 1.02rem; color: var(--accent); }
+.ac-reward p { margin: 0; font-size: .88rem; line-height: 1.45; color: var(--text-main); }
+.ac-reward .ac-hint { font-size: .76rem; color: var(--text-muted); }
+.ac-reward-bar { height: 10px; border-radius: 999px; background: var(--ac-container-high); overflow: hidden; }
+.ac-reward-bar span { display: block; height: 100%; min-width: 4px; border-radius: inherit; background: var(--accent); transition: width .4s ease; }
+.ac-reward-count { font-size: .82rem !important; }
+.ac-reward-won { font-weight: 700; color: var(--accent) !important; }
+.ac-reward-banner { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 10px; padding: 12px; }
+.ac-reward-banner > svg { flex: none; margin-top: 2px; color: var(--accent); }
+.ac-reward-banner p { flex: 1; margin: 0; font-size: .84rem; line-height: 1.4; color: var(--text-muted); }
+.ac-reward-banner strong { display: block; color: var(--text-main); font-size: .95rem; margin-bottom: 2px; }
+.ac-popover .ac-gift { color: var(--accent); margin-left: 2px; }

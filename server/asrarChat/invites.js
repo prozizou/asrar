@@ -9,12 +9,28 @@
 // membre. Le code d'un groupe privé reste réservé aux administrateurs (c'est
 // sa clé d'accès). Les administrateurs voient le classement complet ; chaque
 // membre voit ses propres chiffres.
+//
+// Récompense : toutes discussions confondues, chaque tranche de
+// REWARD_EVERY personnes distinctes amenées offre REWARD_DAYS jours de
+// Premium (palier PREMIUM_LEVEL), ajoutés à l'accès en cours. L'octroi est
+// dédupliqué par numéro de tranche : une relance ne donne jamais deux fois.
 const { P, fail, key, read, getProfile, profilesByUid } = require("./core");
-const { canModerate, normalizeHandle } = require("../../lib/asrarChat/logic");
+const { canModerate, normalizeHandle, REFERRAL_REWARD_EVERY, REFERRAL_REWARD_DAYS } = require("../../lib/asrarChat/logic");
+const { PREMIUM_LEVEL } = require("../../lib/plans");
+const { NOTIF_TYPES } = require("../../lib/notifyTemplates");
+const { notifyUsersNow } = require("../notify");
+const { reportError } = require("../log");
 
 const STATS = "ac_invites";       // {cid}/{uid}: { shares, firstSharedAt, lastSharedAt }
 const JOINS = "ac_invite_joins";  // {cid}/{joinerUid}: { by, at }
+const REFERRALS = "ac_referrals"; // {uid}: { emailKey, people: {joinerUid: at}, count, rewards, rewardedAt }
 const LIST_MAX = 500;
+const REWARD_EVERY = REFERRAL_REWARD_EVERY;
+const REWARD_DAYS = REFERRAL_REWARD_DAYS;
+const DAY_MS = 86_400_000;
+
+// Même clé que server/access.js (purchased_user/{clé}).
+const emailKey = (email) => String(email || "").replace(/\./g, ",");
 
 async function context(db, cid, uid) {
   key(cid, "Discussion");
@@ -47,6 +63,8 @@ async function shared(db, user, body) {
   const cid = body.cid;
   const { inviteCode, ref } = await inviteLink(db, user, cid);
   const now = Date.now();
+  // Clé e-mail du parrain : sert à lui accorder sa récompense plus tard.
+  if (user.email) await db.ref(`${REFERRALS}/${user.uid}/emailKey`).set(emailKey(user.email));
   await db.ref(`${STATS}/${cid}/${user.uid}`).transaction((s) => ({
     shares: (Number(s && s.shares) || 0) + 1,
     firstSharedAt: (s && s.firstSharedAt) || now,
@@ -69,7 +87,69 @@ async function creditReferral(db, cid, joinerUid, refHandle) {
   const tx = await db.ref(`${JOINS}/${cid}/${joinerUid}`).transaction((cur) => (cur ? undefined : { by: refUid, at: Date.now() }));
   if (!tx.committed) return null;
   await db.ref(`${P.members}/${cid}/${joinerUid}/invitedBy`).set(refUid);
+  await countPerson(db, refUid, joinerUid);
   return refUid;
+}
+
+/** Ajoute une personne distincte au total du parrain, puis récompense chaque tranche atteinte. */
+async function countPerson(db, refUid, joinerUid) {
+  const tx = await db.ref(`${REFERRALS}/${refUid}`).transaction((acc) => {
+    const account = acc || {};
+    if (account.people && account.people[joinerUid]) return undefined;
+    return { ...account, people: { ...(account.people || {}), [joinerUid]: Date.now() }, count: (Number(account.count) || 0) + 1 };
+  });
+  if (!tx.committed) return;
+  const account = tx.snapshot.val() || {};
+  const due = Math.floor((Number(account.count) || 0) / REWARD_EVERY);
+  for (let n = (Number(account.rewards) || 0) + 1; n <= due; n++) {
+    try { await grantReward(db, refUid, account.emailKey, n); }
+    catch (error) { reportError("asrar-chat-referral-reward", error); }
+  }
+}
+
+/** Tranche n atteinte : 3 mois de Premium (dédupliqué par n). */
+async function grantReward(db, uid, keyOfEmail, n) {
+  if (!keyOfEmail) return false;
+  const id = `ACREF-${uid}-${n}`;
+  const grant = await db.ref(`purchased_user/${keyOfEmail}`).transaction((value) => {
+    const purchase = value || {};
+    if (purchase.chatReferralRewards && purchase.chatReferralRewards[n]) return undefined;
+    if (purchase.expiresAt === "lifetime") return undefined;
+    const now = Date.now();
+    const base = Math.max(now,
+      typeof purchase.expiresAt === "number" ? purchase.expiresAt : 0,
+      Number(purchase.referralAccess && purchase.referralAccess.expiresAt) || 0);
+    const expiresAt = base + REWARD_DAYS * DAY_MS;
+    return {
+      ...purchase,
+      referralAccess: { token: id, plan: "sub_3m", level: PREMIUM_LEVEL, source: "asrar-chat-referral", uid, at: now, expiresAt },
+      chatReferralRewards: { ...(purchase.chatReferralRewards || {}), [n]: { expiresAt, at: now } },
+    };
+  });
+  if (!grant.committed) return false;
+  const reward = grant.snapshot.val().chatReferralRewards[n];
+  await Promise.all([
+    db.ref(`purchases/${uid}/${id}`).set({ plan: "sub_3m", source: "asrar-chat-referral", people: n * REWARD_EVERY, at: reward.at, expiresAt: reward.expiresAt }),
+    db.ref(`${REFERRALS}/${uid}`).transaction((acc) => (acc ? { ...acc, rewards: Math.max(Number(acc.rewards) || 0, n), rewardedAt: reward.at } : acc)),
+  ]);
+  await notifyUsersNow(db, [uid], {
+    type: NOTIF_TYPES.ASRAR_CHAT,
+    title: "🎁 3 mois de Premium offerts !",
+    body: `Vos liens d'invitation ont amené ${n * REWARD_EVERY} personnes dans les groupes. Merci ! Votre Premium est actif.`,
+    targetUrl: "/asrar-chat",
+  }, { eventId: id }).catch((error) => reportError("asrar-chat-referral-notify", error));
+  return true;
+}
+
+/** Progression vers la prochaine récompense. */
+async function rewardProgress(db, uid) {
+  const account = (await read(db, `${REFERRALS}/${uid}`)) || {};
+  const count = Number(account.count) || 0;
+  return {
+    every: REWARD_EVERY, days: REWARD_DAYS, people: count,
+    rewards: Number(account.rewards) || 0,
+    toNext: REWARD_EVERY - (count % REWARD_EVERY),
+  };
 }
 
 /** Statistiques : les siennes pour tout membre, le classement pour les administrateurs. */
@@ -93,7 +173,7 @@ async function stats(db, user, body) {
     };
   };
 
-  const out = { canInvite: canInvite(c, m), canSeeAll: canModerate(m), mine: summary(user.uid) };
+  const out = { canInvite: canInvite(c, m), canSeeAll: canModerate(m), mine: summary(user.uid), reward: await rewardProgress(db, user.uid) };
   if (out.canInvite) {
     const profile = await getProfile(db, user.uid);
     out.inviteCode = c.inviteCode;
@@ -121,4 +201,4 @@ async function stats(db, user, body) {
   return out;
 }
 
-module.exports = { shared, stats, creditReferral, canInvite };
+module.exports = { shared, stats, creditReferral, canInvite, REWARD_EVERY, REWARD_DAYS };

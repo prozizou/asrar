@@ -8,7 +8,7 @@ import {
   ArrowLeft, MoreVertical, Paperclip, Mic, X, Reply, Copy, Forward, Pencil, Trash2, Flag, Smile,
   Check, CheckCheck, FileText, Megaphone, Users, Ban, BellOff, Bell, Link2, LogOut, Info, PlusSquare,
   ShieldCheck, UserMinus, Loader2, Lock, Camera, ChevronDown, Image as ImageIcon, Video, Newspaper,
-  MessagesSquare, BarChart3, Clock3, AlertCircle, RotateCw, Share2, UserPlus,
+  MessagesSquare, BarChart3, Clock3, AlertCircle, RotateCw, Share2, UserPlus, Gift,
 } from 'lucide-react';
 import { ac } from '@/lib/asrarChat/client';
 import { uploadAsset } from '@/lib/asrarChat/upload';
@@ -285,7 +285,7 @@ export default function ChatRoom({ cid, thread, onClose }: { cid: string; thread
             {conv.type !== 'dm' && online?.members && <button role="menuitem" type="button" onClick={() => setSheet('online')}><span className="ac-online-dot" aria-hidden="true" /> En ligne · {online.count}</button>}
             {conv.type !== 'dm' && (conv.type === 'group' || conv.canModerate) && conv.role && <button role="menuitem" type="button" onClick={() => setSheet('members')}><Users size={18} /> Membres</button>}
             {conv.canPost && <button role="menuitem" type="button" onClick={() => publishIn(cid)}><PlusSquare size={18} /> Publier un contenu</button>}
-            {conv.type !== 'dm' && conv.role && (conv.canModerate || conv.visibility === 'public') && <button role="menuitem" type="button" onClick={() => setSheet('invite')}><Share2 size={18} /> Inviter · parrainages</button>}
+            {conv.type !== 'dm' && conv.role && (conv.canModerate || conv.visibility === 'public') && <button role="menuitem" type="button" onClick={() => setSheet('invite')}><Share2 size={18} /> Inviter · parrainages <Gift size={15} className="ac-gift" aria-label="Premium offert" /></button>}
             {conv.role && <button role="menuitem" type="button" onClick={toggleMute}>{conv.muted ? <Bell size={18} /> : <BellOff size={18} />} {conv.muted ? 'Activer les notifications' : 'Couper les notifications'}</button>}
             {conv.type === 'dm' && conv.peer && <button role="menuitem" type="button" onClick={toggleBlock}><Ban size={18} /> {conv.blocked ? 'Débloquer' : 'Bloquer'}</button>}
             <button role="menuitem" type="button" onClick={() => setReporting(conv.type === 'dm' ? { target: 'user', uid: conv.peer?.uid } : { target: 'conv', cid })}><Flag size={18} /> Signaler</button>
@@ -684,6 +684,25 @@ async function shareInviteLink(url: string, title: string, mode: 'share' | 'copy
   catch { window.prompt('Copiez le lien d’invitation :', url); return true; }
 }
 
+// Avantage du partage : 3 mois de Premium toutes les 100 personnes amenées
+// (tous groupes confondus), avec la progression vers la prochaine récompense.
+function RewardCard({ reward }: { reward: { every: number; days: number; people: number; rewards: number; toNext: number } }) {
+  const months = Math.round(reward.days / 30);
+  const done = reward.every - reward.toNext;
+  return (
+    <section className="ac-reward" aria-label="Récompense de parrainage">
+      <h3><Gift size={18} aria-hidden="true" /> {months} mois de Premium offerts</h3>
+      <p>Partagez votre lien : dès que <strong>{reward.every} personnes</strong> rejoignent un groupe grâce à votre lien, vous recevez <strong>{months} mois de Premium</strong>, automatiquement. Et ça recommence à chaque nouvelle tranche de {reward.every} !</p>
+      <div className="ac-reward-bar" role="progressbar" aria-label="Progression vers la prochaine récompense" aria-valuemin={0} aria-valuemax={reward.every} aria-valuenow={done}>
+        <span style={{ width: `${(done / reward.every) * 100}%` }} />
+      </div>
+      <p className="ac-reward-count"><strong>{done} / {reward.every}</strong> · encore {plural(reward.toNext, 'personne')} avant votre récompense</p>
+      {reward.rewards > 0 && <p className="ac-reward-won">Déjà gagné : {reward.rewards} × {months} mois de Premium ({plural(reward.people, 'personne')} amenée{reward.people > 1 ? 's' : ''})</p>}
+      <p className="ac-hint">Chaque personne compte une seule fois, tous groupes confondus.</p>
+    </section>
+  );
+}
+
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
 
 // Inviter des personnes et suivre les parrainages : chaque membre partage son
@@ -706,6 +725,8 @@ function InviteSheet({ conv, onClose }: any) {
     <Sheet title="Inviter · parrainages" onClose={onClose}>
       {!data ? <Loading /> : (
         <div className="ac-invite">
+          {(data.canInvite || data.reward.people > 0) && <RewardCard reward={data.reward} />}
+
           {data.canInvite ? (
             <section className="ac-invite-link">
               <code dir="ltr">{url}</code>

@@ -618,3 +618,40 @@ describe('Parrainages : partages du lien et personnes amenées', () => {
     expect((await call(db, U.other, 'conv.invites', { cid })).code).toBe(403);
   });
 });
+
+describe('Parrainages : 3 mois de Premium toutes les 100 personnes amenées', () => {
+  it('accorde la récompense à la 100e personne distincte, une seule fois', async () => {
+    const db = await setup();
+    const { effectiveAccess } = await import('../lib/accessStatus');
+    const a = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Groupe A', visibility: 'public' })).id;
+    const b = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Groupe B', visibility: 'public' })).id;
+    await ok(db, U.buyer, 'conv.join', { cid: a });
+    await ok(db, U.buyer, 'conv.join', { cid: b });
+    const link = await ok(db, U.buyer, 'conv.shared', { cid: a });
+    await ok(db, U.buyer, 'conv.shared', { cid: b });
+    // 99 personnes déjà amenées auparavant.
+    const people = Object.fromEntries(Array.from({ length: 99 }, (_, i) => [`ancien${i}`, 1]));
+    await db.ref('ac_referrals/buyer1').update({ count: 99, people });
+    const before = await ok(db, U.buyer, 'conv.invites', { cid: a });
+    expect(before.reward).toEqual({ every: 100, days: 90, people: 99, rewards: 0, toNext: 1 });
+
+    const t0 = Date.now();
+    await ok(db, U.other, 'conv.join', { inviteCode: link.inviteCode, ref: 'acheteur' });
+    const purchase = db.read('purchased_user/buyer@example,test');
+    expect(purchase.referralAccess).toMatchObject({ level: 45000, plan: 'sub_3m', source: 'asrar-chat-referral' });
+    expect(purchase.referralAccess.expiresAt).toBeGreaterThanOrEqual(t0 + 90 * 86400000);
+    expect(effectiveAccess(purchase, null)).toMatchObject({ allowed: true, level: 45000 });
+    expect(db.read('purchases/buyer1/ACREF-buyer1-1')).toMatchObject({ people: 100, source: 'asrar-chat-referral' });
+    expect(JSON.stringify(db.read('notification_jobs'))).toContain('3 mois de Premium offerts');
+    const after = await ok(db, U.buyer, 'conv.invites', { cid: a });
+    expect(after.reward).toMatchObject({ people: 100, rewards: 1, toNext: 100 });
+
+    // La même personne dans un autre groupe ne compte pas deux fois ; une
+    // nouvelle personne compte, sans seconde récompense avant 200.
+    await ok(db, U.other, 'conv.join', { inviteCode: (await ok(db, U.buyer, 'conv.shared', { cid: b })).inviteCode, ref: 'acheteur' });
+    await ok(db, U.admin, 'conv.join', { inviteCode: link.inviteCode, ref: 'acheteur' });
+    const last = await ok(db, U.buyer, 'conv.invites', { cid: a });
+    expect(last.reward).toMatchObject({ people: 101, rewards: 1, toNext: 99 });
+    expect(Object.keys(db.read('purchased_user/buyer@example,test').chatReferralRewards)).toEqual(['1']);
+  });
+});

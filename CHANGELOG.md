@@ -1,3 +1,10 @@
+## SW v47.58 — Asrar Chat : 3 mois de Premium offerts toutes les 100 personnes amenées
+
+- Toutes les **100 personnes** qui rejoignent un groupe ou une chaîne grâce au lien personnel d'un membre, celui-ci reçoit **3 mois de Premium**, automatiquement, ajoutés à son accès en cours. La récompense se renouvelle à chaque nouvelle tranche de 100.
+- Chaque personne compte une seule fois, tous groupes confondus. Le membre reçoit une notification « 3 mois de Premium offerts ! » ; l'octroi figure dans ses achats.
+- « Inviter · parrainages » affiche l'avantage avec une barre de progression (ex. 37 / 100) et les récompenses déjà gagnées.
+- Une annonce dans la liste des discussions fait connaître l'avantage du partage (masquable).
+
 ## SW v47.57 — Asrar Chat : liens cliquables et parrainages
 
 - Les liens dans les messages sont cliquables (http, https et www.). Un lien vers ASRAR PRO, par exemple une invitation à un groupe, s'ouvre sur place et fait rejoindre le groupe ; un autre site s'ouvre dans un nouvel onglet.
