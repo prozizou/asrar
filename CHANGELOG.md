@@ -1,3 +1,10 @@
+## SW v47.56 — Géomancie : rechercher dans les interprétations du thème
+
+- Sous l'écu, une barre **« Rechercher dans les interprétations »** : un mot (ex. « maladie ») est cherché dans la Parole et le Secret final des 16 maisons, ainsi que dans l'interprétation du Juge (M15) et de la Sentence (M16).
+- Résultats regroupés par maison (« Maison 6 – L'Épreuve »), avec seulement les phrases qui contiennent le mot, surligné ; nombre d'occurrences et de maisons affiché.
+- Sans tenir compte des majuscules ni des accents (« sante » trouve « Santé ») ; un début de mot suffit (« mal » trouve « maladie »).
+- Un appui sur un résultat ouvre la maison, où le mot reste surligné dans toutes les interprétations.
+
 ## SW v47.55 — Ancienne application Android : passage en un appui
 
 - L'écran de l'ancienne application propose un seul bouton, **« Passer à la nouvelle ASRAR PRO »**, qui ouvre le navigateur sans rien copier. Il vise asrarpro.com (sans « www »), adresse que l'ancienne application ne réclame pas.
