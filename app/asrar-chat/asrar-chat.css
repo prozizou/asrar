@@ -615,3 +615,15 @@ html.kb-open .ac-composer-wrap { padding-bottom: 0; }
 .ac-reward-banner p { flex: 1; margin: 0; font-size: .84rem; line-height: 1.4; color: var(--text-muted); }
 .ac-reward-banner strong { display: block; color: var(--text-main); font-size: .95rem; margin-bottom: 2px; }
 .ac-popover .ac-gift { color: var(--accent); margin-left: 2px; }
+
+/* Confirmation avant l'envoi d'un fichier */
+.ac-attach-confirm { display: flex; flex-direction: column; gap: 12px; }
+.ac-attach-preview { display: grid; place-items: center; overflow: hidden; border-radius: 14px; background: var(--ac-container-high); }
+.ac-attach-preview img, .ac-attach-preview video { display: block; width: 100%; max-height: 46vh; object-fit: contain; background: #000; }
+.ac-attach-preview.document { padding: 22px; }
+.ac-attach-doc-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 16px; background: var(--ac-tonal); color: var(--accent); }
+.ac-attach-meta { display: flex; flex-direction: column; gap: 2px; margin: 0; min-width: 0; }
+.ac-attach-meta strong { overflow-wrap: anywhere; font-size: .92rem; color: var(--text-main); }
+.ac-attach-meta > span { font-size: .78rem; color: var(--text-dim); }
+.ac-attach-actions { justify-content: flex-end; }
+.ac-attach-actions .ac-btn { min-width: 110px; }

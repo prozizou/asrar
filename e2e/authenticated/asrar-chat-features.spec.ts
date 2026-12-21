@@ -233,11 +233,51 @@ test('photo convertie en WebP réduit avant l’envoi', async ({ browser, login 
     };
   });
   await room.locator('input[type=file][accept="image/*,video/*"]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: png });
+  // Confirmation avant l'envoi : aperçu, destinataire, légende ; rien ne part avant « Envoyer ».
+  const confirm = page.getByRole('dialog', { name: 'Envoyer la photo ?' });
+  await expect(confirm.getByRole('img', { name: 'Aperçu de photo.png' })).toBeVisible();
+  await expect(confirm).toContainText('à Cercle du soir');
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (window as any).__sent || null)).toBeNull();
+  await page.screenshot({ path: test.info().outputPath('features-confirmation-photo.png') });
+  await confirm.getByLabel(/Légende/).fill('Belle lumière');
+  await confirm.getByRole('button', { name: 'Envoyer' }).click();
+  await expect(confirm).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => (window as any).__sent || null), { timeout: 20_000 }).not.toBeNull();
   sent = await page.evaluate(() => (window as any).__sent);
   expect(sent!.type).toBe('image/webp');
   expect([sent!.w, sent!.h]).toEqual([2048, 1365]);
   expect(sent!.size).toBeLessThan(png.length / 2);
   console.log(`photo : PNG ${Math.round(png.length / 1024)} Ko → WebP ${Math.round(sent!.size / 1024)} Ko`);
+  await context.close();
+});
+
+test('document : annuler n’envoie rien, confirmer envoie', async ({ browser, login }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await login('seller', page);
+  const convs = (await app().database().ref('ac_user_convs/fixture-seller').once('value')).val();
+  await page.goto('/asrar-chat?c=' + encodeURIComponent(Object.keys(convs)[0]));
+  const room = page.getByRole('dialog', { name: 'Cercle du soir' });
+  await expect(room.getByText('Bienvenue à tous')).toBeVisible();
+  let uploads = 0;
+  await page.route('**/api/asrar-chat', (route) => {
+    if (route.request().postData()?.includes('"upload.sign"')) uploads++;
+    return route.fallback();
+  });
+  const pdf = { name: 'cours.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF') };
+  const input = room.locator('input[type=file][accept^=".pdf"]');
+  await input.setInputFiles(pdf);
+  const confirm = page.getByRole('dialog', { name: 'Envoyer le document ?' });
+  await expect(confirm).toContainText('cours.pdf');
+  await page.screenshot({ path: test.info().outputPath('features-confirmation-document.png') });
+  await confirm.getByRole('button', { name: 'Annuler' }).click();
+  await expect(confirm).toHaveCount(0);
+  await expect(room.locator('.ac-msg.pending')).toHaveCount(0);
+  expect(uploads).toBe(0);
+  // Le même fichier peut être choisi à nouveau, puis envoyé après confirmation.
+  await input.setInputFiles(pdf);
+  await page.getByRole('dialog', { name: 'Envoyer le document ?' }).getByRole('button', { name: 'Envoyer' }).click();
+  await expect.poll(() => uploads).toBeGreaterThan(0);
   await context.close();
 });

@@ -22,6 +22,7 @@ import { useAc } from './context';
 import EmojiPanel from './EmojiPanel';
 import { PollSheet } from './Poll';
 import PaidMessageSheet from './PaidMessageSheet';
+import AttachConfirm from './AttachConfirm';
 
 export type QueueItem = { kind: 'text' | 'voice' | 'file' | 'sticker' | 'poll'; label: string; text?: string; sticker?: string; replyTo?: string };
 export type Queue = (item: QueueItem, job: (progress: (n: number) => void) => Promise<void>) => void;
@@ -63,6 +64,7 @@ export default function Composer({ cid, conv, replyTo, editing, quoteName, onCan
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [pending, setPending] = useState<File | null>(null); // fichier en attente de confirmation
   const [emoji, setEmoji] = useState(false);
   const [sheet, setSheet] = useState<null | 'poll' | 'paid'>(null);
   const [rec, setRec] = useState<Rec | null>(null);
@@ -185,18 +187,23 @@ export default function Composer({ cid, conv, replyTo, editing, quoteName, onCan
     });
   };
 
+  // Fichier choisi : rien ne part avant la confirmation (AttachConfirm).
   const attach = (file: File | undefined, input: HTMLInputElement | null) => {
     setMenu(false);
-    if (!file) return;
+    if (input) input.value = '';
+    if (file) setPending(file);
+  };
+
+  const sendFile = (file: File, caption: string) => {
+    setPending(null);
     const replyId = replyTo?.id;
     const kind = file.type.startsWith('image/') ? 'Photo' : file.type.startsWith('video/') ? 'Vidéo' : 'Document';
     queue({ kind: 'file', label: `${kind} · ${file.name}`, replyTo: replyId }, async (progress) => {
       const asset: any = await uploadAsset(file, { visibility: 'private', onProgress: progress });
       if (file.type.startsWith('audio/')) asset.audio = true;
-      await ac('msg.send', { cid, replyTo: replyId, asset });
+      await ac('msg.send', { cid, replyTo: replyId, asset, ...(caption ? { text: caption } : {}) });
     });
     onCancelReply();
-    if (input) input.value = '';
   };
 
   const sendSticker = (id: string) => {
@@ -287,6 +294,7 @@ export default function Composer({ cid, conv, replyTo, editing, quoteName, onCan
         )}
       </form>
       {emoji && !recording && <EmojiPanel onEmoji={insertEmoji} onSticker={editing ? undefined : sendSticker} />}
+      {pending && <AttachConfirm file={pending} to={conv?.title || ''} onCancel={() => setPending(null)} onConfirm={(caption) => sendFile(pending, caption)} />}
       {sheet === 'poll' && <PollSheet onClose={() => setSheet(null)} onSubmit={sendPoll} />}
       {sheet === 'paid' && <PaidMessageSheet cid={cid} onClose={() => setSheet(null)} onSent={onSent} />}
     </div>

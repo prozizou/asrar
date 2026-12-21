@@ -1,3 +1,9 @@
+## SW v47.60 — Asrar Chat : confirmation avant l'envoi d'un fichier
+
+- Une photo, une vidéo ou un document choisi n'est plus envoyé tout de suite : une fenêtre **« Envoyer la photo ? »** (ou la vidéo, le document) montre l'aperçu, le nom, la taille et le destinataire.
+- Légende facultative envoyée avec le fichier.
+- **Annuler** n'envoie rien ; **Envoyer** lance l'envoi habituel (bulle « en cours », réessai en cas d'échec).
+
 ## SW v47.59 — Écriture spirituelle : écriture détachée épurée
 
 - Surface plus sobre en mode « Écriture détachée » : une seule carte, sections séparées par des filets fins, libellés discrets, contrôles de même hauteur ; thème sombre et accent orange conservés.
