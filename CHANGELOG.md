@@ -1,3 +1,11 @@
+## SW v47.57 — Asrar Chat : liens cliquables et parrainages
+
+- Les liens dans les messages sont cliquables (http, https et www.). Un lien vers ASRAR PRO, par exemple une invitation à un groupe, s'ouvre sur place et fait rejoindre le groupe ; un autre site s'ouvre dans un nouvel onglet.
+- Nouveau menu **« Inviter · parrainages »** dans un groupe ou une chaîne : chaque membre a son lien personnel (le lien du groupe suivi de son pseudonyme), avec les boutons Partager et Copier.
+- Chaque partage est compté, et chaque personne qui rejoint par un lien est attribuée au membre qui l'a partagé (une seule fois par personne).
+- Chaque membre voit ses chiffres : partages, personnes amenées, encore membres. Les administrateurs voient en plus le classement : qui a partagé le lien, combien de fois, combien de personnes chacun a amenées, et leurs noms.
+- Groupe privé : seuls les administrateurs partagent le lien (c'est sa clé d'accès) ; groupe ou chaîne publics : tous les membres.
+
 ## SW v47.56 — Géomancie : rechercher dans les interprétations du thème
 
 - Sous l'écu, une barre **« Rechercher dans les interprétations »** : un mot (ex. « maladie ») est cherché dans la Parole et le Secret final des 16 maisons, ainsi que dans l'interprétation du Juge (M15) et de la Sentence (M16).

@@ -15,6 +15,7 @@ const chat = require("../../server/asrarChat/chat");
 const posts = require("../../server/asrarChat/posts");
 const orders = require("../../server/asrarChat/orders");
 const moderation = require("../../server/asrarChat/moderation");
+const invites = require("../../server/asrarChat/invites");
 
 // Lectures fréquentes (sondage, ouverture d'écrans) : larges. Écritures :
 // serrées. Paiements et signalements : très serrées.
@@ -48,6 +49,8 @@ const ACTIONS = {
   "conv.role": ["write", (db, u, b) => chat.setMemberRole(db, u, b)],
   "conv.remove": ["write", (db, u, b) => chat.removeMember(db, u, b)],
   "conv.mute": ["write", (db, u, b) => chat.setMuted(db, u, b)],
+  "conv.invites": ["read", (db, u, b) => invites.stats(db, u, b)],
+  "conv.shared": ["write", (db, u, b) => invites.shared(db, u, b)],
   "msg.list": ["read", (db, u, b) => chat.listMessages(db, u, b, (d, pid, uid) => posts.postCard(d, pid, uid))],
   "msg.send": ["send", (db, u, b) => chat.sendMessage(db, u, b)],
   "msg.edit": ["write", (db, u, b) => chat.mutateMessage(db, u, b, "edit")],

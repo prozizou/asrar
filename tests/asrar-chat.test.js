@@ -552,3 +552,69 @@ describe('Modération', () => {
     expect((await call(db, U.other, 'profile.save', { handle: 'vendeur', displayName: 'Copie' })).code).toBe(409);
   });
 });
+
+describe('Liens cliquables dans les messages', () => {
+  it('repère http(s) et www., sans la ponctuation finale', async () => {
+    const { linkParts } = await import('../lib/asrarChat/links');
+    expect(linkParts('Rejoignez https://www.asrarpro.com/asrar-chat?join=kyQHiOZebrVc.')).toEqual([
+      { text: 'Rejoignez ' },
+      { text: 'https://www.asrarpro.com/asrar-chat?join=kyQHiOZebrVc', href: 'https://www.asrarpro.com/asrar-chat?join=kyQHiOZebrVc' },
+      { text: '.' },
+    ]);
+    expect(linkParts('(voir www.exemple.sn)')).toEqual([{ text: '(voir ' }, { text: 'www.exemple.sn', href: 'https://www.exemple.sn/' }, { text: ')' }]);
+    expect(linkParts('https://fr.wikipedia.org/wiki/Abjad_(alphabet)')[0].href).toBe('https://fr.wikipedia.org/wiki/Abjad_(alphabet)');
+    expect(linkParts('javascript:alert(1) et data:text/html,x')).toEqual([{ text: 'javascript:alert(1) et data:text/html,x' }]);
+    expect(linkParts('')).toEqual([{ text: '' }]);
+    expect(linkParts('a http://localhost b').some((p) => p.href)).toBe(false);
+  });
+  it('reconnaît les liens vers l’application', async () => {
+    const { internalPath } = await import('../lib/asrarChat/links');
+    expect(internalPath('https://www.asrarpro.com/asrar-chat?join=abc&par=moi')).toBe('/asrar-chat?join=abc&par=moi');
+    expect(internalPath('http://localhost:3000/geomancie', 'http://localhost:3000')).toBe('/geomancie');
+    expect(internalPath('https://asrarpro.com.evil.example/x')).toBeNull();
+    expect(internalPath('https://exemple.sn/x', 'http://localhost:3000')).toBeNull();
+  });
+});
+
+describe('Parrainages : partages du lien et personnes amenées', () => {
+  it('compte les partages et attribue chaque arrivée au membre qui a partagé', async () => {
+    const db = await setup();
+    const cid = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Élèves', visibility: 'public' })).id;
+    await ok(db, U.buyer, 'conv.join', { cid });
+    // Un membre d'un groupe public a son lien personnel (code + pseudonyme).
+    const link = await ok(db, U.buyer, 'conv.shared', { cid });
+    expect(link).toMatchObject({ ref: 'acheteur' });
+    expect(link.inviteCode.length).toBeGreaterThanOrEqual(8);
+    await ok(db, U.buyer, 'conv.shared', { cid });
+    await ok(db, U.other, 'conv.join', { inviteCode: link.inviteCode, ref: 'acheteur' });
+    // Se parrainer soi-même ou un pseudonyme qui n'a rien partagé : ignoré.
+    await ok(db, U.admin, 'conv.join', { inviteCode: link.inviteCode, ref: 'vendeur' });
+    // Départ puis retour par un autre lien : le premier parrain reste.
+    await ok(db, U.seller, 'conv.shared', { cid });
+    await ok(db, U.other, 'conv.leave', { cid });
+    await ok(db, U.other, 'conv.join', { inviteCode: link.inviteCode, ref: 'vendeur' });
+    await ok(db, U.other, 'conv.leave', { cid });
+
+    const mine = await ok(db, U.buyer, 'conv.invites', { cid });
+    expect(mine).toMatchObject({ canInvite: true, canSeeAll: false, ref: 'acheteur', mine: { shares: 2, joins: 1, stillMembers: 0 } });
+    expect(mine.list).toBeUndefined();
+
+    const all = await ok(db, U.seller, 'conv.invites', { cid });
+    expect(all).toMatchObject({ canSeeAll: true, totalShares: 3, totalJoins: 1 });
+    expect(all.list.map((x) => [x.handle, x.shares, x.joins])).toEqual([['acheteur', 2, 1], ['vendeur', 1, 0]]);
+    expect(all.list[0].people).toEqual([expect.objectContaining({ handle: 'autre', member: false })]);
+  });
+
+  it('groupe privé : seuls les administrateurs partagent le lien', async () => {
+    const db = await setup();
+    const cid = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Privé', visibility: 'private' })).id;
+    const link = await ok(db, U.seller, 'conv.shared', { cid });
+    await ok(db, U.buyer, 'conv.join', { inviteCode: link.inviteCode, ref: link.ref });
+    expect((await call(db, U.buyer, 'conv.shared', { cid })).code).toBe(403);
+    const mine = await ok(db, U.buyer, 'conv.invites', { cid });
+    expect(mine.canInvite).toBe(false);
+    expect(mine.inviteCode).toBeUndefined();
+    expect((await ok(db, U.seller, 'conv.invites', { cid })).list[0]).toMatchObject({ handle: 'vendeur', joins: 1, stillMembers: 1 });
+    expect((await call(db, U.other, 'conv.invites', { cid })).code).toBe(403);
+  });
+});

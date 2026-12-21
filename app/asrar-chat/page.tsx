@@ -48,18 +48,24 @@ export default function AsrarChatPage() {
   useEffect(() => { reloadMe(); }, [reloadMe]);
 
   // Liens profonds : ?c= discussion, ?p= publication, ?o= commande,
-  // ?u= pseudonyme, ?join= invitation.
-  useEffect(() => {
-    if (!me?.profile) return;
-    const params = new URLSearchParams(window.location.search);
-    const c = params.get('c'), p = params.get('p'), o = params.get('o'), u = params.get('u'), join = params.get('join'), t = params.get('t');
-    if (c || p || o || u || join) window.history.replaceState(null, '', '/asrar-chat');
-    if (c) { setChat(c); setThread(t || null); }
+  // ?u= pseudonyme, ?join= invitation (+ ?par= pseudonyme du parrain).
+  const handleParams = useCallback((params: URLSearchParams) => {
+    const c = params.get('c'), p = params.get('p'), o = params.get('o'), u = params.get('u'), join = params.get('join'), t = params.get('t'), par = params.get('par');
+    if (c) { setPost(null); setOrder(null); setProfile(null); setChat(c); setThread(t || null); }
     if (p) setPost({ pid: p, moderation: false });
     if (o) setOrder(o);
     if (u) ac('profile.get', { handle: u }).then((r) => setProfile(r.profile.uid)).catch((e) => notify(e.message, 'error'));
-    if (join) ac('conv.join', { inviteCode: join }).then((r) => { setChat(r.id); notify('Vous avez rejoint la discussion.', 'success'); }).catch((e) => notify(e.message, 'error'));
-  }, [me?.profile, notify]);
+    if (join) {
+      ac('conv.join', { inviteCode: join, ...(par ? { ref: par } : {}) })
+        .then((r) => { setPost(null); setOrder(null); setProfile(null); setThread(null); setChat(r.id); notify('Vous avez rejoint la discussion.', 'success'); })
+        .catch((e) => notify(e.message, 'error'));
+    }
+    return !!(c || p || o || u || join);
+  }, [notify]);
+  useEffect(() => {
+    if (!me?.profile) return;
+    if (handleParams(new URLSearchParams(window.location.search))) window.history.replaceState(null, '', '/asrar-chat');
+  }, [me?.profile, handleParams]);
 
   const value: AcContext = {
     me, reloadMe, notify,
@@ -69,6 +75,13 @@ export default function AsrarChatPage() {
     openProfile: (uid) => setProfile(uid),
     publishIn: (cid) => { setPublishCid(cid); setChat(null); setTab('publish'); },
     setTab,
+    // Lien interne cliqué dans un message : traité sur place pour Asrar-chat,
+    // sinon ouvert dans l'application (même onglet).
+    openLink: (path) => {
+      const url = new URL(path, window.location.origin);
+      if (url.pathname === '/asrar-chat' && handleParams(url.searchParams)) return;
+      window.location.assign(url.href);
+    },
   };
 
   let body;

@@ -8,7 +8,7 @@ import {
   ArrowLeft, MoreVertical, Paperclip, Mic, X, Reply, Copy, Forward, Pencil, Trash2, Flag, Smile,
   Check, CheckCheck, FileText, Megaphone, Users, Ban, BellOff, Bell, Link2, LogOut, Info, PlusSquare,
   ShieldCheck, UserMinus, Loader2, Lock, Camera, ChevronDown, Image as ImageIcon, Video, Newspaper,
-  MessagesSquare, BarChart3, Clock3, AlertCircle, RotateCw,
+  MessagesSquare, BarChart3, Clock3, AlertCircle, RotateCw, Share2, UserPlus,
 } from 'lucide-react';
 import { ac } from '@/lib/asrarChat/client';
 import { uploadAsset } from '@/lib/asrarChat/upload';
@@ -17,7 +17,7 @@ import { startVisiblePolling } from '@/lib/visiblePolling';
 import { REACTIONS, fcfa } from '@/lib/asrarChat/logic';
 import { dayKey, dayLabel, clockTime, groupPosition, keepMediaUrls, readStatus, formatClock } from '@/lib/asrarChat/conversation';
 import { useAc } from './context';
-import { Avatar, Loading, ErrorState, Sheet, Modal, presence, bytes, PostCard, useNow, dateTime } from './ui';
+import { Avatar, Loading, ErrorState, Sheet, Modal, presence, bytes, PostCard, useNow, dateTime, LinkText } from './ui';
 import ReportSheet from './ReportSheet';
 import VoiceNote from './VoiceNote';
 import Composer, { type QueueItem } from './Composer';
@@ -66,7 +66,7 @@ export default function ChatRoom({ cid, thread, onClose }: { cid: string; thread
   const [hasMore, setHasMore] = useState(false);
   const [typing, setTyping] = useState<string[]>([]);
   const [menu, setMenu] = useState(false);
-  const [sheet, setSheet] = useState<null | 'info' | 'members' | 'report' | 'online'>(null);
+  const [sheet, setSheet] = useState<null | 'info' | 'members' | 'report' | 'online' | 'invite'>(null);
   const [selected, setSelected] = useState<any>(null);
   const [infoFor, setInfoFor] = useState<any>(null);
   const [replyTo, setReplyTo] = useState<any>(null);
@@ -238,10 +238,11 @@ export default function ChatRoom({ cid, thread, onClose }: { cid: string; thread
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `now` rafraîchit la présence
   }, [conv, typing, authors, now, online]);
 
+  // Lien d'invitation personnel (porte le pseudonyme : parrainage compté).
   const copyInvite = async () => {
-    const url = `${window.location.origin}/asrar-chat?join=${encodeURIComponent(conv.inviteCode)}`;
-    try { await navigator.clipboard.writeText(url); notify('Lien d’invitation copié.', 'success'); }
-    catch { window.prompt('Copiez le lien d’invitation :', url); }
+    if (await shareInviteLink(inviteUrl(conv.inviteCode, me.profile?.handle), conv.title, 'copy', notify)) {
+      ac('conv.shared', { cid }).catch(() => {});
+    }
   };
 
   const leave = async () => {
@@ -284,7 +285,7 @@ export default function ChatRoom({ cid, thread, onClose }: { cid: string; thread
             {conv.type !== 'dm' && online?.members && <button role="menuitem" type="button" onClick={() => setSheet('online')}><span className="ac-online-dot" aria-hidden="true" /> En ligne · {online.count}</button>}
             {conv.type !== 'dm' && (conv.type === 'group' || conv.canModerate) && conv.role && <button role="menuitem" type="button" onClick={() => setSheet('members')}><Users size={18} /> Membres</button>}
             {conv.canPost && <button role="menuitem" type="button" onClick={() => publishIn(cid)}><PlusSquare size={18} /> Publier un contenu</button>}
-            {conv.canModerate && conv.inviteCode && <button role="menuitem" type="button" onClick={copyInvite}><Link2 size={18} /> Copier le lien d’invitation</button>}
+            {conv.type !== 'dm' && conv.role && (conv.canModerate || conv.visibility === 'public') && <button role="menuitem" type="button" onClick={() => setSheet('invite')}><Share2 size={18} /> Inviter · parrainages</button>}
             {conv.role && <button role="menuitem" type="button" onClick={toggleMute}>{conv.muted ? <Bell size={18} /> : <BellOff size={18} />} {conv.muted ? 'Activer les notifications' : 'Couper les notifications'}</button>}
             {conv.type === 'dm' && conv.peer && <button role="menuitem" type="button" onClick={toggleBlock}><Ban size={18} /> {conv.blocked ? 'Débloquer' : 'Bloquer'}</button>}
             <button role="menuitem" type="button" onClick={() => setReporting(conv.type === 'dm' ? { target: 'user', uid: conv.peer?.uid } : { target: 'conv', cid })}><Flag size={18} /> Signaler</button>
@@ -351,6 +352,7 @@ export default function ChatRoom({ cid, thread, onClose }: { cid: string; thread
       {forwarding && <ForwardSheet cid={cid} m={forwarding} onClose={() => setForwarding(null)} />}
       {reporting && <ReportSheet target={reporting} onClose={() => setReporting(null)} />}
       {sheet === 'info' && conv && <InfoSheet conv={conv} onClose={() => setSheet(null)} onSaved={loadConv} onCopyInvite={copyInvite} />}
+      {sheet === 'invite' && conv && <InviteSheet conv={conv} onClose={() => setSheet(null)} />}
       {sheet === 'members' && conv && <MembersSheet conv={conv} onClose={() => setSheet(null)} onChanged={loadConv} />}
       {sheet === 'online' && online?.members && <OnlineSheet members={online.members} onClose={() => setSheet(null)} />}
       {threadFor && <ThreadSheet cid={cid} mid={threadFor} onClose={() => setThreadFor(null)} onChanged={loadMessages} />}
@@ -453,7 +455,7 @@ function Bubble({ m, mine, author, first, last, flash, showAuthor, quoteName, st
             )}
           </div>
         )}
-        {m.text && <p className="ac-text" dir="auto">{m.text}</p>}
+        {m.text && <p className="ac-text" dir="auto"><LinkText text={m.text} /></p>}
         {meta}
         <button type="button" className="ac-msg-chev" aria-label="Actions sur le message" onClick={onMenu}><ChevronDown size={16} /></button>
       </div>
@@ -663,6 +665,103 @@ function InfoSheet({ conv, onClose, onSaved, onCopyInvite }: any) {
             <button type="button" className="ac-btn text" onClick={() => { if (window.confirm('Créer un nouveau lien ? L’ancien ne fonctionnera plus.')) save({ resetInvite: true }); }}>Nouveau lien</button>
           </div>
         </form>
+      )}
+    </Sheet>
+  );
+}
+
+function inviteUrl(code: string, ref?: string) {
+  return `${window.location.origin}/asrar-chat?join=${encodeURIComponent(code)}${ref ? '&par=' + encodeURIComponent(ref) : ''}`;
+}
+
+/** Partage (feuille du téléphone) ou copie du lien ; vrai si le lien est parti. */
+async function shareInviteLink(url: string, title: string, mode: 'share' | 'copy', notify: (m: string, t?: any) => void) {
+  if (mode === 'share' && typeof navigator.share === 'function') {
+    try { await navigator.share({ title, text: `Rejoignez « ${title} » sur ASRAR PRO`, url }); return true; }
+    catch (e: any) { if (e?.name === 'AbortError') return false; }
+  }
+  try { await navigator.clipboard.writeText(url); notify('Lien d’invitation copié.', 'success'); return true; }
+  catch { window.prompt('Copiez le lien d’invitation :', url); return true; }
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
+
+// Inviter des personnes et suivre les parrainages : chaque membre partage son
+// lien personnel ; les administrateurs voient qui a partagé et combien de
+// personnes chaque partage a amenées.
+function InviteSheet({ conv, onClose }: any) {
+  const { notify, me, openProfile } = useAc();
+  const [data, setData] = useState<any>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    try { setData(await ac('conv.invites', { cid: conv.id })); } catch (e: any) { notify(e.message, 'error'); onClose(); }
+  }, [conv.id, notify, onClose]);
+  useEffect(() => { load(); }, [load]);
+  const url = data?.inviteCode ? inviteUrl(data.inviteCode, data.ref) : '';
+  const send = async (mode: 'share' | 'copy') => {
+    if (!url || !(await shareInviteLink(url, conv.title, mode, notify))) return;
+    try { await ac('conv.shared', { cid: conv.id }); await load(); } catch { /* le lien est parti : le compteur suivra */ }
+  };
+  return (
+    <Sheet title="Inviter · parrainages" onClose={onClose}>
+      {!data ? <Loading /> : (
+        <div className="ac-invite">
+          {data.canInvite ? (
+            <section className="ac-invite-link">
+              <code dir="ltr">{url}</code>
+              <div className="ac-row-actions">
+                <button type="button" className="ac-btn filled" onClick={() => send('share')}><Share2 size={16} aria-hidden="true" /> Partager</button>
+                <button type="button" className="ac-btn tonal" onClick={() => send('copy')}><Copy size={16} aria-hidden="true" /> Copier</button>
+              </div>
+              <p className="ac-hint">Ce lien porte votre pseudonyme : chaque personne qui rejoint par lui vous est attribuée.</p>
+            </section>
+          ) : <p className="ac-hint">Seuls les administrateurs partagent le lien de ce groupe privé.</p>}
+
+          <div className="ac-invite-stats" aria-label="Vos parrainages">
+            <span><strong>{data.mine.shares}</strong> partage{data.mine.shares > 1 ? 's' : ''}</span>
+            <span><strong>{data.mine.joins}</strong> personne{data.mine.joins > 1 ? 's' : ''} amenée{data.mine.joins > 1 ? 's' : ''}</span>
+            <span><strong>{data.mine.stillMembers}</strong> encore membre{data.mine.stillMembers > 1 ? 's' : ''}</span>
+          </div>
+
+          {data.canSeeAll && (
+            <section className="ac-invite-board">
+              <h3>Qui a partagé le lien</h3>
+              <p className="ac-hint">{plural(data.totalShares, 'partage')} · {plural(data.totalJoins, 'personne')} amenée{data.totalJoins > 1 ? 's' : ''} au total</p>
+              {data.list.length === 0 ? <p className="ac-hint">Personne n’a encore partagé le lien.</p> : (
+                <ul className="ac-list">
+                  {data.list.map((u: any) => (
+                    <li key={u.uid} className="ac-invite-row">
+                      <button type="button" className="ac-row" aria-expanded={u.people.length ? open === u.uid : undefined}
+                        onClick={() => (u.people.length ? setOpen(open === u.uid ? null : u.uid) : openProfile(u.uid))}>
+                        <Avatar name={u.displayName} photo={u.photo} seed={u.uid} size={38} />
+                        <span className="ac-row-main">
+                          <span className="ac-row-title">{u.displayName}{u.uid === me.uid ? ' (vous)' : ''}</span>
+                          <span className="ac-row-sub">@{u.handle} · {plural(u.shares, 'partage')}{u.member ? '' : ' · a quitté'}</span>
+                        </span>
+                        <span className="ac-invite-count" aria-label={`${plural(u.joins, 'personne')} amenée${u.joins > 1 ? 's' : ''}`}><UserPlus size={15} aria-hidden="true" /> {u.joins}</span>
+                      </button>
+                      {open === u.uid && (
+                        <ul className="ac-invite-people">
+                          {u.people.map((p: any) => (
+                            <li key={p.uid}>
+                              <button type="button" className="ac-row" onClick={() => openProfile(p.uid)}>
+                                <Avatar name={p.displayName} photo={p.photo} seed={p.uid} size={28} />
+                                <span className="ac-row-main">
+                                  <span className="ac-row-title">{p.displayName}</span>
+                                  <span className="ac-row-sub">@{p.handle} · {dateTime(p.at)}{p.member ? '' : ' · a quitté'}</span>
+                                </span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+        </div>
       )}
     </Sheet>
   );
