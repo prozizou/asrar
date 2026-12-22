@@ -1,3 +1,8 @@
+## SW v47.62 — Abajad : la hamza isolée (ء) vaut 1
+
+- Dans les deux systèmes (Mashreqi et Maghrébi), la hamza isolée **ء** vaut désormais **1**, comme l'alif (au lieu de 0). Ex. : شيء = 311 (Mashreqi) / 1 011 (Maghrébi).
+- Les totaux, le détail lettre par lettre, « Le Coran en chiffres » et « Chercher un PM » en tiennent compte. Un nouveau système personnel copié d'un système intégré reprend ء = 1.
+
 ## SW v47.61 — Abajad : seulement les tronçons complets
 
 - « Chercher un PM dans le Coran » ne propose plus que des **tronçons complets** : du début du verset ou d'un signe de pause (ۖ ۗ ۚ ۛ ۘ) jusqu'au signe suivant ou à la fin du verset. Plus de phrases coupées au milieu (« Vers ta mère, afin que… »).
