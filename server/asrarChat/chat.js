@@ -673,8 +673,20 @@ async function listThread(db, user, body, postCard) {
   const comments = [];
   snap.forEach((child) => {
     const v = child.val();
-    if (v && !blocked[v.uid]) comments.push({ id: child.key, uid: v.uid, at: v.at, text: v.text || "" });
+    if (!v || !v.uid || blocked[v.uid]) return;
+    const likes = v.likes && typeof v.likes === "object" ? v.likes : {};
+    const out = { id: child.key, uid: v.uid, at: v.at, text: v.text || "", likes: Object.keys(likes).length, liked: !!likes[user.uid] };
+    if (v.replyTo) out.replyTo = v.replyTo;
+    comments.push(out);
   });
+  comments.sort((a, b) => (a.at || 0) - (b.at || 0));
+  // Réponse : auteur et extrait du commentaire cité (ou « supprimé »).
+  const byId = new Map(comments.map((x) => [x.id, x]));
+  for (const x of comments) {
+    if (!x.replyTo) continue;
+    const q = byId.get(x.replyTo);
+    x.replyTo = q ? { id: q.id, uid: q.uid, text: cleanLine(q.text, 120) } : { id: x.replyTo, deleted: true };
+  }
   const message = await messageOut(db, cid, mid, parent, user.uid, postCard);
   const authors = await profilesByUid(db, [parent.uid, ...comments.map((x) => x.uid)]);
   return { message, comments, authors, canComment: !!m, canModerate: canModerate(m), convType: c.type };
@@ -694,9 +706,17 @@ async function sendComment(db, user, body) {
   }
   const text = cleanParagraph(body.text, COMMENT_MAX);
   if (!text) fail(400, "Commentaire vide.");
+  // Réponse à un commentaire du même fil.
+  let quoted = null;
+  if (body.replyTo) {
+    const rid = key(body.replyTo, "Commentaire");
+    quoted = await read(db, `${P.threads}/${cid}/${mid}/${rid}`);
+    if (!quoted) fail(404, "Le commentaire auquel vous répondez a été supprimé.");
+    quoted.id = rid;
+  }
   const at = Date.now();
   const ref = db.ref(`${P.threads}/${cid}/${mid}`).push();
-  await ref.set({ uid: user.uid, at, text });
+  await ref.set({ uid: user.uid, at, text, ...(quoted ? { replyTo: quoted.id } : {}) });
   await db.ref(`${P.messages}/${cid}/${mid}/comments`).transaction((n) => (Number(n) || 0) + 1);
   await signal(db, cid);
   // L'auteur du message est prévenu (sauf s'il commente lui-même, ou a coupé la discussion).
@@ -714,7 +734,38 @@ async function sendComment(db, user, body) {
       }, { eventId: `ac-comment:${cid}:${mid}:${ref.key}` }).catch((error) => reportError("asrar-chat-notify", error)));
     }
   }
+  // L'auteur du commentaire cité est prévenu de la réponse.
+  if (quoted && quoted.uid !== user.uid && quoted.uid !== parent.uid) {
+    const qm = await membership(db, cid, quoted.uid);
+    if (qm && !qm.muted) {
+      const name = profile.displayName || profile.handle || "Un membre";
+      await afterResponse(notifyUsersNow(db, [quoted.uid], {
+        type: NOTIF_TYPES.ASRAR_CHAT,
+        title: `${name} a répondu à votre commentaire` + (c.type !== "dm" && c.title ? ` · ${c.title}` : ""),
+        body: cleanLine(text, 140),
+        senderName: name,
+        targetUrl: "/asrar-chat?c=" + cid + "&t=" + mid,
+        meta: { tagSuffix: cid + "-t" },
+      }, { eventId: `ac-comment-reply:${cid}:${mid}:${ref.key}` }).catch((error) => reportError("asrar-chat-notify", error)));
+    }
+  }
   return { id: ref.key, at };
+}
+
+// « J'aime » sur un commentaire : bascule (un par membre).
+async function likeComment(db, user, body) {
+  const cid = key(body.cid, "Discussion");
+  const mid = key(body.mid, "Message");
+  const tid = key(body.tid, "Commentaire");
+  await requireMember(db, cid, user.uid);
+  const path = `${P.threads}/${cid}/${mid}/${tid}`;
+  if (!(await read(db, path))) fail(404, "Commentaire introuvable.");
+  const res = await db.ref(`${path}/likes/${user.uid}`).transaction((cur) => (cur ? null : Date.now()));
+  const liked = !!(res && res.snapshot && res.snapshot.val());
+  const likes = (await read(db, `${path}/likes`)) || {};
+  // Commentaire supprimé entre-temps : ne pas laisser de « j'aime » orphelin.
+  if (!(await read(db, `${path}/uid`))) { await db.ref(`${path}`).remove(); fail(404, "Commentaire introuvable."); }
+  return { liked, likes: Object.keys(likes).length };
 }
 
 async function deleteComment(db, user, body) {
@@ -756,5 +807,5 @@ async function markRead(db, user, body) {
 module.exports = {
   listConvs, openDm, createConv, getConv, joinConv, leaveConv, updateConv, listMembers, setMemberRole,
   removeMember, setMuted, listMessages, sendMessage, mutateMessage, forwardMessage, markRead, messageInfo,
-  requireReader, membership, onlineStatus, votePoll, listThread, sendComment, deleteComment,
+  requireReader, membership, onlineStatus, votePoll, listThread, sendComment, deleteComment, likeComment,
 };

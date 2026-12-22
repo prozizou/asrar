@@ -5,7 +5,7 @@
 // navigation Android. Identité affichée : nom de profil (ou « Membre ») et
 // photo — jamais d'e-mail (le serveur ne le renvoie plus).
 import { useEffect, useRef, useState } from 'react';
-import { X, Send, Trash2 } from 'lucide-react';
+import { X, Send, Trash2, Heart, Reply } from 'lucide-react';
 import ModalUntyped from '@/components/Modal';
 import SmartImageUntyped from '@/components/SmartImage';
 import './comments-sheet.css';
@@ -19,6 +19,11 @@ export interface PublicComment {
   photo?: string;
   text?: string;
   at?: number;
+  /** « J'aime » (si onLike est fourni). */
+  likes?: number;
+  liked?: boolean;
+  /** Commentaire cité (réponse). */
+  replyTo?: { id?: string; name?: string; text?: string; deleted?: boolean };
 }
 
 /** « 14:05 » aujourd'hui, sinon « 12 nov., 14:05 ». */
@@ -46,6 +51,8 @@ export default function CommentsSheet({
   readOnlyNote,
   canDelete,
   onDelete,
+  onLike,
+  canReply = false,
   maxLength = 500,
   className = '',
 }: {
@@ -56,19 +63,24 @@ export default function CommentsSheet({
   loading?: boolean;
   error?: string;
   onClose: () => void;
-  onSend: (text: string) => Promise<boolean>;
+  /** replyTo : identifiant du commentaire auquel on répond. */
+  onSend: (text: string, replyTo?: string) => Promise<boolean>;
   /** Bloc affiché en tête de liste (ex. message commenté). */
   intro?: React.ReactNode;
   /** Saisie indisponible : ce texte remplace la barre de saisie. */
   readOnlyNote?: string;
   canDelete?: (c: PublicComment) => boolean;
   onDelete?: (c: PublicComment) => void;
+  onLike?: (c: PublicComment) => void;
+  /** Bouton « Répondre » sous chaque commentaire. */
+  canReply?: boolean;
   maxLength?: number;
   className?: string;
 }) {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
+  const [replyTo, setReplyTo] = useState<PublicComment | null>(null);
   // Zone visible (clavier compris) : la feuille se pose juste au-dessus.
   const [vv, setVv] = useState<{ h: number; kb: number } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -100,13 +112,24 @@ export default function CommentsSheet({
     if (el) el.scrollTop = el.scrollHeight;
   }, [comments, open, vv?.h]);
 
-  // Champ extensible (1 à 4 lignes).
+  // Champ extensible (1 à 6 lignes).
   useEffect(() => {
     const el = inputRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = Math.min(el.scrollHeight, 112) + 'px';
+    el.style.height = Math.min(el.scrollHeight, 156) + 'px';
   }, [draft]);
+
+  const startReply = (c: PublicComment) => {
+    setReplyTo(c);
+    setTimeout(() => inputRef.current?.focus(), 0);
+  };
+  const jumpTo = (id?: string) => {
+    const el = id ? listRef.current?.querySelector<HTMLElement>(`[data-cid="${CSS.escape(id)}"]`) : null;
+    if (!el) return;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.classList.remove('cs-flash'); void el.offsetWidth; el.classList.add('cs-flash');
+  };
 
   const canSend = !!draft.trim() && !sending;
 
@@ -116,7 +139,7 @@ export default function CommentsSheet({
     setSending(true);
     setSendError('');
     try {
-      if (await onSend(text)) setDraft(''); // succès : brouillon effacé
+      if (await onSend(text, replyTo?.id)) { setDraft(''); setReplyTo(null); } // succès : brouillon effacé
       else setSendError('Envoi impossible. Votre texte est conservé ; réessayez.');
     } catch {
       setSendError('Envoi impossible. Votre texte est conservé ; réessayez.');
@@ -156,7 +179,7 @@ export default function CommentsSheet({
             comments.map((c, i) => {
               const name = displayName(c);
               return (
-                <article key={c.id || i} className="cs-item" role="listitem">
+                <article key={c.id || i} className="cs-item" role="listitem" data-cid={c.id}>
                   <div className="cs-avatar" aria-hidden="true">
                     {c.photo ? (
                       <SmartImage src={c.photo} alt="" fill sizes="36px" style={{ objectFit: 'cover' }} referrerPolicy="no-referrer" />
@@ -174,7 +197,29 @@ export default function CommentsSheet({
                         </button>
                       )}
                     </div>
+                    {c.replyTo && (
+                      <button type="button" className="cs-quote" onClick={() => jumpTo(c.replyTo?.id)} disabled={c.replyTo.deleted}
+                        aria-label={c.replyTo.deleted ? 'Réponse à un commentaire supprimé' : `Réponse à ${c.replyTo.name || 'Membre'}`}>
+                        {c.replyTo.deleted ? <em>Commentaire supprimé</em> : <><strong>{c.replyTo.name || 'Membre'}</strong><span dir="auto">{c.replyTo.text}</span></>}
+                      </button>
+                    )}
                     <p className="cs-text" dir="auto">{c.text}</p>
+                    {(onLike || (canReply && !readOnlyNote)) && c.id && (
+                      <div className="cs-actions">
+                        {onLike && (
+                          <button type="button" className={'cs-like' + (c.liked ? ' is-on' : '')} onClick={() => onLike(c)}
+                            aria-pressed={!!c.liked} aria-label={`${c.liked ? 'Ne plus aimer' : 'J’aime'} le commentaire de ${name}`}>
+                            <Heart size={15} aria-hidden="true" fill={c.liked ? 'currentColor' : 'none'} />
+                            {c.likes ? <span>{c.likes}</span> : null}
+                          </button>
+                        )}
+                        {canReply && !readOnlyNote && (
+                          <button type="button" className="cs-reply" onClick={() => startReply(c)} aria-label={`Répondre à ${name}`}>
+                            <Reply size={15} aria-hidden="true" /> Répondre
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </article>
               );
@@ -184,6 +229,14 @@ export default function CommentsSheet({
 
         {sendError && <p role="alert" className="cs-send-error">{sendError}</p>}
         {readOnlyNote ? <p className="cs-readonly">{readOnlyNote}</p> : (
+        <>
+        {replyTo && (
+          <div className="cs-replying" role="status">
+            <Reply size={15} aria-hidden="true" />
+            <p><strong>Réponse à {displayName(replyTo)}</strong><span dir="auto">{replyTo.text}</span></p>
+            <button type="button" onClick={() => setReplyTo(null)} aria-label="Annuler la réponse"><X size={16} aria-hidden="true" /></button>
+          </div>
+        )}
         <div className="cs-composer">
           <textarea
             ref={inputRef}
@@ -191,13 +244,16 @@ export default function CommentsSheet({
             rows={1}
             maxLength={maxLength}
             dir="auto"
-            placeholder="Votre commentaire…"
+            placeholder={replyTo ? 'Votre réponse…' : 'Votre commentaire…'}
             aria-label="Votre commentaire"
             value={draft}
             readOnly={sending}
             onChange={(e) => { setDraft(e.target.value); if (sendError) setSendError(''); }}
+            // Entrée = nouvelle ligne ; l'envoi se fait par le bouton
+            // (Ctrl/⌘ + Entrée au clavier physique).
+            enterKeyHint="enter"
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); }
+              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); }
             }}
           />
           <button type="button" className="cs-send" onClick={submit} disabled={!canSend} aria-label={sending ? 'Envoi en cours' : 'Envoyer'}>
@@ -205,6 +261,7 @@ export default function CommentsSheet({
             <span>{sending ? 'Envoi…' : 'Envoyer'}</span>
           </button>
         </div>
+        </>
         )}
       </div>
     </Modal>

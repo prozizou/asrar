@@ -64,6 +64,7 @@ const ACTIONS = {
   "thread.list": ["read", (db, u, b) => chat.listThread(db, u, b, (d, pid, uid) => posts.postCard(d, pid, uid))],
   "thread.send": ["send", (db, u, b) => chat.sendComment(db, u, b)],
   "thread.delete": ["write", (db, u, b) => chat.deleteComment(db, u, b)],
+  "thread.like": ["write", (db, u, b) => chat.likeComment(db, u, b)],
 
   "post.save": ["write", (db, u, b, admin) => posts.savePost(db, u, b, admin)],
   "post.delete": ["write", (db, u, b, admin) => posts.deletePost(db, u, b, admin)],

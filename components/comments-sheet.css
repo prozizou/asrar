@@ -59,7 +59,7 @@ html[data-theme="light"] .cs-sheet { --cs-bg: #ffffff; --cs-line: rgba(0, 0, 0, 
   border-top: 1px solid var(--cs-line); background: var(--cs-bg);
 }
 .cs-input {
-  flex: 1; min-width: 0; min-height: 44px; max-height: 112px; margin: 0; padding: 11px 14px;
+  flex: 1; min-width: 0; min-height: 44px; max-height: 156px; margin: 0; padding: 11px 14px;
   border: 1px solid var(--cs-line); border-radius: 22px; background: var(--cs-field); color: var(--text-main);
   font: inherit; font-size: 1rem; line-height: 1.35; resize: none; outline: none;
 }
@@ -82,3 +82,32 @@ html[data-theme="light"] .cs-sheet { --cs-bg: #ffffff; --cs-line: rgba(0, 0, 0, 
 .cs-delete:hover, .cs-delete:focus-visible { color: var(--status-danger-text); background: var(--surface-3); }
 /* Saisie indisponible (lecture seule) */
 .cs-readonly { flex: none; margin: 0; padding: 14px 16px calc(14px + var(--sab, 0px)); font-size: .86rem; color: var(--text-dim); text-align: center; border-top: 1px solid var(--cs-line); }
+/* J'aime / Répondre */
+.cs-actions { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
+.cs-like, .cs-reply {
+  display: inline-flex; align-items: center; gap: 5px; width: auto; min-height: 30px; margin: 0; padding: 2px 4px;
+  border: 0; border-radius: 8px; background: none; color: var(--text-dim); font: inherit; font-size: .8rem; font-weight: 600;
+  cursor: pointer; transform: none; box-shadow: none;
+}
+.cs-like:hover, .cs-reply:hover { transform: none; box-shadow: none; color: var(--text-main); }
+.cs-like.is-on { color: #f43f5e; }
+.cs-like svg, .cs-reply svg { flex: none; }
+/* Commentaire cité */
+.cs-quote {
+  display: grid; gap: 1px; width: 100%; margin: 4px 0 2px; padding: 5px 9px; border: 0; border-left: 3px solid var(--accent);
+  border-radius: 8px; background: var(--cs-field); color: var(--text-dim); font: inherit; font-size: .8rem; text-align: start;
+  cursor: pointer; transform: none; box-shadow: none;
+}
+.cs-quote:hover { transform: none; box-shadow: none; }
+.cs-quote strong { color: var(--accent); font-size: .78rem; }
+.cs-quote span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-quote:disabled { cursor: default; }
+.cs-item.cs-flash { animation: cs-flash 1.2s ease; }
+@keyframes cs-flash { 0%, 40% { background: color-mix(in srgb, var(--accent) 18%, transparent); } 100% { background: transparent; } }
+/* Bandeau « Réponse à … » au-dessus de la saisie */
+.cs-replying { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 12px 0 16px; border-top: 1px solid var(--cs-line); color: var(--accent); }
+.cs-replying p { flex: 1; min-width: 0; margin: 0; display: grid; font-size: .8rem; }
+.cs-replying strong { color: var(--accent); }
+.cs-replying span { color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-replying button { flex: none; width: 30px; height: 30px; margin: 0; padding: 0; border: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: none; color: var(--text-dim); transform: none; box-shadow: none; }
+.cs-replying + .cs-composer { border-top: 0; }
