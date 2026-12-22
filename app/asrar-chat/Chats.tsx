@@ -2,12 +2,33 @@
 // Onglet « Discussions » : liste (non-lus, dernier message), recherche
 // globale (comptes, groupes/chaînes publics, publications) et création.
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Search, Users, Megaphone, UserPlus, Link2, MessagesSquare, Lock, Globe, BellOff, X } from 'lucide-react';
+import { Plus, Search, Users, Megaphone, UserPlus, Link2, MessagesSquare, Lock, Globe, BellOff, X, Gift } from 'lucide-react';
+import { REFERRAL_REWARD_EVERY, REFERRAL_REWARD_DAYS } from '@/lib/asrarChat/logic';
 import { ac } from '@/lib/asrarChat/client';
 import { subscribeInbox } from '@/lib/asrarChat/live';
 import { startVisiblePolling } from '@/lib/visiblePolling';
 import { useAc } from './context';
 import { Avatar, Loading, ErrorState, Empty, Sheet, timeShort, PostCard } from './ui';
+
+const BANNER_KEY = 'ac-referral-banner-1';
+
+// Annonce de l'avantage du partage (masquable, mémorisée sur l'appareil).
+function ReferralBanner() {
+  const [hidden, setHidden] = useState(true);
+  useEffect(() => { try { setHidden(localStorage.getItem(BANNER_KEY) === 'hidden'); } catch { setHidden(false); } }, []);
+  if (hidden) return null;
+  const close = () => { setHidden(true); try { localStorage.setItem(BANNER_KEY, 'hidden'); } catch { /* stockage indisponible */ } };
+  return (
+    <aside className="ac-reward-banner" aria-label="Premium offert">
+      <Gift size={22} aria-hidden="true" />
+      <p>
+        <strong>{Math.round(REFERRAL_REWARD_DAYS / 30)} mois de Premium offerts</strong>
+        Partagez le lien de vos groupes : à {REFERRAL_REWARD_EVERY} personnes amenées, votre Premium est offert. Menu ⋮ d’un groupe → « Inviter · parrainages ».
+      </p>
+      <button type="button" className="ac-icon-btn" aria-label="Masquer l’annonce" onClick={close}><X size={16} /></button>
+    </aside>
+  );
+}
 
 export default function Chats() {
   const { me, openChat } = useAc();
@@ -30,6 +51,7 @@ export default function Chats() {
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher personnes, groupes, publications" aria-label="Recherche globale" />
         {q && <button type="button" className="ac-icon-btn" aria-label="Effacer" onClick={() => setQ('')}><X size={16} /></button>}
       </div>
+      {q.trim().length < 2 && convs?.some((c) => c.type !== 'dm') && <ReferralBanner />}
       {q.trim().length >= 2 ? <GlobalSearch q={q.trim()} /> : convs === null ? (error ? <ErrorState error={error} onRetry={load} /> : <Loading />) : convs.length === 0 ? (
         <Empty icon={MessagesSquare} title="Aucune discussion">Écrivez à un vendeur, créez un groupe ou rejoignez une chaîne depuis l’Explorer.</Empty>
       ) : (

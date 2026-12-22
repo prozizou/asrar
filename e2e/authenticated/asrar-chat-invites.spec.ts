@@ -53,6 +53,12 @@ test('lien cliquable, invitation personnelle et parrainages', async ({ browser, 
   await room.getByRole('menuitem', { name: 'Inviter · parrainages' }).click();
   const sheet = owner.getByRole('dialog', { name: 'Inviter · parrainages' });
   await expect(sheet.locator('code')).toContainText(`par=${handles.seller}`);
+  // Avantage du partage : 3 mois de Premium toutes les 100 personnes.
+  const reward = sheet.getByRole('region', { name: 'Récompense de parrainage' });
+  await expect(reward).toContainText('3 mois de Premium offerts');
+  await expect(reward).toContainText('0 / 100');
+  await expect(reward.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+  await owner.screenshot({ path: test.info().outputPath('chat-recompense.png') });
   await expect(sheet.getByText('1 partage · 1 personne amenée au total')).toBeVisible();
   const row = sheet.locator('.ac-invite-row').first();
   await expect(row).toContainText(`@${handles.basic} · 1 partage`);
@@ -67,4 +73,18 @@ test('lien cliquable, invitation personnelle et parrainages', async ({ browser, 
   await sheet.getByRole('button', { name: 'Copier' }).click();
   await expect(sheet.getByText('2 partages · 1 personne amenée au total')).toBeVisible();
   expect(await owner.evaluate(() => navigator.clipboard.readText())).toContain(`par=${handles.seller}`);
+
+  // Annonce dans la liste des discussions, masquable.
+  const list = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await login('basic', list);
+  await list.goto('/asrar-chat');
+  const banner = list.getByRole('complementary', { name: 'Premium offert' });
+  await expect(banner).toContainText('à 100 personnes amenées, votre Premium est offert');
+  await expect(list.getByRole('region', { name: 'Récompense de parrainage' })).toHaveCount(0);
+  await list.screenshot({ path: test.info().outputPath('chat-annonce.png') });
+  await banner.getByRole('button', { name: 'Masquer l’annonce' }).click();
+  await expect(banner).toHaveCount(0);
+  await list.reload();
+  await expect(list.getByRole('button', { name: 'Discussions', exact: true })).toBeVisible();
+  await expect(list.getByRole('complementary', { name: 'Premium offert' })).toHaveCount(0);
 });
