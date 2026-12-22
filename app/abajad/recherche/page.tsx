@@ -22,6 +22,7 @@ type Result = {
   wordForms: { form: string; count: number }[];
   wordHits: number;
   segments: { v: number; from: number; to: number }[];
+  openSegments: { v: number; from: number; to: number }[];
   verses: number[];
   surahs: { number: number; name: string; englishName: string }[];
 };
@@ -96,12 +97,13 @@ function VerseCard({ verse, marks, kind }: { verse: Verse; marks: Set<number>; k
   );
 }
 
-function Section({ title, count, children, shown, onMore }: {
-  title: string; count: number; children: React.ReactNode; shown: number; onMore: () => void;
+function Section({ title, count, children, shown, onMore, hint }: {
+  title: string; count: number; children: React.ReactNode; shown: number; onMore: () => void; hint?: React.ReactNode;
 }) {
   return (
     <section className="qsr-section" aria-label={title}>
       <h2 className="qsr-title">{title} <span className="qsr-count">{fmt(count)}</span></h2>
+      {hint && <p className="abajad-muted qsr-hint">{hint}</p>}
       {count ? children : <p className="abajad-muted">Aucun résultat.</p>}
       {count > shown && (
         <button type="button" className="abajad-secondary qsr-more" onClick={onMore}>
@@ -121,7 +123,7 @@ export default function QuranValueSearchPage() {
   const [surahs, setSurahs] = useState<any[] | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle');
   const [query, setQuery] = useState<{ value: number; system: string } | null>(null);
-  const [shown, setShown] = useState({ words: PAGE, segments: PAGE, verses: PAGE });
+  const [shown, setShown] = useState({ words: PAGE, segments: PAGE, open: PAGE, verses: PAGE });
   const autoRun = useRef(false);
 
   useEffect(() => {
@@ -162,7 +164,7 @@ export default function QuranValueSearchPage() {
       setSurahs(data);
       setState('idle');
     }
-    setShown({ words: PAGE, segments: PAGE, verses: PAGE });
+    setShown({ words: PAGE, segments: PAGE, open: PAGE, verses: PAGE });
     setQuery({ value, system });
   }
 
@@ -195,7 +197,7 @@ export default function QuranValueSearchPage() {
       <header className="abajad-header">
         <p className="abajad-eyebrow">Abajad</p>
         <h1 className="abajad-title">Chercher un PM dans le Coran</h1>
-        <p className="abajad-intro">Mots, tronçons de verset, versets et sourates entières dont la valeur est égale au nombre saisi.</p>
+        <p className="abajad-intro">Mots, tronçons complets de verset, versets et sourates entières dont la valeur est égale au nombre saisi.</p>
       </header>
 
       <form
@@ -250,7 +252,8 @@ export default function QuranValueSearchPage() {
         <div className="qsr-results" aria-live="polite">
           <p className="qsr-summary" data-testid="qsr-summary">
             {fmt(query.value)} : {fmt(result.wordHits)} mot{result.wordHits > 1 ? 's' : ''} ·{' '}
-            {fmt(result.segments.length)} tronçon{result.segments.length > 1 ? 's' : ''} ·{' '}
+            {fmt(result.segments.length)} tronçon{result.segments.length > 1 ? 's' : ''} complet{result.segments.length > 1 ? 's' : ''} ·{' '}
+            {fmt(result.openSegments.length)} début{result.openSegments.length > 1 ? 's' : ''} de phrase ·{' '}
             {fmt(result.verses.length)} verset{result.verses.length > 1 ? 's' : ''} ·{' '}
             {fmt(result.surahs.length)} sourate{result.surahs.length > 1 ? 's' : ''}
           </p>
@@ -291,9 +294,19 @@ export default function QuranValueSearchPage() {
             </ol>
           </Section>
 
-          <Section title="Tronçons de verset" count={result.segments.length} shown={shown.segments} onMore={() => setShown((x) => ({ ...x, segments: x.segments + PAGE }))}>
+          <Section title="Tronçons complets" count={result.segments.length} shown={shown.segments} onMore={() => setShown((x) => ({ ...x, segments: x.segments + PAGE }))}
+            hint={<>Commencent au début du verset, après un signe de pause (<span lang="ar" dir="rtl" className="qsr-waqf">ـۖ ـۗ ـۚ ـۛ ـۘ</span>) ou sur la liaison <span lang="ar" dir="rtl" className="qsr-waqf">وَ</span> (et), et s’arrêtent sur la pause suivante, juste avant le prochain <span lang="ar" dir="rtl" className="qsr-waqf">وَ</span> ou à la fin du verset.</>}>
             <ol className="qsr-list" data-testid="qsr-segments">
               {result.segments.slice(0, shown.segments).map((s) => (
+                <VerseCard key={`${s.v}-${s.from}-${s.to}`} kind="tronçon" verse={verseOf(s.v)} marks={segMarks(s.v, s.from, s.to)} />
+              ))}
+            </ol>
+          </Section>
+
+          <Section title="Débuts de phrase" count={result.openSegments.length} shown={shown.open} onMore={() => setShown((x) => ({ ...x, open: x.open + PAGE }))}
+            hint={<>Bien commencés (début du verset, pause ou <span lang="ar" dir="rtl" className="qsr-waqf">وَ</span>), mais arrêtés au milieu de la proposition : la suite est visible dans le verset.</>}>
+            <ol className="qsr-list" data-testid="qsr-open-segments">
+              {result.openSegments.slice(0, shown.open).map((s) => (
                 <VerseCard key={`${s.v}-${s.from}-${s.to}`} kind="tronçon" verse={verseOf(s.v)} marks={segMarks(s.v, s.from, s.to)} />
               ))}
             </ol>

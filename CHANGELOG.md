@@ -1,3 +1,25 @@
+## SW v47.64 — Abajad : la liaison « وَ » sépare les tronçons
+
+- Dans « Chercher un PM », la conjonction **وَ (et)** devient une limite de tronçon, comme les signes de pause : un tronçon peut commencer sur un mot lié par وَ et s'arrêter juste avant le prochain وَ. Ex. : 832 → « وَأَلْقَيْتُ عَلَيْكَ مَحَبَّةً مِّنِّى » (20:39) est désormais un **tronçon complet**.
+- Les mots dont le wâw appartient à la racine (وَعَدَ, وَحْدَهُ, وَلِيّ, وَجْه, وَرَاء, وَيْل, وَازِرَة…) ne comptent pas comme liaison.
+- « Débuts de phrase » : tronçons bien commencés mais arrêtés au milieu d'une proposition, toujours affichés à part.
+
+## SW v47.63 — Abajad : « Débuts de phrase » en plus des tronçons complets
+
+- Nouvelle section **« Débuts de phrase »** dans « Chercher un PM » : des tronçons qui commencent au début du verset ou après un signe de pause, mais s'arrêtent avant la pause suivante. Ex. : 832 → « وَأَلْقَيْتُ عَلَيْكَ مَحَبَّةً مِّنِّى » (Ṭâ-Hâ 20:39), qui n'apparaissait plus.
+- Les « Tronçons complets » (de pause à pause) restent à part. Aucun tronçon commencé au milieu d'une phrase n'est proposé.
+
+## SW v47.62 — Abajad : la hamza isolée (ء) vaut 1
+
+- Dans les deux systèmes (Mashreqi et Maghrébi), la hamza isolée **ء** vaut désormais **1**, comme l'alif (au lieu de 0). Ex. : شيء = 311 (Mashreqi) / 1 011 (Maghrébi).
+- Les totaux, le détail lettre par lettre, « Le Coran en chiffres » et « Chercher un PM » en tiennent compte. Un nouveau système personnel copié d'un système intégré reprend ء = 1.
+
+## SW v47.61 — Abajad : seulement les tronçons complets
+
+- « Chercher un PM dans le Coran » ne propose plus que des **tronçons complets** : du début du verset ou d'un signe de pause (ۖ ۗ ۚ ۛ ۘ) jusqu'au signe suivant ou à la fin du verset. Plus de phrases coupées au milieu (« Vers ta mère, afin que… »).
+- ۙ (« ne pas s'arrêter ») et ۜ (simple respiration) ne sont pas des pauses. Signe collé au mot ou séparé par une espace : les deux sont reconnus.
+- Section renommée « Tronçons complets », avec la règle rappelée sous le titre. Mots, versets entiers et sourates : inchangés.
+
 ## SW v47.60 — Asrar Chat : confirmation avant l'envoi d'un fichier
 
 - Une photo, une vidéo ou un document choisi n'est plus envoyé tout de suite : une fenêtre **« Envoyer la photo ? »** (ou la vidéo, le document) montre l'aperçu, le nom, la taille et le destinataire.
