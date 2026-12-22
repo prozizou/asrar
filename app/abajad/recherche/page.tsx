@@ -295,7 +295,7 @@ export default function QuranValueSearchPage() {
           </Section>
 
           <Section title="Tronçons complets" count={result.segments.length} shown={shown.segments} onMore={() => setShown((x) => ({ ...x, segments: x.segments + PAGE }))}
-            hint={<>Du début du verset ou d’un signe de pause (<span lang="ar" dir="rtl" className="qsr-waqf">ـۖ ـۗ ـۚ ـۛ ـۘ</span>) jusqu’au signe suivant ou à la fin du verset : jamais coupés au milieu d’une phrase.</>}>
+            hint={<>Commencent au début du verset, après un signe de pause (<span lang="ar" dir="rtl" className="qsr-waqf">ـۖ ـۗ ـۚ ـۛ ـۘ</span>) ou sur la liaison <span lang="ar" dir="rtl" className="qsr-waqf">وَ</span> (et), et s’arrêtent sur la pause suivante, juste avant le prochain <span lang="ar" dir="rtl" className="qsr-waqf">وَ</span> ou à la fin du verset.</>}>
             <ol className="qsr-list" data-testid="qsr-segments">
               {result.segments.slice(0, shown.segments).map((s) => (
                 <VerseCard key={`${s.v}-${s.from}-${s.to}`} kind="tronçon" verse={verseOf(s.v)} marks={segMarks(s.v, s.from, s.to)} />
@@ -304,7 +304,7 @@ export default function QuranValueSearchPage() {
           </Section>
 
           <Section title="Débuts de phrase" count={result.openSegments.length} shown={shown.open} onMore={() => setShown((x) => ({ ...x, open: x.open + PAGE }))}
-            hint={<>Commencent au début du verset ou après un signe de pause, mais s’arrêtent avant la pause suivante : la suite de la phrase est visible dans le verset.</>}>
+            hint={<>Bien commencés (début du verset, pause ou <span lang="ar" dir="rtl" className="qsr-waqf">وَ</span>), mais arrêtés au milieu de la proposition : la suite est visible dans le verset.</>}>
             <ol className="qsr-list" data-testid="qsr-open-segments">
               {result.openSegments.slice(0, shown.open).map((s) => (
                 <VerseCard key={`${s.v}-${s.from}-${s.to}`} kind="tronçon" verse={verseOf(s.v)} marks={segMarks(s.v, s.from, s.to)} />

@@ -1,3 +1,9 @@
+## SW v47.64 — Abajad : la liaison « وَ » sépare les tronçons
+
+- Dans « Chercher un PM », la conjonction **وَ (et)** devient une limite de tronçon, comme les signes de pause : un tronçon peut commencer sur un mot lié par وَ et s'arrêter juste avant le prochain وَ. Ex. : 832 → « وَأَلْقَيْتُ عَلَيْكَ مَحَبَّةً مِّنِّى » (20:39) est désormais un **tronçon complet**.
+- Les mots dont le wâw appartient à la racine (وَعَدَ, وَحْدَهُ, وَلِيّ, وَجْه, وَرَاء, وَيْل, وَازِرَة…) ne comptent pas comme liaison.
+- « Débuts de phrase » : tronçons bien commencés mais arrêtés au milieu d'une proposition, toujours affichés à part.
+
 ## SW v47.63 — Abajad : « Débuts de phrase » en plus des tronçons complets
 
 - Nouvelle section **« Débuts de phrase »** dans « Chercher un PM » : des tronçons qui commencent au début du verset ou après un signe de pause, mais s'arrêtent avant la pause suivante. Ex. : 832 → « وَأَلْقَيْتُ عَلَيْكَ مَحَبَّةً مِّنِّى » (Ṭâ-Hâ 20:39), qui n'apparaissait plus.
