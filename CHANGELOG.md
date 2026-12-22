@@ -1,3 +1,8 @@
+## SW v47.66 — Abajad : ؤ et ئ valent 1
+
+- Dans les deux systèmes, les hamzas **ؤ** et **ئ** valent désormais **1** (comme ء), au lieu de la valeur de leur support (6 et 10). Table Maghrébi : ا 1, ب 2, ة 5, ت 400, ث 500, ج 3, ح 8, خ 600, د 4, ذ 700, ر 200, ز 7, س 300, ش 1000, ص 60, ض 90, ط 9, ظ 800, ع 70, غ 900, ف 80, ق 100, ك 20, ل 30, م 40, ن 50, ه 5, و 6, ى 10, ي 10, ء 1, ؤ 1, ئ 1.
+- Le détail lettre par lettre affiche ؤ et ئ séparément. Un nouveau système personnel copié reprend ces valeurs.
+
 ## SW v47.65 — Abajad : mots de liaison (أدوات الربط), section « Débuts de phrase » retirée
 
 - Les tronçons sont découpés sur les **mots de liaison** du Coran, en plus des signes de pause : وَ، فَ، ثُمَّ، أَوْ، أَمْ، بَلْ، لَٰكِنْ، حَتَّىٰ، أَمَّا، لِأَنَّ، بِمَا، كَيْ، إِذًا، إِنْ، إِذَا، لَوْ، لَوْلَا، مَنْ، مَا، إِذْ، حِينَ، قَبْلَ، بَعْدَ، يَوْمَئِذٍ، كُلَّمَا، أَنَّ، أَنْ، إِنَّ (et إِنَّهُ، أَنَّهُمْ…)، كَأَنَّ، إِنَّمَا، كَمَا، أَلَا، غَيْرَ، إِلَّا، مَعَ، كَذَٰلِكَ، مِثْلَ.
