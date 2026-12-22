@@ -22,6 +22,7 @@ type Result = {
   wordForms: { form: string; count: number }[];
   wordHits: number;
   segments: { v: number; from: number; to: number }[];
+  openSegments: { v: number; from: number; to: number }[];
   verses: number[];
   surahs: { number: number; name: string; englishName: string }[];
 };
@@ -122,7 +123,7 @@ export default function QuranValueSearchPage() {
   const [surahs, setSurahs] = useState<any[] | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle');
   const [query, setQuery] = useState<{ value: number; system: string } | null>(null);
-  const [shown, setShown] = useState({ words: PAGE, segments: PAGE, verses: PAGE });
+  const [shown, setShown] = useState({ words: PAGE, segments: PAGE, open: PAGE, verses: PAGE });
   const autoRun = useRef(false);
 
   useEffect(() => {
@@ -163,7 +164,7 @@ export default function QuranValueSearchPage() {
       setSurahs(data);
       setState('idle');
     }
-    setShown({ words: PAGE, segments: PAGE, verses: PAGE });
+    setShown({ words: PAGE, segments: PAGE, open: PAGE, verses: PAGE });
     setQuery({ value, system });
   }
 
@@ -252,6 +253,7 @@ export default function QuranValueSearchPage() {
           <p className="qsr-summary" data-testid="qsr-summary">
             {fmt(query.value)} : {fmt(result.wordHits)} mot{result.wordHits > 1 ? 's' : ''} ·{' '}
             {fmt(result.segments.length)} tronçon{result.segments.length > 1 ? 's' : ''} complet{result.segments.length > 1 ? 's' : ''} ·{' '}
+            {fmt(result.openSegments.length)} début{result.openSegments.length > 1 ? 's' : ''} de phrase ·{' '}
             {fmt(result.verses.length)} verset{result.verses.length > 1 ? 's' : ''} ·{' '}
             {fmt(result.surahs.length)} sourate{result.surahs.length > 1 ? 's' : ''}
           </p>
@@ -296,6 +298,15 @@ export default function QuranValueSearchPage() {
             hint={<>Du début du verset ou d’un signe de pause (<span lang="ar" dir="rtl" className="qsr-waqf">ـۖ ـۗ ـۚ ـۛ ـۘ</span>) jusqu’au signe suivant ou à la fin du verset : jamais coupés au milieu d’une phrase.</>}>
             <ol className="qsr-list" data-testid="qsr-segments">
               {result.segments.slice(0, shown.segments).map((s) => (
+                <VerseCard key={`${s.v}-${s.from}-${s.to}`} kind="tronçon" verse={verseOf(s.v)} marks={segMarks(s.v, s.from, s.to)} />
+              ))}
+            </ol>
+          </Section>
+
+          <Section title="Débuts de phrase" count={result.openSegments.length} shown={shown.open} onMore={() => setShown((x) => ({ ...x, open: x.open + PAGE }))}
+            hint={<>Commencent au début du verset ou après un signe de pause, mais s’arrêtent avant la pause suivante : la suite de la phrase est visible dans le verset.</>}>
+            <ol className="qsr-list" data-testid="qsr-open-segments">
+              {result.openSegments.slice(0, shown.open).map((s) => (
                 <VerseCard key={`${s.v}-${s.from}-${s.to}`} kind="tronçon" verse={verseOf(s.v)} marks={segMarks(s.v, s.from, s.to)} />
               ))}
             </ol>

@@ -1,3 +1,8 @@
+## SW v47.63 — Abajad : « Débuts de phrase » en plus des tronçons complets
+
+- Nouvelle section **« Débuts de phrase »** dans « Chercher un PM » : des tronçons qui commencent au début du verset ou après un signe de pause, mais s'arrêtent avant la pause suivante. Ex. : 832 → « وَأَلْقَيْتُ عَلَيْكَ مَحَبَّةً مِّنِّى » (Ṭâ-Hâ 20:39), qui n'apparaissait plus.
+- Les « Tronçons complets » (de pause à pause) restent à part. Aucun tronçon commencé au milieu d'une phrase n'est proposé.
+
 ## SW v47.62 — Abajad : la hamza isolée (ء) vaut 1
 
 - Dans les deux systèmes (Mashreqi et Maghrébi), la hamza isolée **ء** vaut désormais **1**, comme l'alif (au lieu de 0). Ex. : شيء = 311 (Mashreqi) / 1 011 (Maghrébi).
