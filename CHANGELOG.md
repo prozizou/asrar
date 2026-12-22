@@ -1,3 +1,7 @@
+## SW v47.67 — Asrar Chat : la photo s'affiche dans les commentaires
+
+- En ouvrant les commentaires d'une photo (ou vidéo, ou document), la pièce jointe est affichée en tête du panneau, avec sa légende, au lieu du seul mot « Photo ». Un toucher agrandit l'image ; un lien expiré est renouvelé automatiquement.
+
 ## SW v47.66 — Abajad : ؤ et ئ valent 1
 
 - Dans les deux systèmes, les hamzas **ؤ** et **ئ** valent désormais **1** (comme ء), au lieu de la valeur de leur support (6 et 10). Table Maghrébi : ا 1, ب 2, ة 5, ت 400, ث 500, ج 3, ح 8, خ 600, د 4, ذ 700, ر 200, ز 7, س 300, ش 1000, ص 60, ض 90, ط 9, ظ 800, ع 70, غ 900, ف 80, ق 100, ك 20, ل 30, م 40, ن 50, ه 5, و 6, ى 10, ي 10, ء 1, ؤ 1, ئ 1.

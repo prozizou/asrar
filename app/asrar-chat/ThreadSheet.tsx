@@ -8,12 +8,16 @@ import { ac } from '@/lib/asrarChat/client';
 import { COMMENT_MAX, stickerById } from '@/lib/asrarChat/logic';
 import { clockTime } from '@/lib/asrarChat/conversation';
 import { useAc } from './context';
+import { Modal } from './ui';
+import { StoredImage, StoredDocument } from './StoredMedia';
+import { X } from 'lucide-react';
 
 const KIND: Record<string, string> = { image: 'Photo', video: 'Vidéo', audio: 'Message vocal', document: 'Document' };
 
 function parentLabel(m: any) {
   if (!m) return '';
   if (m.text) return m.text;
+  if (m.media && m.media.kind !== 'audio') return ''; // la pièce jointe est affichée
   if (m.poll) return '📊 ' + m.poll.question;
   if (m.sticker) { const s = stickerById(m.sticker); return s ? (s.emoji || s.ar) : 'Sticker'; }
   if (m.post) return m.post.title || 'Publication';
@@ -24,6 +28,7 @@ export default function ThreadSheet({ cid, mid, onClose, onChanged }: { cid: str
   const { me, notify } = useAc();
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState('');
+  const [viewer, setViewer] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try { setData(await ac('thread.list', { cid, mid })); setError(''); }
@@ -52,7 +57,13 @@ export default function ThreadSheet({ cid, mid, onClose, onChanged }: { cid: str
     catch (e: any) { notify(e.message, 'error'); }
   };
 
+  // Lien de fichier expiré : nouvelle lecture du fil, qui donne un lien neuf.
+  const stale = () => { load(); };
+  const media = parent?.media;
+  const label = parentLabel(parent);
+
   return (
+    <>
     <CommentsSheet
       className="ac-thread"
       title="Commentaires"
@@ -69,10 +80,28 @@ export default function ThreadSheet({ cid, mid, onClose, onChanged }: { cid: str
       intro={parent && (
         <div className="ac-thread-parent" role="note" aria-label={`Message de ${parentName}`}>
           <strong dir="auto">{parentName}</strong>
-          <p dir="auto">{parentLabel(parent)}</p>
+          {media?.kind === 'image' && (
+            <div className="ac-thread-media"><StoredImage id={parent.id || mid} media={media} onView={setViewer} onStale={stale} /></div>
+          )}
+          {media?.kind === 'video' && (
+            <video className="ac-thread-media ac-media-video" src={media.url} controls preload="metadata" playsInline controlsList="nodownload"
+              onError={stale} onContextMenu={(e) => e.preventDefault()} />
+          )}
+          {media?.kind === 'document' && (
+            <div className="ac-thread-media"><StoredDocument id={parent.id || mid} media={media} onStale={stale} /></div>
+          )}
+          {label && <p dir="auto">{label}</p>}
           <time dateTime={new Date(parent.at).toISOString()}>{clockTime(parent.at)}</time>
         </div>
       )}
     />
+    {viewer && (
+      <Modal className="ac-viewer" label="Image" onClose={() => setViewer(null)}>
+        <button type="button" className="ac-icon-btn ac-viewer-close" aria-label="Fermer" onClick={() => setViewer(null)}><X size={22} /></button>
+        {/* eslint-disable-next-line @next/next/no-img-element -- fichier local ou lien signé temporaire */}
+        <img src={viewer} alt="" onContextMenu={(e) => e.preventDefault()} />
+      </Modal>
+    )}
+    </>
   );
 }
