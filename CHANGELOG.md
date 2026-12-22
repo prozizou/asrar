@@ -1,3 +1,10 @@
+## SW v47.65 — Abajad : mots de liaison (أدوات الربط), section « Débuts de phrase » retirée
+
+- Les tronçons sont découpés sur les **mots de liaison** du Coran, en plus des signes de pause : وَ، فَ، ثُمَّ، أَوْ، أَمْ، بَلْ، لَٰكِنْ، حَتَّىٰ، أَمَّا، لِأَنَّ، بِمَا، كَيْ، إِذًا، إِنْ، إِذَا، لَوْ، لَوْلَا، مَنْ، مَا، إِذْ، حِينَ، قَبْلَ، بَعْدَ، يَوْمَئِذٍ، كُلَّمَا، أَنَّ، أَنْ، إِنَّ (et إِنَّهُ، أَنَّهُمْ…)، كَأَنَّ، إِنَّمَا، كَمَا، أَلَا، غَيْرَ، إِلَّا، مَعَ، كَذَٰلِكَ، مِثْلَ.
+- Un tronçon commence sur une limite (début du verset, pause, mot de liaison) et s'arrête sur une limite : plus de section « Débuts de phrase ».
+- مِنْ (« de ») n'est pas confondu avec مَنْ ; فَضْل، فَوْق… (ف de la racine) ne sont pas des liaisons.
+- Le résumé indique le système utilisé (ex. « 241 en Petit : … »).
+
 ## SW v47.64 — Abajad : la liaison « وَ » sépare les tronçons
 
 - Dans « Chercher un PM », la conjonction **وَ (et)** devient une limite de tronçon, comme les signes de pause : un tronçon peut commencer sur un mot lié par وَ et s'arrêter juste avant le prochain وَ. Ex. : 832 → « وَأَلْقَيْتُ عَلَيْكَ مَحَبَّةً مِّنِّى » (20:39) est désormais un **tronçon complet**.

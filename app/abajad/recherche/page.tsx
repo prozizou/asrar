@@ -22,7 +22,6 @@ type Result = {
   wordForms: { form: string; count: number }[];
   wordHits: number;
   segments: { v: number; from: number; to: number }[];
-  openSegments: { v: number; from: number; to: number }[];
   verses: number[];
   surahs: { number: number; name: string; englishName: string }[];
 };
@@ -123,7 +122,7 @@ export default function QuranValueSearchPage() {
   const [surahs, setSurahs] = useState<any[] | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle');
   const [query, setQuery] = useState<{ value: number; system: string } | null>(null);
-  const [shown, setShown] = useState({ words: PAGE, segments: PAGE, open: PAGE, verses: PAGE });
+  const [shown, setShown] = useState({ words: PAGE, segments: PAGE, verses: PAGE });
   const autoRun = useRef(false);
 
   useEffect(() => {
@@ -164,7 +163,7 @@ export default function QuranValueSearchPage() {
       setSurahs(data);
       setState('idle');
     }
-    setShown({ words: PAGE, segments: PAGE, open: PAGE, verses: PAGE });
+    setShown({ words: PAGE, segments: PAGE, verses: PAGE });
     setQuery({ value, system });
   }
 
@@ -251,9 +250,8 @@ export default function QuranValueSearchPage() {
       {result && query && index && (
         <div className="qsr-results" aria-live="polite">
           <p className="qsr-summary" data-testid="qsr-summary">
-            {fmt(query.value)} : {fmt(result.wordHits)} mot{result.wordHits > 1 ? 's' : ''} ·{' '}
+            {fmt(query.value)} en <bdi>{tabs.find((t) => t.key === query.system)?.label || 'Maghrébi'}</bdi> : {fmt(result.wordHits)} mot{result.wordHits > 1 ? 's' : ''} ·{' '}
             {fmt(result.segments.length)} tronçon{result.segments.length > 1 ? 's' : ''} complet{result.segments.length > 1 ? 's' : ''} ·{' '}
-            {fmt(result.openSegments.length)} début{result.openSegments.length > 1 ? 's' : ''} de phrase ·{' '}
             {fmt(result.verses.length)} verset{result.verses.length > 1 ? 's' : ''} ·{' '}
             {fmt(result.surahs.length)} sourate{result.surahs.length > 1 ? 's' : ''}
           </p>
@@ -295,18 +293,9 @@ export default function QuranValueSearchPage() {
           </Section>
 
           <Section title="Tronçons complets" count={result.segments.length} shown={shown.segments} onMore={() => setShown((x) => ({ ...x, segments: x.segments + PAGE }))}
-            hint={<>Commencent au début du verset, après un signe de pause (<span lang="ar" dir="rtl" className="qsr-waqf">ـۖ ـۗ ـۚ ـۛ ـۘ</span>) ou sur la liaison <span lang="ar" dir="rtl" className="qsr-waqf">وَ</span> (et), et s’arrêtent sur la pause suivante, juste avant le prochain <span lang="ar" dir="rtl" className="qsr-waqf">وَ</span> ou à la fin du verset.</>}>
+            hint={<>Commencent au début du verset, après un signe de pause (<span lang="ar" dir="rtl" className="qsr-waqf">ـۖ ـۗ ـۚ ـۛ ـۘ</span>) ou sur un mot de liaison (<span lang="ar" dir="rtl">وَ، فَ، ثُمَّ، أَوْ، بَلْ، إِنْ، إِذَا، إِنَّ، إِلَّا…</span>), et s’arrêtent sur une pause, juste avant le mot de liaison suivant ou à la fin du verset.</>}>
             <ol className="qsr-list" data-testid="qsr-segments">
               {result.segments.slice(0, shown.segments).map((s) => (
-                <VerseCard key={`${s.v}-${s.from}-${s.to}`} kind="tronçon" verse={verseOf(s.v)} marks={segMarks(s.v, s.from, s.to)} />
-              ))}
-            </ol>
-          </Section>
-
-          <Section title="Débuts de phrase" count={result.openSegments.length} shown={shown.open} onMore={() => setShown((x) => ({ ...x, open: x.open + PAGE }))}
-            hint={<>Bien commencés (début du verset, pause ou <span lang="ar" dir="rtl" className="qsr-waqf">وَ</span>), mais arrêtés au milieu de la proposition : la suite est visible dans le verset.</>}>
-            <ol className="qsr-list" data-testid="qsr-open-segments">
-              {result.openSegments.slice(0, shown.open).map((s) => (
                 <VerseCard key={`${s.v}-${s.from}-${s.to}`} kind="tronçon" verse={verseOf(s.v)} marks={segMarks(s.v, s.from, s.to)} />
               ))}
             </ol>
