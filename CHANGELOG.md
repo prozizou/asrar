@@ -1,3 +1,9 @@
+## SW v47.61 — Abajad : seulement les tronçons complets
+
+- « Chercher un PM dans le Coran » ne propose plus que des **tronçons complets** : du début du verset ou d'un signe de pause (ۖ ۗ ۚ ۛ ۘ) jusqu'au signe suivant ou à la fin du verset. Plus de phrases coupées au milieu (« Vers ta mère, afin que… »).
+- ۙ (« ne pas s'arrêter ») et ۜ (simple respiration) ne sont pas des pauses. Signe collé au mot ou séparé par une espace : les deux sont reconnus.
+- Section renommée « Tronçons complets », avec la règle rappelée sous le titre. Mots, versets entiers et sourates : inchangés.
+
 ## SW v47.60 — Asrar Chat : confirmation avant l'envoi d'un fichier
 
 - Une photo, une vidéo ou un document choisi n'est plus envoyé tout de suite : une fenêtre **« Envoyer la photo ? »** (ou la vidéo, le document) montre l'aperçu, le nom, la taille et le destinataire.

@@ -235,3 +235,5 @@
 }
 .qsr-copy:hover { transform: none; box-shadow: none; color: var(--accent); border-color: var(--accent); }
 .qsr-copy.is-done { color: #22c55e; border-color: #22c55e; }
+.qsr-hint { margin: -2px 0 10px; font-size: .8rem; line-height: 1.5; }
+.qsr-hint .qsr-waqf { font-family: 'Abajad Quran', 'Scheherazade New', serif; font-size: 1.1rem; letter-spacing: normal; word-spacing: .3em; unicode-bidi: isolate; }
