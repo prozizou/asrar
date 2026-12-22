@@ -1,14 +1,25 @@
 import { test, expect } from './fixtures';
 const { app } = require('../../server/grant');
 
+// Discussion du vendeur : profil créé à la première visite, puis un groupe.
+async function ensureConv(page: any, postAs: any): Promise<string> {
+  await page.goto('/asrar-chat');
+  await expect(page.getByRole('button', { name: 'Discussions', exact: true })).toBeVisible();
+  const existing = (await app().database().ref('ac_user_convs/fixture-seller').once('value')).val();
+  if (existing) return Object.keys(existing)[0];
+  const created = await postAs('seller', 'asrar-chat', { action: 'conv.create', type: 'group', title: 'Cercle ASRAR', visibility: 'public' });
+  expect(created.ok()).toBe(true);
+  return (await created.json()).id;
+}
+
 // Commentaires d'une photo : l'image est affichée en tête du panneau, avec
 // sa légende, et s'agrandit au toucher.
-test('commentaires : la photo commentée est affichée', async ({ browser, login }) => {
+test('commentaires : la photo commentée est affichée', async ({ browser, login, postAs }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   await login('seller', page);
   const db = app().database();
-  const cid = Object.keys((await db.ref('ac_user_convs/fixture-seller').once('value')).val())[0];
+  const cid = await ensureConv(page, postAs);
   const mid = 'thread-photo-' + Date.now();
   await db.ref(`ac_messages/${cid}/${mid}`).set({ uid: 'fixture-seller', at: Date.now(), text: 'Belle lumière',
     asset: { id: 'ac/fixture-seller/private/photo', rt: 'image', fmt: 'png', bytes: 1000, w: 300, h: 200, name: 'photo.png' } });
@@ -36,12 +47,12 @@ test('commentaires : la photo commentée est affichée', async ({ browser, login
 
 // Commentaires : Entrée = nouvelle ligne (rien n'est envoyé), « J'aime » et
 // « Répondre » avec citation du commentaire.
-test('commentaires : multiligne, j’aime et réponse', async ({ browser, login }) => {
+test('commentaires : multiligne, j’aime et réponse', async ({ browser, login, postAs }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   await login('seller', page);
   const db = app().database();
-  const cid = Object.keys((await db.ref('ac_user_convs/fixture-seller').once('value')).val())[0];
+  const cid = await ensureConv(page, postAs);
   const mid = 'thread-reply-' + Date.now();
   await db.ref(`ac_messages/${cid}/${mid}`).set({ uid: 'fixture-seller', at: Date.now(), text: 'Pratique du soir' });
   await db.ref(`ac_threads/${cid}/${mid}/c1`).set({ uid: 'fixture-seller', at: Date.now() - 60000, text: 'Comment le pratiquer ?' });
