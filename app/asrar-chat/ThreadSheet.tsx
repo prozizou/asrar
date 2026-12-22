@@ -39,22 +39,35 @@ export default function ThreadSheet({ cid, mid, onClose, onChanged }: { cid: str
   useEffect(() => { const t = setInterval(load, 10_000); return () => clearInterval(t); }, [load]);
 
   const authors = data?.authors || {};
+  const nameOf = (uid: string) => (uid === me.uid ? 'Vous' : authors[uid]?.displayName || 'Membre');
   const comments = (data?.comments || []).map((c: any) => ({
     id: c.id, uid: c.uid, at: c.at, text: c.text,
-    name: c.uid === me.uid ? 'Vous' : authors[c.uid]?.displayName || 'Membre',
+    name: nameOf(c.uid),
     photo: authors[c.uid]?.photo || '',
+    likes: c.likes || 0, liked: !!c.liked,
+    replyTo: c.replyTo ? (c.replyTo.deleted ? { id: c.replyTo.id, deleted: true } : { id: c.replyTo.id, name: nameOf(c.replyTo.uid), text: c.replyTo.text }) : undefined,
   }));
   const parent = data?.message;
   const parentName = parent ? (parent.uid === me.uid ? 'Vous' : authors[parent.uid]?.displayName || 'Membre') : '';
 
-  const send = async (text: string) => {
-    try { await ac('thread.send', { cid, mid, text }); await load(); onChanged?.(); return true; }
+  const send = async (text: string, replyTo?: string) => {
+    try { await ac('thread.send', { cid, mid, text, ...(replyTo ? { replyTo } : {}) }); await load(); onChanged?.(); return true; }
     catch (e: any) { notify(e.message, 'error'); return false; }
   };
   const remove = async (c: any) => {
     if (!window.confirm('Supprimer ce commentaire ?')) return;
     try { await ac('thread.delete', { cid, mid, tid: c.id }); await load(); onChanged?.(); }
     catch (e: any) { notify(e.message, 'error'); }
+  };
+
+  // J'aime : affiché tout de suite, puis confirmé par le serveur.
+  const like = async (c: any) => {
+    const flip = (x: any) => (x.id === c.id ? { ...x, liked: !c.liked, likes: Math.max(0, (x.likes || 0) + (c.liked ? -1 : 1)) } : x);
+    setData((d: any) => (d ? { ...d, comments: d.comments.map(flip) } : d));
+    try {
+      const r = await ac('thread.like', { cid, mid, tid: c.id });
+      setData((d: any) => (d ? { ...d, comments: d.comments.map((x: any) => (x.id === c.id ? { ...x, liked: r.liked, likes: r.likes } : x)) } : d));
+    } catch (e: any) { notify(e.message, 'error'); load(); }
   };
 
   // Lien de fichier expiré : nouvelle lecture du fil, qui donne un lien neuf.
@@ -77,6 +90,8 @@ export default function ThreadSheet({ cid, mid, onClose, onChanged }: { cid: str
       readOnlyNote={data && !data.canComment ? 'Rejoignez la discussion pour commenter.' : undefined}
       canDelete={(c: any) => c.uid === me.uid || !!data?.canModerate}
       onDelete={remove}
+      onLike={data?.canComment ? like : undefined}
+      canReply
       intro={parent && (
         <div className="ac-thread-parent" role="note" aria-label={`Message de ${parentName}`}>
           <strong dir="auto">{parentName}</strong>

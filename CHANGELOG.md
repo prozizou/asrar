@@ -1,3 +1,8 @@
+## SW v47.68 — Commentaires : j'aime, réponses, plusieurs lignes
+
+- Asrar Chat : chaque commentaire peut être **aimé** (❤ avec compteur, un par membre) et recevoir une **réponse** : « Répondre » affiche le commentaire cité au-dessus de la saisie, puis dans la réponse (toucher la citation y ramène). L'auteur du commentaire cité est prévenu.
+- Saisie des commentaires sur **plusieurs lignes** : Entrée passe à la ligne, l'envoi se fait par le bouton « Envoyer » (Ctrl/⌘ + Entrée sur ordinateur). Valable aussi pour les commentaires des Secrets et de la Bibliothèque.
+
 ## SW v47.67 — Asrar Chat : la photo s'affiche dans les commentaires
 
 - En ouvrant les commentaires d'une photo (ou vidéo, ou document), la pièce jointe est affichée en tête du panneau, avec sa légende, au lieu du seul mot « Photo ». Un toucher agrandit l'image ; un lien expiré est renouvelé automatiquement.

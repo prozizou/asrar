@@ -33,3 +33,42 @@ test('commentaires : la photo commentée est affichée', async ({ browser, login
   await db.ref(`ac_messages/${cid}/${mid}`).remove();
   await context.close();
 });
+
+// Commentaires : Entrée = nouvelle ligne (rien n'est envoyé), « J'aime » et
+// « Répondre » avec citation du commentaire.
+test('commentaires : multiligne, j’aime et réponse', async ({ browser, login }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await login('seller', page);
+  const db = app().database();
+  const cid = Object.keys((await db.ref('ac_user_convs/fixture-seller').once('value')).val())[0];
+  const mid = 'thread-reply-' + Date.now();
+  await db.ref(`ac_messages/${cid}/${mid}`).set({ uid: 'fixture-seller', at: Date.now(), text: 'Pratique du soir' });
+  await db.ref(`ac_threads/${cid}/${mid}/c1`).set({ uid: 'fixture-seller', at: Date.now() - 60000, text: 'Comment le pratiquer ?' });
+  await page.goto(`/asrar-chat?c=${encodeURIComponent(cid)}&t=${mid}`);
+  const thread = page.getByRole('dialog', { name: 'Commentaires du message' });
+  const list = thread.getByRole('list', { name: 'Liste des commentaires' });
+  await expect(list.getByText('Comment le pratiquer ?')).toBeVisible();
+  // J'aime
+  await list.getByRole('button', { name: /J’aime le commentaire/ }).click();
+  await expect(list.getByRole('button', { name: /Ne plus aimer/ })).toContainText('1');
+  // Répondre, sur deux lignes : Entrée n'envoie rien.
+  await list.getByRole('button', { name: 'Répondre à Vous' }).click();
+  await expect(thread.getByRole('status')).toContainText('Réponse à Vous');
+  const input = thread.getByLabel('Votre commentaire');
+  await input.fill('Main au dos');
+  await input.press('Enter');
+  await input.pressSequentially('après la prière');
+  await expect(input).toHaveValue('Main au dos\naprès la prière');
+  expect(Object.keys((await db.ref(`ac_threads/${cid}/${mid}`).once('value')).val())).toHaveLength(1);
+  await page.screenshot({ path: test.info().outputPath('commentaires-reponse-saisie.png') });
+  await thread.getByRole('button', { name: 'Envoyer', exact: true }).click();
+  const reply = list.getByRole('listitem').filter({ hasText: 'après la prière' });
+  await expect(reply.getByRole('button', { name: 'Réponse à Vous' })).toContainText('Comment le pratiquer ?');
+  await expect(reply.locator('.cs-text')).toHaveText('Main au dos\naprès la prière');
+  await expect(thread.getByRole('status')).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath('commentaires-reponse.png') });
+  await db.ref(`ac_messages/${cid}/${mid}`).remove();
+  await db.ref(`ac_threads/${cid}/${mid}`).remove();
+  await context.close();
+});

@@ -471,6 +471,32 @@ describe('Asrar Chat : présence, sondages, commentaires, stickers', () => {
     expect((await call(db, U.buyer, 'thread.list', { cid, mid })).code).toBe(404);
   });
 
+  it('commentaires : j’aime et réponses, auteur cité prévenu', async () => {
+    const db = await setup();
+    const cid = (await ok(db, U.seller, 'conv.create', { type: 'channel', title: 'Annonces', visibility: 'public' })).id;
+    await ok(db, U.buyer, 'conv.join', { cid });
+    await ok(db, U.other, 'conv.join', { cid });
+    const mid = (await ok(db, U.seller, 'msg.send', { cid, text: 'Cours de ce soir' })).id;
+    const tid = (await ok(db, U.buyer, 'thread.send', { cid, mid, text: 'À quelle heure ?\nEt où ?' })).id;
+    // Réponse : rattachée au commentaire cité, son auteur est prévenu.
+    await ok(db, U.other, 'thread.send', { cid, mid, text: '20 h, en ligne', replyTo: tid });
+    expect((await call(db, U.other, 'thread.send', { cid, mid, text: 'x', replyTo: 'absent' })).code).toBe(404);
+    // J'aime : bascule, un par membre.
+    expect(await ok(db, U.seller, 'thread.like', { cid, mid, tid })).toEqual({ liked: true, likes: 1 });
+    expect(await ok(db, U.other, 'thread.like', { cid, mid, tid })).toEqual({ liked: true, likes: 2 });
+    expect(await ok(db, U.other, 'thread.like', { cid, mid, tid })).toEqual({ liked: false, likes: 1 });
+    expect((await call(db, U.seller, 'thread.like', { cid, mid, tid: 'absent' })).code).toBe(404);
+    const t = await ok(db, U.seller, 'thread.list', { cid, mid });
+    expect(t.comments[0]).toMatchObject({ text: 'À quelle heure ?\nEt où ?', likes: 1, liked: true });
+    expect(t.comments[1]).toMatchObject({ likes: 0, liked: false, replyTo: { id: tid, uid: U.buyer.uid, text: 'À quelle heure ? Et où ?' } });
+    const notes = Object.values(db.read('notification_jobs') || {}).map((j) => j.notification).filter((n) => n?.title?.includes('a répondu'));
+    expect(notes).toHaveLength(1);
+    expect(notes[0].title).toContain('a répondu à votre commentaire · Annonces');
+    // Commentaire cité supprimé : la réponse le signale.
+    await ok(db, U.buyer, 'thread.delete', { cid, mid, tid });
+    expect((await ok(db, U.seller, 'thread.list', { cid, mid })).comments[0].replyTo).toEqual({ id: tid, deleted: true });
+  });
+
   it('message supprimé : aperçu de la discussion revenu au message précédent', async () => {
     const db = await setup();
     const cid = await group(db);
