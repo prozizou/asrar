@@ -1,3 +1,8 @@
+## SW v47.70 — Diagnostics : requêtes gelées en arrière-plan ignorées
+
+- **Diagnostics** : une requête en cours quand l'application passe en arrière-plan (écran éteint, autre application) n'est plus signalée comme « lente » ou « erreur réseau » — le téléphone la gèle, sa durée ne mesure rien (ex. `thread.list` « en attente » 13 min le 24/12).
+- **Asrar Chat — commentaires** : la relève toutes les 10 s s'arrête quand l'application est masquée et reprend (avec une mise à jour immédiate) au retour.
+
 ## SW v47.69 — Diagnostic du 24/12 : compte plus rapide, Coran en chiffres plus fluide
 
 - **/api/account ≈ 1 s plus rapide** à chaque ouverture : la vérification de révocation du jeton (aller-retour vers Firebase Auth) n'est plus faite pour les lectures (`contact-get`, `summary`), seulement pour les écritures et l'export. C'était la réponse lente la plus régulière (≈ 1,5 s même en 4G).
