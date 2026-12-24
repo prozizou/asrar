@@ -41,7 +41,7 @@ async function recordDiagnostics(db, inputs, context = {}, now = Date.now()) {
   const platform = context.platform || 'server';
   const groups = new Map();
   for (const event of events.slice(0, allowed)) {
-    const fingerprint = hash(JSON.stringify([event.kind, event.name, event.page, event.endpoint, event.stack, event.version, event.details.task, event.details.phase, event.kind === 'resource' ? event.details.sourceFile : '', platform, event.statusCode]));
+    const fingerprint = hash(JSON.stringify([event.kind, event.name, event.page, event.endpoint, event.stack, event.version, event.details.task, event.details.phase, event.kind === 'resource' ? event.details.sourceFile : '', platform, event.statusCode, ...(event.details.action ? [event.details.action] : [])]));
     const group = groups.get(fingerprint);
     if (!group) { groups.set(fingerprint, { event, occurrences: event.occurrences, maxDurationMs: event.durationMs }); continue; }
     group.occurrences += event.occurrences;
