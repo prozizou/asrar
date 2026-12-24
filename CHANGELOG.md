@@ -1,3 +1,10 @@
+## SW v47.71 — Secrets et Bibliothèque : j'aime et réponse sur les commentaires
+
+- **J'aime** sur chaque commentaire (cœur + nombre), affiché aussitôt et conservé (`comments/{cat}/{key}/{id}/likes`, `book_comments/{livre}/{id}/likes`).
+- **Répondre** à un commentaire : bandeau « Réponse à … », citation cliquable au-dessus de la réponse ; l'auteur cité est notifié.
+- Comme dans Asrar Chat : saisie multi-ligne, Entrée = nouvelle ligne.
+- Liste des commentaires d'un secret triée par date côté serveur.
+
 ## SW v47.70 — Diagnostics : requêtes gelées en arrière-plan ignorées
 
 - **Diagnostics** : une requête en cours quand l'application passe en arrière-plan (écran éteint, autre application) n'est plus signalée comme « lente » ou « erreur réseau » — le téléphone la gèle, sa durée ne mesure rien (ex. `thread.list` « en attente » 13 min le 24/12).

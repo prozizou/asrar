@@ -15,7 +15,7 @@ import SmartImage from '@/components/SmartImage';
 
 export default function SecretDetail({ secret, catLabel }) {
   const { catId, key, data } = secret;
-  const { liked, likeCount, comments, toggleLike, postComment } = useSecretRealtime(catId, key);
+  const { liked, likeCount, comments, toggleLike, postComment, likeComment } = useSecretRealtime(catId, key);
   const { user } = useAuth();
   const canCopy = user?.emailVerified === true && user.email?.trim().toLowerCase() === 'prozizou298@gmail.com';
 
@@ -156,7 +156,7 @@ export default function SecretDetail({ secret, catLabel }) {
         </button>
       </nav>
 
-      <CommentSheet open={sheetOpen} comments={comments} onClose={() => setSheetOpen(false)} onPost={postComment} />
+      <CommentSheet open={sheetOpen} comments={comments} onClose={() => setSheetOpen(false)} onPost={postComment} onLike={likeComment} />
       {fullscreen && img && (
         <dialog ref={dialogRef} className="secret-image-dialog" aria-label="Image du secret agrandie"
           onCancel={() => setFullscreen(false)} onClick={(e) => { if (e.target === e.currentTarget) setFullscreen(false); }}
