@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { database, runtime, invoke } from './support/runtime';
 const user = { uid: 'tester', email: 'user@example.test' };
+const revocationChecks = [];
 function setup(initial = {}, { recent = true, admin = false, status = null } = {}) {
   const db = database(initial), load = runtime(db, { user, stubs: {
     'server/grant.js': { app: () => ({ database: () => db, auth: () => ({
-      verifyIdToken: async () => ({ auth_time: Date.now() / 1000 - (recent ? 0 : 10000) }),
+      verifyIdToken: async (_token, checkRevoked) => { if (checkRevoked) revocationChecks.push(true); return { auth_time: Date.now() / 1000 - (recent ? 0 : 10000) }; },
       getUser: async () => ({ displayName: 'Utilisateur', emailVerified: true, metadata: { creationTime: '2026-01-01' } }),
       updateUser: async () => {},
     }) }) },
@@ -27,6 +28,15 @@ describe('Compte et données personnelles', () => {
     expect(JSON.stringify(result.body)).not.toContain('must-stay-private');
     expect(JSON.stringify(result.body)).not.toContain('private-device');
     expect(result.headers['Cache-Control']).toBe('no-store');
+  });
+  it('lectures (contact-get, summary) : pas d’aller-retour de révocation vers Firebase Auth', async () => {
+    const { handler } = setup();
+    revocationChecks.length = 0;
+    expect((await invoke(handler, { action: 'contact-get' })).code).toBe(200);
+    expect((await invoke(handler)).code).toBe(200);
+    expect(revocationChecks).toHaveLength(0);
+    await invoke(handler, { action: 'export' });
+    expect(revocationChecks).toHaveLength(1);
   });
   it('exige une connexion récente pour l’export et la demande de suppression', async () => {
     const { db, handler } = setup({}, { recent: false });

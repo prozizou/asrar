@@ -1,3 +1,9 @@
+## SW v47.69 — Diagnostic du 24/12 : compte plus rapide, Coran en chiffres plus fluide
+
+- **/api/account ≈ 1 s plus rapide** à chaque ouverture : la vérification de révocation du jeton (aller-retour vers Firebase Auth) n'est plus faite pour les lectures (`contact-get`, `summary`), seulement pour les écritures et l'export. C'était la réponse lente la plus régulière (≈ 1,5 s même en 4G).
+- **« Le Coran en chiffres »** : calcul du Coran entier ≈ 2,6× plus rapide (tables de valeurs indexées, comptage des mots sans double normalisation) — blocage d'≈ 1,1 s signalé sur téléphone.
+- **Diagnostics** : l'action d'une API à actions multiples (ex. `msg.list` d'Asrar Chat) est enregistrée pour savoir laquelle est lente ; les échecs de préchargement d'image (indice next/image, sans effet visible) ne sont plus comptés comme « Ressource indisponible ».
+
 ## SW v47.68 — Commentaires : j'aime, réponses, plusieurs lignes
 
 - Asrar Chat : chaque commentaire peut être **aimé** (❤ avec compteur, un par membre) et recevoir une **réponse** : « Répondre » affiche le commentaire cité au-dessus de la saisie, puis dans la réponse (toucher la citation y ramène). L'auteur du commentaire cité est prévenu.

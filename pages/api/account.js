@@ -19,9 +19,17 @@ export default async function handler(req, res) {
   if (!rateLimit("account:" + user.uid, 30, 60000)) return res.status(429).json({ error: "Trop de demandes. Patientez une minute." });
   try {
     const admin = app(), db = admin.database(), action = body.action || "summary";
+    // Vérification de révocation (aller-retour vers Firebase Auth, ≈ 1 s) :
+    // seulement pour les écritures et les données personnelles. Les lectures
+    // appelées à chaque ouverture (contact-get, summary) s'en passaient
+    // déjà côté jeton (verifyUser) — diagnostic du 24/12/2026 : /api/account
+    // à 1,5 s même en 4G, sur toutes les pages.
+    const SENSITIVE = ["export", "request-privacy", "profile", "contact", "privacy-update", "settings", "whatsapp"];
     let token;
-    try { token = await admin.auth().verifyIdToken(body.idToken, true); }
-    catch { return res.status(401).json({ error: "Reconnectez-vous pour accéder à votre compte.", code: "RECENT_LOGIN_REQUIRED" }); }
+    if (SENSITIVE.includes(action)) {
+      try { token = await admin.auth().verifyIdToken(body.idToken, true); }
+      catch { return res.status(401).json({ error: "Reconnectez-vous pour accéder à votre compte.", code: "RECENT_LOGIN_REQUIRED" }); }
+    }
     if (["export", "request-privacy"].includes(action)) {
       if (!Number.isFinite(token.auth_time) || Date.now() / 1000 - token.auth_time > 900) {
         return res.status(401).json({ error: "Reconnectez-vous pour confirmer cette action sur vos données.", code: "RECENT_LOGIN_REQUIRED" });

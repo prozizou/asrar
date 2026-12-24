@@ -311,3 +311,11 @@ describe('Requêtes interrompues en arrière-plan', () => {
     expect(fetch).toHaveBeenCalledOnce();
   });
 });
+
+it('action d’une API à actions multiples : conservée si identifiant technique, sinon vide', () => {
+  expect(sanitizeDiagnostic({ details: { action: 'msg.list' } }).details.action).toBe('msg.list');
+  expect(sanitizeDiagnostic({ details: { action: 'contact-get' } }).details.action).toBe('contact-get');
+  for (const action of ['Bonjour tout le monde', 'a@b.c', 'x'.repeat(60), 42]) {
+    expect(sanitizeDiagnostic({ details: { action } }).details.action).toBe('');
+  }
+});
