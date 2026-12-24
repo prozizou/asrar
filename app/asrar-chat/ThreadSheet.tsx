@@ -36,7 +36,13 @@ export default function ThreadSheet({ cid, mid, onClose, onChanged }: { cid: str
   }, [cid, mid]);
   useEffect(() => { load(); }, [load]);
   // Nouveaux commentaires des autres pendant la lecture.
-  useEffect(() => { const t = setInterval(load, 10_000); return () => clearInterval(t); }, [load]);
+  // Pas de relève en arrière-plan ; mise à jour au retour sur l'application.
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === 'visible') load(); }, 10_000);
+    const onShow = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onShow);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', onShow); };
+  }, [load]);
 
   const authors = data?.authors || {};
   const nameOf = (uid: string) => (uid === me.uid ? 'Vous' : authors[uid]?.displayName || 'Membre');
