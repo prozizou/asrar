@@ -22,6 +22,7 @@ import ReportSheet from './ReportSheet';
 import VoiceNote from './VoiceNote';
 import Composer, { type QueueItem } from './Composer';
 import ThreadSheet from './ThreadSheet';
+import { inviteUrl, shareInviteLink, RewardCard, plural } from './referral';
 import { PollCard } from './Poll';
 import { Sticker } from './EmojiPanel';
 import { StoredImage, StoredDocument } from './StoredMedia';
@@ -687,40 +688,6 @@ function InfoSheet({ conv, onClose, onSaved, onCopyInvite }: any) {
   );
 }
 
-function inviteUrl(code: string, ref?: string) {
-  return `${window.location.origin}/asrar-chat?join=${encodeURIComponent(code)}${ref ? '&par=' + encodeURIComponent(ref) : ''}`;
-}
-
-/** Partage (feuille du téléphone) ou copie du lien ; vrai si le lien est parti. */
-async function shareInviteLink(url: string, title: string, mode: 'share' | 'copy', notify: (m: string, t?: any) => void) {
-  if (mode === 'share' && typeof navigator.share === 'function') {
-    try { await navigator.share({ title, text: `Rejoignez « ${title} » sur ASRAR PRO`, url }); return true; }
-    catch (e: any) { if (e?.name === 'AbortError') return false; }
-  }
-  try { await navigator.clipboard.writeText(url); notify('Lien d’invitation copié.', 'success'); return true; }
-  catch { window.prompt('Copiez le lien d’invitation :', url); return true; }
-}
-
-// Avantage du partage : 3 mois de Premium toutes les 100 personnes amenées
-// (tous groupes confondus), avec la progression vers la prochaine récompense.
-function RewardCard({ reward }: { reward: { every: number; days: number; people: number; rewards: number; toNext: number } }) {
-  const months = Math.round(reward.days / 30);
-  const done = reward.every - reward.toNext;
-  return (
-    <section className="ac-reward" aria-label="Récompense de parrainage">
-      <h3><Gift size={18} aria-hidden="true" /> {months} mois de Premium offerts</h3>
-      <p>Partagez votre lien : dès que <strong>{reward.every} personnes</strong> rejoignent un groupe grâce à votre lien, vous recevez <strong>{months} mois de Premium</strong>, automatiquement. Et ça recommence à chaque nouvelle tranche de {reward.every} !</p>
-      <div className="ac-reward-bar" role="progressbar" aria-label="Progression vers la prochaine récompense" aria-valuemin={0} aria-valuemax={reward.every} aria-valuenow={done}>
-        <span style={{ width: `${(done / reward.every) * 100}%` }} />
-      </div>
-      <p className="ac-reward-count"><strong>{done} / {reward.every}</strong> · encore {plural(reward.toNext, 'personne')} avant votre récompense</p>
-      {reward.rewards > 0 && <p className="ac-reward-won">Déjà gagné : {reward.rewards} × {months} mois de Premium ({plural(reward.people, 'personne')} amenée{reward.people > 1 ? 's' : ''})</p>}
-      <p className="ac-hint">Chaque personne compte une seule fois, tous groupes confondus.</p>
-    </section>
-  );
-}
-
-const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
 
 // Inviter des personnes et suivre les parrainages : chaque membre partage son
 // lien personnel ; les administrateurs voient qui a partagé et combien de

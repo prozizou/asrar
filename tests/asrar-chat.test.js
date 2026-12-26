@@ -327,6 +327,24 @@ describe('Messagerie', () => {
     expect(await ok(db, U.other, 'conv.join', { inviteCode: conv.inviteCode })).toEqual({ id: cid });
   });
 
+  it('bandeau de parrainage : groupes partageables, code privé réservé aux administrateurs', async () => {
+    const db = await setup();
+    const pub = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Public', visibility: 'public' })).id;
+    const priv = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Privé', visibility: 'private' })).id;
+    const { conv } = await ok(db, U.seller, 'conv.get', { cid: priv });
+    await ok(db, U.buyer, 'conv.join', { cid: pub });
+    await ok(db, U.buyer, 'conv.join', { inviteCode: conv.inviteCode });
+    const owner = await ok(db, U.seller, 'invites.mine');
+    expect(owner.ref).toBe('vendeur');
+    expect(owner.groups.map((g) => g.title).sort()).toEqual(['Privé', 'Public']);
+    expect(owner.reward).toMatchObject({ every: 100, toNext: 100 });
+    // Simple membre : seulement le groupe public (le code du privé reste caché).
+    const member = await ok(db, U.buyer, 'invites.mine');
+    expect(member.groups.map((g) => [g.title, g.inviteCode.length > 0])).toEqual([['Public', true]]);
+    expect(JSON.stringify(member)).not.toContain(conv.inviteCode);
+    expect((await ok(db, U.other, 'invites.mine')).groups).toEqual([]);
+  });
+
   it('notifications de groupe : chaque message notifié, titre avec le nombre de messages', async () => {
     const db = await setup();
     const cid = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Élèves', visibility: 'public' })).id;

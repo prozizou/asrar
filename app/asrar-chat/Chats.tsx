@@ -2,29 +2,34 @@
 // Onglet « Discussions » : liste (non-lus, dernier message), recherche
 // globale (comptes, groupes/chaînes publics, publications) et création.
 import { useCallback, useEffect, useState } from 'react';
-import { Plus, Search, Users, Megaphone, UserPlus, Link2, MessagesSquare, Lock, Globe, BellOff, X, Gift } from 'lucide-react';
+import { Plus, Search, Users, Megaphone, UserPlus, Link2, MessagesSquare, Lock, Globe, BellOff, X, Gift, Share2 } from 'lucide-react';
 import { REFERRAL_REWARD_EVERY, REFERRAL_REWARD_DAYS } from '@/lib/asrarChat/logic';
 import { ac } from '@/lib/asrarChat/client';
 import { subscribeInbox } from '@/lib/asrarChat/live';
 import { startVisiblePolling } from '@/lib/visiblePolling';
 import { useAc } from './context';
 import { Avatar, Loading, ErrorState, Empty, Sheet, timeShort, PostCard } from './ui';
+import { ReferralShareSheet } from './referral';
 
 const BANNER_KEY = 'ac-referral-banner-1';
 
 // Annonce de l'avantage du partage (masquable, mémorisée sur l'appareil).
-function ReferralBanner() {
+// Un appui ouvre « Partager mon lien » (réseaux sociaux).
+function ReferralBanner({ onOpen }: { onOpen: () => void }) {
   const [hidden, setHidden] = useState(true);
   useEffect(() => { try { setHidden(localStorage.getItem(BANNER_KEY) === 'hidden'); } catch { setHidden(false); } }, []);
   if (hidden) return null;
   const close = () => { setHidden(true); try { localStorage.setItem(BANNER_KEY, 'hidden'); } catch { /* stockage indisponible */ } };
   return (
     <aside className="ac-reward-banner" aria-label="Premium offert">
-      <Gift size={22} aria-hidden="true" />
-      <p>
-        <strong>{Math.round(REFERRAL_REWARD_DAYS / 30)} mois de Premium offerts</strong>
-        Partagez le lien de vos groupes : à {REFERRAL_REWARD_EVERY} personnes amenées, votre Premium est offert. Menu ⋮ d’un groupe → « Inviter · parrainages ».
-      </p>
+      <button type="button" className="ac-reward-open" onClick={onOpen}>
+        <Gift size={22} aria-hidden="true" />
+        <p>
+          <strong>{Math.round(REFERRAL_REWARD_DAYS / 30)} mois de Premium offerts</strong>
+          Partagez le lien de vos groupes : à {REFERRAL_REWARD_EVERY} personnes amenées, votre Premium est offert.
+          <span className="ac-reward-cta"><Share2 size={15} aria-hidden="true" /> Partager mon lien</span>
+        </p>
+      </button>
       <button type="button" className="ac-icon-btn" aria-label="Masquer l’annonce" onClick={close}><X size={16} /></button>
     </aside>
   );
@@ -36,6 +41,7 @@ export default function Chats() {
   const [error, setError] = useState('');
   const [q, setQ] = useState('');
   const [creating, setCreating] = useState<null | 'menu' | 'dm' | 'group' | 'channel' | 'join'>(null);
+  const [sharing, setSharing] = useState(false);
 
   const load = useCallback(async () => {
     try { setConvs((await ac('conv.list')).convs); setError(''); }
@@ -51,7 +57,7 @@ export default function Chats() {
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher personnes, groupes, publications" aria-label="Recherche globale" />
         {q && <button type="button" className="ac-icon-btn" aria-label="Effacer" onClick={() => setQ('')}><X size={16} /></button>}
       </div>
-      {q.trim().length < 2 && convs?.some((c) => c.type !== 'dm') && <ReferralBanner />}
+      {q.trim().length < 2 && convs?.some((c) => c.type !== 'dm') && <ReferralBanner onOpen={() => setSharing(true)} />}
       {q.trim().length >= 2 ? <GlobalSearch q={q.trim()} /> : convs === null ? (error ? <ErrorState error={error} onRetry={load} /> : <Loading />) : convs.length === 0 ? (
         <Empty icon={MessagesSquare} title="Aucune discussion">Écrivez à un vendeur, créez un groupe ou rejoignez une chaîne depuis l’Explorer.</Empty>
       ) : (
@@ -81,6 +87,7 @@ export default function Chats() {
         </ul>
       )}
       <button type="button" className="ac-fab" aria-label="Nouvelle discussion" onClick={() => setCreating('menu')}><Plus size={24} /></button>
+      {sharing && <ReferralShareSheet onClose={() => setSharing(false)} onCreateGroup={() => { setSharing(false); setCreating('group'); }} />}
       {creating === 'menu' && (
         <Sheet title="Nouvelle discussion" onClose={() => setCreating(null)} compact>
           <div className="ac-menu-list">

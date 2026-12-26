@@ -1,3 +1,10 @@
+## SW v47.74 — Asrar Chat : partager son lien de parrainage sur les réseaux sociaux
+
+- Le bandeau « 3 mois de Premium offerts » est cliquable (« Partager mon lien ») : il ouvre une feuille avec la progression vers la récompense, le choix du groupe (les plus grands d'abord) et le lien personnel (code du groupe + pseudonyme).
+- Partage direct sur **WhatsApp, Facebook, Telegram, X**, via « Autres applications » (feuille du téléphone) ou **Copier** ; chaque partage est compté dans « Inviter · parrainages ».
+- Sans groupe partageable : bouton « Créer un groupe ». Code d'un groupe privé : administrateurs seulement.
+- Serveur : action `invites.mine`.
+
 ## SW v47.73 — Asrar Chat : approbation des membres dans les groupes privés
 
 - **Option « Approuver les nouveaux membres »** (groupe ou chaîne privé, à la création ou dans Infos) : le lien d'invitation n'ajoute plus directement, il envoie une **demande d'adhésion**.

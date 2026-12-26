@@ -53,6 +53,7 @@ const ACTIONS = {
   "conv.mute": ["write", (db, u, b) => chat.setMuted(db, u, b)],
   "conv.invites": ["read", (db, u, b) => invites.stats(db, u, b)],
   "conv.shared": ["write", (db, u, b) => invites.shared(db, u, b)],
+  "invites.mine": ["read", (db, u) => invites.mine(db, u)],
   "msg.list": ["read", (db, u, b) => chat.listMessages(db, u, b, (d, pid, uid) => posts.postCard(d, pid, uid))],
   "msg.send": ["send", (db, u, b) => chat.sendMessage(db, u, b)],
   "msg.edit": ["write", (db, u, b) => chat.mutateMessage(db, u, b, "edit")],
