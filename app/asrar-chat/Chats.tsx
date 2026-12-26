@@ -12,6 +12,18 @@ import { Avatar, Loading, ErrorState, Empty, Sheet, timeShort, PostCard } from '
 import { ReferralShareSheet } from './referral';
 
 const BANNER_KEY = 'ac-referral-banner-1';
+const FILTER_KEY = 'ac-chats-filter';
+
+// Onglets de la liste : discussions privées, groupes et chaînes séparés
+// (toujours du plus récent au plus ancien), avec le nombre de non-lus.
+type Filter = 'all' | 'dm' | 'group' | 'channel';
+const FILTERS: { id: Filter; label: string; empty: string }[] = [
+  { id: 'all', label: 'Toutes', empty: '' },
+  { id: 'dm', label: 'Privées', empty: 'Aucune discussion privée. Écrivez à quelqu’un avec le bouton +.' },
+  { id: 'group', label: 'Groupes', empty: 'Aucun groupe. Créez-en un ou rejoignez-en un depuis l’Explorer.' },
+  { id: 'channel', label: 'Chaînes', empty: 'Aucune chaîne. Abonnez-vous à une chaîne depuis l’Explorer.' },
+];
+const matches = (c: any, f: Filter) => f === 'all' || c.type === f;
 
 // Annonce de l'avantage du partage (masquable, mémorisée sur l'appareil).
 // Un appui ouvre « Partager mon lien » (réseaux sociaux).
@@ -42,6 +54,15 @@ export default function Chats() {
   const [q, setQ] = useState('');
   const [creating, setCreating] = useState<null | 'menu' | 'dm' | 'group' | 'channel' | 'join'>(null);
   const [sharing, setSharing] = useState(false);
+  const [filter, setFilterState] = useState<Filter>('all');
+  useEffect(() => {
+    try { const f = localStorage.getItem(FILTER_KEY) as Filter | null; if (f && FILTERS.some((x) => x.id === f)) setFilterState(f); } catch { /* stockage indisponible */ }
+  }, []);
+  const setFilter = (f: Filter) => { setFilterState(f); try { localStorage.setItem(FILTER_KEY, f); } catch { /* stockage indisponible */ } };
+  // Chaînes : onglet affiché seulement si l'on en suit une (ou s'il est choisi).
+  const tabs = FILTERS.filter((f) => f.id !== 'channel' || filter === 'channel' || convs?.some((c) => c.type === 'channel'));
+  const shown = (convs || []).filter((c) => matches(c, filter)).sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
+  const unreadOf = (f: Filter) => (convs || []).filter((c) => matches(c, f)).reduce((n, c) => n + (c.unread > 0 ? 1 : 0), 0);
 
   const load = useCallback(async () => {
     try { setConvs((await ac('conv.list')).convs); setError(''); }
@@ -57,12 +78,27 @@ export default function Chats() {
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher personnes, groupes, publications" aria-label="Recherche globale" />
         {q && <button type="button" className="ac-icon-btn" aria-label="Effacer" onClick={() => setQ('')}><X size={16} /></button>}
       </div>
-      {q.trim().length < 2 && convs?.some((c) => c.type !== 'dm') && <ReferralBanner onOpen={() => setSharing(true)} />}
+      {q.trim().length < 2 && convs && convs.length > 0 && (
+        <div className="ac-conv-tabs" role="tablist" aria-label="Type de discussion">
+          {tabs.map((f) => {
+            const n = unreadOf(f.id);
+            return (
+              <button key={f.id} type="button" role="tab" id={'ac-filter-' + f.id} aria-selected={filter === f.id} aria-controls="ac-conv-list"
+                className={filter === f.id ? 'on' : ''} onClick={() => setFilter(f.id)}>
+                {f.label}{n > 0 && <span className="ac-filter-badge" aria-label={`${n} non lue${n > 1 ? 's' : ''}`}>{n > 99 ? '99+' : n}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {q.trim().length < 2 && filter !== 'dm' && convs?.some((c) => c.type !== 'dm') && <ReferralBanner onOpen={() => setSharing(true)} />}
       {q.trim().length >= 2 ? <GlobalSearch q={q.trim()} /> : convs === null ? (error ? <ErrorState error={error} onRetry={load} /> : <Loading />) : convs.length === 0 ? (
         <Empty icon={MessagesSquare} title="Aucune discussion">Écrivez à un vendeur, créez un groupe ou rejoignez une chaîne depuis l’Explorer.</Empty>
+      ) : shown.length === 0 ? (
+        <div id="ac-conv-list" role="tabpanel" aria-labelledby={'ac-filter-' + filter}><Empty icon={filter === 'dm' ? UserPlus : filter === 'channel' ? Megaphone : Users} title="Rien ici pour l’instant">{FILTERS.find((f) => f.id === filter)?.empty}</Empty></div>
       ) : (
-        <ul className="ac-list" aria-label="Vos discussions">
-          {convs.map((c) => (
+        <ul className="ac-list" id="ac-conv-list" role="tabpanel" aria-labelledby={'ac-filter-' + filter} aria-label="Vos discussions">
+          {shown.map((c) => (
             <li key={c.id}>
               <button type="button" className="ac-row" onClick={() => openChat(c.id)}>
                 <Avatar name={c.title} photo={c.photo} seed={c.id} />

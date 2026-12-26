@@ -622,6 +622,12 @@ html.kb-open .ac-composer-wrap { padding-bottom: 0; }
 .ac-reward-banner p { flex: 1; margin: 0; font-size: .84rem; line-height: 1.4; color: var(--text-muted); }
 .ac-reward-banner strong { display: block; color: var(--text-main); font-size: .95rem; margin-bottom: 2px; }
 .ac-popover .ac-gift { color: var(--accent); margin-left: 2px; }
+/* Onglets de la liste des discussions (Toutes · Privées · Groupes · Chaînes) */
+.ac-conv-tabs { display: flex; gap: 8px; margin: 0 0 10px; overflow-x: auto; scrollbar-width: none; }
+.ac-conv-tabs::-webkit-scrollbar { display: none; }
+.ac-conv-tabs button { flex: 1 1 auto; min-width: 0; width: auto; margin: 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 10px; white-space: nowrap; border-radius: 999px; border: 1px solid var(--ac-outline); background: transparent; color: var(--text-muted); font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; }
+.ac-conv-tabs button.on { background: color-mix(in srgb, var(--accent) 22%, var(--ac-container)); border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--text-main); }
+.ac-filter-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #1a1206; font-size: .7rem; line-height: 18px; text-align: center; }
 /* Bandeau cliquable → « Partager mon lien » */
 .ac-reward-open { flex: 1; display: flex; align-items: flex-start; gap: 10px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .ac-reward-open > svg { flex: none; margin-top: 2px; color: var(--accent); }
