@@ -42,7 +42,7 @@ const { setCors, parseBody } = require("../../server/http");
 const { rateLimit } = require("../../lib/rateLimit");
 const { reportError } = require("../../server/log");
 const { cleanStars } = require("../../lib/reviews");
-const { publicComments, anonymousCommentCounts, authorName } = require("../../server/publicAuthors");
+const { publicComments, anonymousCommentCounts, authorName, toggleCommentLike, validCommentId } = require("../../server/publicAuthors");
 const { SECRET_CATS } = require("../../server/sources");
 
 // Catégories réellement utilisées par l'application : produits et boutiques
@@ -50,7 +50,7 @@ const { SECRET_CATS } = require("../../server/sources");
 const SOCIAL_CATS = ["product", "vendor", "formation", ...SECRET_CATS];
 const { notifyUsers } = require("../../server/notify");
 const { findShopOwnerUids, productOwner, shortName } = require("../../server/shopOwners");
-const { likeNotification, commentNotification } = require("../../lib/notifyTemplates");
+const { likeNotification, commentNotification, commentReplyNotification } = require("../../lib/notifyTemplates");
 
 // Like + commentaire restent des actions ponctuelles (pas de boucle de
 // rafraîchissement serveur ici) : une limite large, surtout là pour couper un
@@ -129,7 +129,9 @@ export default async function handler(req, res) {
       commentsSnap.forEach((child) => { raw.push({ id: child.key, record: child.val() || {} }); });
       // Identité publique : nom de profil et photo, jamais l'e-mail ni l'uid
       // (server/publicAuthors.js). `stars` : null si ce n'est pas un avis.
-      const comments = await publicComments(raw, { withStars: (c) => cleanStars(c.stars) });
+      const comments = (await publicComments(raw, { withStars: (c) => cleanStars(c.stars), viewerUid: user.uid }))
+        .sort((a, b) => a.at - b.at); // chronologique (le plus récent en bas), quelle que soit la clé
+
       return res.status(200).json({
         liked: !!likes[user.uid],
         likeCount: Object.keys(likes).length,
@@ -155,9 +157,24 @@ export default async function handler(req, res) {
       return res.status(200).json({ liked: !!likes[user.uid], likeCount: Object.keys(likes).length });
     }
 
+    // « J'aime » sur un commentaire : comments/{cat}/{key}/{id}/likes/{uid}.
+    if (action === "comment-like") {
+      if (!validCommentId(body.commentId)) return res.status(400).json({ error: "Commentaire invalide." });
+      const r = await toggleCommentLike(commentsRef.child(body.commentId), user.uid);
+      if (!r) return res.status(404).json({ error: "Ce commentaire a été supprimé." });
+      return res.status(200).json(r);
+    }
+
     if (action === "comment") {
       const text = cleanComment(body.text);
       if (!text) return res.status(400).json({ error: "Commentaire vide." });
+      // Réponse à un commentaire du même élément (`replyTo` = son id).
+      let quoted = null;
+      if (body.replyTo != null && body.replyTo !== "") {
+        if (!validCommentId(body.replyTo)) return res.status(400).json({ error: "Commentaire invalide." });
+        quoted = (await commentsRef.child(body.replyTo).once("value")).val();
+        if (!quoted) return res.status(404).json({ error: "Le commentaire auquel vous répondez a été supprimé." });
+      }
       // `stars` (1-5) : présent → cet commentaire est un AVIS (boutique/
       // formation), voir lib/reviews.js. Absent/invalide → commentaire
       // ordinaire, comme avant (Secrets, Marché produit).
@@ -168,10 +185,13 @@ export default async function handler(req, res) {
       const record = { uid: user.uid, email: user.email || "", photo, text, timestamp: Date.now(),
         ...(name ? { name, nameSource: "profile" } : {}) };
       if (stars != null) record.stars = stars;
+      if (quoted) record.replyTo = body.replyTo;
       const ref = await commentsRef.push(record);
       invalidatePublicCatalog(db, "comments/" + cat);
       await notifyOwner(db, cat, key, user, commentNotification, { preview: text, stars }, `comment:${cat}:${key}:${ref.key}`);
-      const [comment] = await publicComments([{ id: ref.key, record }], { withStars: (c) => cleanStars(c.stars) });
+      if (quoted) await notifyReply(db, cat, key, user, quoted, text, ref.key);
+      const items = [{ id: ref.key, record }, ...(quoted ? [{ id: body.replyTo, record: quoted }] : [])];
+      const [comment] = await publicComments(items, { withStars: (c) => cleanStars(c.stars), viewerUid: user.uid });
       return res.status(200).json({ comment });
     }
 
@@ -181,6 +201,23 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: e.message });
   }
 };
+
+// Prévient l'auteur du commentaire cité qu'on lui a répondu. Best-effort.
+async function notifyReply(db, cat, key, user, quoted, text, commentId) {
+  if (!quoted.uid || quoted.uid === user.uid) return;
+  try {
+    const isSecret = SECRET_CATS.includes(cat);
+    const base = isSecret ? "/asrar" : "/marche";
+    const who = shortName(user);
+    await notifyUsers(db, [quoted.uid], {
+      ...commentReplyNotification({ who, itemLabel: isSecret ? "un secret" : "", preview: text }),
+      senderName: who, targetUrl: base + "?item=" + encodeURIComponent(key) + (isSecret ? "&cat=" + encodeURIComponent(cat) : ""),
+      meta: { cat, key, tagSuffix: cat + "-" + key + "-reply" },
+    }, { eventId: `comment-reply:${cat}:${key}:${commentId}` });
+  } catch (e) {
+    await reportError("social:notify", e, { cat, key });
+  }
+}
 
 // Prévient la boutique qu'un de ses produits, ou la boutique elle-même, a été
 // aimé ou commenté (centre de notifications, push, WhatsApp si activé).

@@ -32,6 +32,11 @@ test('sans numéro WhatsApp, l’app reste bloquée jusqu’à la saisie d’un 
   // à la prochaine ouverture, un nouveau numéro est exigé, pas le même.
   await app().database().ref('user_contacts/fixture-nophone').set({ uid: 'fixture-nophone', email: 'nophone@asrar.test', createdAt: saved.createdAt,
     previousPhone: '+221771234567', revoked: { phone: '+221771234567', at: Date.now(), by: 'admin@asrar.test' } });
+  // Pendant 6 h, un numéro confirmé n'est pas revérifié à l'ouverture
+  // (lib/whatsappContactCache.js) ; délai écoulé simulé.
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Votre numéro WhatsApp' })).toHaveCount(0);
+  await page.evaluate(() => localStorage.setItem('asrar_wa_checked:fixture-nophone', String(Date.now() - 7 * 3600 * 1000)));
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Votre numéro WhatsApp' })).toBeVisible();
   await expect(page.getByRole('alert').filter({ hasText: 'il a été retiré' })).toBeVisible();

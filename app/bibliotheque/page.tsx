@@ -190,12 +190,27 @@ export default function BibliothequePage() {
     }
   };
 
-  const submitComment = async (text: string) => {
+  // « J'aime » sur un commentaire : affiché aussitôt, corrigé par le serveur.
+  const likeComment = async (c: Comment) => {
+    if (!commentBook || !c.id) return;
+    const key = commentBook._key;
+    const flip = (liked: boolean, likes: number) => setComments((prev) => prev.map((x) => (x.id === c.id ? { ...x, liked, likes } : x)));
+    const was = { liked: !!c.liked, likes: Number(c.likes) || 0 };
+    flip(!was.liked, Math.max(0, was.likes + (was.liked ? -1 : 1)));
+    try {
+      const r = await apiPost('book-social', { action: 'comment-like', bookKey: key, commentId: c.id });
+      flip(!!r.liked, Number(r.likes) || 0);
+    } catch {
+      flip(was.liked, was.likes);
+    }
+  };
+
+  const submitComment = async (text: string, replyTo?: string) => {
     if (!commentBook) return false;
     const key = commentBook._key;
     let posted: Comment | null = null;
     try {
-      posted = (await apiPost('book-social', { action: 'comment', bookKey: key, text })).comment || null;
+      posted = (await apiPost('book-social', { action: 'comment', bookKey: key, text, ...(replyTo ? { replyTo } : {}) })).comment || null;
     } catch {
       return false; // le panneau conserve le brouillon et propose de réessayer
     }
@@ -290,6 +305,7 @@ export default function BibliothequePage() {
           error={commentsError}
           onClose={() => setCommentBook(null)}
           onSubmit={submitComment}
+          onLike={likeComment}
         />
       )}
     </div>

@@ -105,3 +105,36 @@ test('commentaires d’un livre : même panneau', async ({ page, login, postAs }
   await db.ref('book_comments/bookE2E').remove();
   expect((await postAs('admin', 'admin', { action: 'delete-book', key: 'bookE2E' })).status()).toBe(200);
 });
+
+test('commentaires d’un secret : j’aime et réponse', async ({ page, login }) => {
+  const db = app().database();
+  await db.ref('comments/protection/secret1').set({ '-r001': { uid: 'fixture-basic', email: 'cachee@example.test', text: 'Commentaire à aimer', timestamp: Date.now() - 60000 } });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await login('premium'); await page.goto('/asrar');
+  await page.getByRole('button', { name: /Secret de test/i }).click();
+  await page.getByRole('button', { name: 'Commentaires', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Commentaires' });
+  const item = dialog.locator('.cs-item').first();
+  await item.locator('.cs-like').click();
+  await expect(item.locator('.cs-like')).toHaveClass(/is-on/);
+  await expect.poll(async () => Object.keys((await db.ref('comments/protection/secret1/-r001/likes').once('value')).val() || {}).length).toBe(1);
+  await item.locator('.cs-reply').click();
+  await expect(dialog.locator('.cs-replying')).toContainText('Commentaire à aimer');
+  const input = dialog.getByRole('textbox', { name: 'Votre commentaire' });
+  await input.fill('Ma réponse');
+  await input.press('Enter'); // nouvelle ligne, pas d'envoi
+  await input.type('deuxième ligne');
+  await dialog.getByRole('button', { name: 'Envoyer' }).click();
+  await expect(dialog.locator('.cs-item')).toHaveCount(2);
+  const reply = dialog.locator('.cs-item').last();
+  await expect(reply.locator('.cs-quote')).toContainText('Commentaire à aimer');
+  await expect(reply).toContainText('deuxième ligne');
+  await page.screenshot({ path: '/tmp/claude-0/s/882462427185/scratchpad/secret-reply.png' });
+  // Après rechargement : j'aime conservé, citation conservée.
+  await page.reload();
+  await page.getByRole('button', { name: /Secret de test/i }).click();
+  await page.getByRole('button', { name: 'Commentaires', exact: true }).click();
+  await expect(dialog.locator('.cs-item').first().locator('.cs-like')).toHaveClass(/is-on/);
+  await expect(dialog.locator('.cs-item').last().locator('.cs-quote')).toContainText('Commentaire à aimer');
+  await db.ref('comments/protection/secret1').remove();
+});
