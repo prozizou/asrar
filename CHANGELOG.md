@@ -1,3 +1,9 @@
+## SW v47.75 — Asrar Chat : discussions classées par onglets
+
+- Liste des discussions en onglets **Toutes · Privées · Groupes · Chaînes** (Chaînes seulement si l'on en suit une), du plus récent au plus ancien.
+- Chaque onglet indique le nombre de discussions non lues ; l'onglet choisi est retenu sur l'appareil.
+- Bandeau « Premium offert » masqué dans l'onglet Privées.
+
 ## SW v47.74 — Asrar Chat : partager son lien de parrainage sur les réseaux sociaux
 
 - Le bandeau « 3 mois de Premium offerts » est cliquable (« Partager mon lien ») : il ouvre une feuille avec la progression vers la récompense, le choix du groupe (les plus grands d'abord) et le lien personnel (code du groupe + pseudonyme).
