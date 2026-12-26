@@ -164,7 +164,8 @@ async function createConv(db, user, body) {
   if (owned > 500) fail(400, "Trop de discussions. Quittez-en avant d'en créer une nouvelle.");
   const ref = db.ref(P.convs).push();
   const now = Date.now();
-  const value = { ...norm.value, ownerUid: user.uid, createdAt: now, lastAt: now, membersCount: 1, inviteCode: newInviteCode() };
+  const value = { ...norm.value, ownerUid: user.uid, createdAt: now, lastAt: now, membersCount: 1, inviteCode: newInviteCode(),
+    ...(body.approval === true && norm.value.visibility === "private" ? { approval: true } : {}) };
   if (body.photo) {
     const asset = normalizeAsset(body.photo, user.uid, "public");
     if (!asset || asset.rt !== "image") fail(400, "Photo invalide.");
@@ -194,7 +195,11 @@ async function getConv(db, user, body) {
   }
   out.canPost = canPost(c, m);
   out.canModerate = canModerate(m);
-  if (canModerate(m) && c.type !== "dm") out.inviteCode = c.inviteCode || "";
+  if (canModerate(m) && c.type !== "dm") {
+    out.inviteCode = c.inviteCode || "";
+    out.approval = !!c.approval;
+    out.pendingRequests = Object.keys((await read(db, `${P.joinRequests}/${cid}`)) || {}).length;
+  }
   const owner = c.ownerUid ? publicProfile(c.ownerUid, await getProfile(db, c.ownerUid)) : null;
   if (owner && c.type !== "dm") out.owner = owner;
   return { conv: out };
@@ -216,6 +221,22 @@ async function joinConv(db, user, body) {
   if (c.visibility !== "public" && !(body.inviteCode && body.inviteCode === c.inviteCode)) fail(403, "Cette discussion est privée : il faut un lien d'invitation.");
   if (await read(db, `ac_bans/${cid}/${user.uid}`)) fail(403, "Vous avez été retiré de cette discussion.");
   if (await membership(db, cid, user.uid)) return { id: cid };
+  // Groupe privé avec approbation : le lien ne fait qu'envoyer une demande,
+  // qu'un administrateur accepte ou refuse (conv.requests / conv.decide).
+  if (c.visibility !== "public" && c.approval) {
+    const reqRef = db.ref(`${P.joinRequests}/${cid}/${user.uid}`);
+    if (await read(db, `${P.joinRequests}/${cid}/${user.uid}`)) return { id: cid, pending: true };
+    const ref = typeof body.ref === "string" ? body.ref.replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 40) : "";
+    await reqRef.set({ at: Date.now(), ...(ref ? { ref } : {}) });
+    await notifyModerators(db, cid, c, user.uid);
+    return { id: cid, pending: true };
+  }
+  await addMember(db, cid, c, user.uid, body.ref);
+  return { id: cid };
+}
+
+// Ajoute un membre (adhésion directe ou demande approuvée).
+async function addMember(db, cid, c, uid, refHandle) {
   const now = Date.now();
   const tx = await db.ref(`${P.convs}/${cid}/membersCount`).transaction((n) => {
     const count = Number(n) || 0;
@@ -224,15 +245,72 @@ async function joinConv(db, user, body) {
   });
   if (!tx.committed) fail(409, "Ce groupe est complet.");
   await db.ref().update({
-    [`${P.members}/${cid}/${user.uid}`]: { role: "member", joinedAt: now, lastReadAt: now },
-    [`${P.userConvs}/${user.uid}/${cid}`]: now,
+    [`${P.members}/${cid}/${uid}`]: { role: "member", joinedAt: now, lastReadAt: now },
+    [`${P.userConvs}/${uid}/${cid}`]: now,
   });
   // Parrainage : arrivée attribuée au membre dont le lien personnel a servi.
-  if (body.ref) {
-    try { await require("./invites").creditReferral(db, cid, user.uid, body.ref); }
+  if (refHandle) {
+    try { await require("./invites").creditReferral(db, cid, uid, refHandle); }
     catch (error) { reportError("asrar-chat-referral", error); }
   }
-  return { id: cid };
+}
+
+// Administrateurs prévenus d'une nouvelle demande d'adhésion.
+async function notifyModerators(db, cid, c, requesterUid) {
+  const members = (await read(db, `${P.members}/${cid}`)) || {};
+  const uids = Object.entries(members).filter(([, mm]) => mm && canModerate(mm) && !mm.muted).map(([uid]) => uid).slice(0, 50);
+  if (!uids.length) return;
+  const p = publicProfile(requesterUid, await getProfile(db, requesterUid));
+  const name = (p && p.displayName) || "Quelqu'un";
+  await afterResponse(notifyUsersNow(db, uids, {
+    type: NOTIF_TYPES.ASRAR_CHAT,
+    title: `${name} demande à rejoindre « ${c.title || "votre groupe"} »`,
+    body: "Ouvrez le groupe pour accepter ou refuser la demande.",
+    senderName: name,
+    targetUrl: "/asrar-chat?c=" + cid,
+    meta: { tagSuffix: cid + "-req" },
+  }, { eventId: `ac-join-request:${cid}:${requesterUid}:${Date.now()}` }).catch((error) => reportError("asrar-chat-notify", error)));
+}
+
+// Demandes d'adhésion en attente (administrateurs).
+async function listJoinRequests(db, user, body) {
+  const cid = key(body.cid, "Discussion");
+  const { c, m } = await requireMember(db, cid, user.uid);
+  if (c.type === "dm" || !canModerate(m)) fail(403, "Réservé aux administrateurs de la discussion.");
+  const reqs = Object.entries((await read(db, `${P.joinRequests}/${cid}`)) || {}).slice(0, 500);
+  const profiles = await profilesByUid(db, reqs.map(([uid]) => uid));
+  return {
+    requests: reqs.filter(([uid]) => profiles[uid]).map(([uid, r]) => ({ ...profiles[uid], at: Number(r && r.at) || 0 }))
+      .sort((a, b) => a.at - b.at),
+  };
+}
+
+// Accepter (approve: true) ou refuser une demande d'adhésion.
+async function decideJoinRequest(db, user, body) {
+  const cid = key(body.cid, "Discussion");
+  const target = key(body.uid, "Membre");
+  const { c, m } = await requireMember(db, cid, user.uid);
+  if (c.type === "dm" || !canModerate(m)) fail(403, "Réservé aux administrateurs de la discussion.");
+  const request = await read(db, `${P.joinRequests}/${cid}/${target}`);
+  if (!request) fail(404, "Cette demande n'existe plus.");
+  if (body.approve === true) {
+    if (await read(db, `ac_bans/${cid}/${target}`)) fail(403, "Ce compte a été retiré de la discussion.");
+    if (!(await membership(db, cid, target))) await addMember(db, cid, c, target, request.ref);
+    await db.ref(`${P.joinRequests}/${cid}/${target}`).remove();
+    await signal(db, cid);
+    await afterResponse(notifyUsersNow(db, [target], {
+      type: NOTIF_TYPES.ASRAR_CHAT,
+      title: `Demande acceptée : « ${c.title || "groupe"} »`,
+      body: "Vous faites maintenant partie du groupe.",
+      targetUrl: "/asrar-chat?c=" + cid,
+      meta: { tagSuffix: cid + "-req" },
+    }, { eventId: `ac-join-approved:${cid}:${target}` }).catch((error) => reportError("asrar-chat-notify", error)));
+    await audit(db, user.uid, "conv.request.approve", { cid, uid: target });
+    return { ok: true, approved: true };
+  }
+  await db.ref(`${P.joinRequests}/${cid}/${target}`).remove();
+  await audit(db, user.uid, "conv.request.reject", { cid, uid: target });
+  return { ok: true, approved: false };
 }
 
 async function leaveConv(db, user, body) {
@@ -270,6 +348,8 @@ async function updateConv(db, user, body) {
     update.photo = publicUrl(asset, "c_fill,w_256,h_256,q_auto,f_auto");
   }
   if (body.resetInvite === true) update.inviteCode = newInviteCode();
+  // Approbation des nouveaux membres (s'applique quand la discussion est privée).
+  if (typeof body.approval === "boolean") update.approval = body.approval;
   await db.ref(P.convs + "/" + cid).update(update);
   await signal(db, cid);
   return { ok: true };
@@ -806,6 +886,7 @@ async function markRead(db, user, body) {
 
 module.exports = {
   listConvs, openDm, createConv, getConv, joinConv, leaveConv, updateConv, listMembers, setMemberRole,
+  listJoinRequests, decideJoinRequest,
   removeMember, setMuted, listMessages, sendMessage, mutateMessage, forwardMessage, markRead, messageInfo,
   requireReader, membership, onlineStatus, votePoll, listThread, sendComment, deleteComment, likeComment,
 };

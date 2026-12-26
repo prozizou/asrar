@@ -8,8 +8,9 @@ const { isValidKey } = require("../http");
 const P = {
   profiles: "ac_profiles",          // {uid}: { handle, displayName, bio, photo?, seller?, createdAt, stats? }
   handles: "ac_handles",            // {handle}: uid (unicité des pseudonymes)
-  convs: "ac_convs",                // {cid}: { type, title, about, photo?, visibility, ownerUid, inviteCode?, createdAt, lastAt, lastPreview, membersCount, removed? }
+  convs: "ac_convs",                // {cid}: { type, title, about, photo?, visibility, approval?, ownerUid, inviteCode?, createdAt, lastAt, lastPreview, membersCount, removed? }
   members: "ac_members",            // {cid}/{uid}: { role, joinedAt, lastReadAt, muted? }
+  joinRequests: "ac_join_requests", // {cid}/{uid}: { at, ref? } — demandes d'adhésion (groupe privé avec approbation)
   userConvs: "ac_user_convs",       // {uid}/{cid}: { lastAt }
   messages: "ac_messages",          // {cid}/{mid}: message
   threads: "ac_threads",            // {cid}/{mid}/{tid}: { uid, at, text } — commentaires d'un message

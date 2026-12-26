@@ -57,7 +57,11 @@ export default function AsrarChatPage() {
     if (u) ac('profile.get', { handle: u }).then((r) => setProfile(r.profile.uid)).catch((e) => notify(e.message, 'error'));
     if (join) {
       ac('conv.join', { inviteCode: join, ...(par ? { ref: par } : {}) })
-        .then((r) => { setPost(null); setOrder(null); setProfile(null); setThread(null); setChat(r.id); notify('Vous avez rejoint la discussion.', 'success'); })
+        .then((r) => {
+          // Groupe privé avec approbation : demande envoyée, pas encore membre.
+          if (r.pending) { notify('Demande envoyée. Un administrateur du groupe doit l’accepter : vous serez prévenu.', 'success'); return; }
+          setPost(null); setOrder(null); setProfile(null); setThread(null); setChat(r.id); notify('Vous avez rejoint la discussion.', 'success');
+        })
         .catch((e) => notify(e.message, 'error'));
     }
     return !!(c || p || o || u || join);

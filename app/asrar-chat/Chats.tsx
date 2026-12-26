@@ -177,11 +177,12 @@ function NewConv({ type, onClose }: { type: 'group' | 'channel'; onClose: () => 
   const [title, setTitle] = useState('');
   const [about, setAbout] = useState('');
   const [visibility, setVisibility] = useState<'public' | 'private'>('public');
+  const [approval, setApproval] = useState(false);
   const [busy, setBusy] = useState(false);
   const submit = async (e: any) => {
     e.preventDefault();
     setBusy(true);
-    try { const r = await ac('conv.create', { type, title, about, visibility }); onClose(); openChat(r.id); }
+    try { const r = await ac('conv.create', { type, title, about, visibility, approval: visibility === 'private' && approval }); onClose(); openChat(r.id); }
     catch (err: any) { notify(err.message, 'error'); }
     finally { setBusy(false); }
   };
@@ -196,6 +197,12 @@ function NewConv({ type, onClose }: { type: 'group' | 'channel'; onClose: () => 
           <button type="button" role="radio" aria-checked={visibility === 'private'} className={visibility === 'private' ? 'on' : ''} onClick={() => setVisibility('private')}><Lock size={16} aria-hidden="true" /> Privé</button>
         </div>
         <p className="ac-hint">{visibility === 'public' ? 'Visible dans l’Explorer : tout le monde peut rejoindre.' : 'Invisible dans l’Explorer : on rejoint uniquement avec votre lien d’invitation.'}</p>
+        {visibility === 'private' && (
+          <label className="ac-check">
+            <input type="checkbox" checked={approval} onChange={(e) => setApproval(e.target.checked)} />
+            <span><strong>Approuver les nouveaux membres</strong><small>Le lien d’invitation envoie une demande ; vous l’acceptez ou la refusez.</small></span>
+          </label>
+        )}
         <button type="submit" className="ac-btn filled" disabled={busy || title.trim().length < 2}>{busy ? 'Création…' : 'Créer'}</button>
       </form>
     </Sheet>
@@ -209,7 +216,12 @@ function JoinByLink({ onClose }: { onClose: () => void }) {
     e.preventDefault();
     let code = link.trim();
     try { const u = new URL(code); code = u.searchParams.get('join') || code; } catch {}
-    try { const r = await ac('conv.join', { inviteCode: code }); onClose(); openChat(r.id); }
+    try {
+      const r = await ac('conv.join', { inviteCode: code });
+      onClose();
+      if (r.pending) notify('Demande envoyée. Un administrateur du groupe doit l’accepter : vous serez prévenu.', 'success');
+      else openChat(r.id);
+    }
     catch (err: any) { notify(err.message, 'error'); }
   };
   return (

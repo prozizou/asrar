@@ -430,6 +430,13 @@ html[data-theme='light'] .ac-msg.mine .ac-link { color: #8a4b00; }
 .ac-msginfo-line.read, .ac-msginfo-h.read { color: var(--accent); }
 .ac-msginfo-h { display: flex; align-items: center; gap: 8px; margin: 12px 0 2px; font-size: .86rem; color: var(--text-muted); }
 .ac-row.static { cursor: default; }
+/* Demandes d'adhésion en attente (administrateurs, groupe privé avec approbation). */
+.ac-requests-bar { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--ac-outline); background: color-mix(in srgb, var(--accent) 14%, var(--ac-container)); color: inherit; font: inherit; font-size: .86rem; text-align: start; cursor: pointer; }
+.ac-requests-bar span { flex: 1; }
+.ac-requests-bar strong { color: var(--accent); font-weight: 600; }
+.ac-check span { display: flex; flex-direction: column; gap: 2px; }
+.ac-check strong { color: var(--text); font-weight: 600; }
+.ac-check small { font-size: .78rem; }
 .ac-join-bar { display: flex; justify-content: center; padding: 10px 12px calc(10px + var(--sab)); border-top: 1px solid var(--ac-outline); background: var(--ac-container); }
 .ac-join-bar.muted { font-size: .84rem; color: var(--text-dim); }
 .ac-composer-wrap { border-top: 1px solid var(--ac-outline); background: var(--ac-container); padding-bottom: var(--sab); }

@@ -8,7 +8,7 @@ import {
   ArrowLeft, MoreVertical, Paperclip, Mic, X, Reply, Copy, Forward, Pencil, Trash2, Flag, Smile,
   Check, CheckCheck, FileText, Megaphone, Users, Ban, BellOff, Bell, Link2, LogOut, Info, PlusSquare,
   ShieldCheck, UserMinus, Loader2, Lock, Camera, ChevronDown, Image as ImageIcon, Video, Newspaper,
-  MessagesSquare, BarChart3, Clock3, AlertCircle, RotateCw, Share2, UserPlus, Gift,
+  MessagesSquare, BarChart3, Clock3, AlertCircle, RotateCw, Share2, UserPlus, Gift, UserCheck,
 } from 'lucide-react';
 import { ac } from '@/lib/asrarChat/client';
 import { uploadAsset } from '@/lib/asrarChat/upload';
@@ -66,7 +66,7 @@ export default function ChatRoom({ cid, thread, onClose }: { cid: string; thread
   const [hasMore, setHasMore] = useState(false);
   const [typing, setTyping] = useState<string[]>([]);
   const [menu, setMenu] = useState(false);
-  const [sheet, setSheet] = useState<null | 'info' | 'members' | 'report' | 'online' | 'invite'>(null);
+  const [sheet, setSheet] = useState<null | 'info' | 'members' | 'report' | 'online' | 'invite' | 'requests'>(null);
   const [selected, setSelected] = useState<any>(null);
   const [infoFor, setInfoFor] = useState<any>(null);
   const [replyTo, setReplyTo] = useState<any>(null);
@@ -284,6 +284,7 @@ export default function ChatRoom({ cid, thread, onClose }: { cid: string; thread
             {conv.type !== 'dm' && <button role="menuitem" type="button" onClick={() => setSheet('info')}><Info size={18} /> Infos</button>}
             {conv.type !== 'dm' && online?.members && <button role="menuitem" type="button" onClick={() => setSheet('online')}><span className="ac-online-dot" aria-hidden="true" /> En ligne · {online.count}</button>}
             {conv.type !== 'dm' && (conv.type === 'group' || conv.canModerate) && conv.role && <button role="menuitem" type="button" onClick={() => setSheet('members')}><Users size={18} /> Membres</button>}
+            {conv.canModerate && (conv.approval || conv.pendingRequests > 0) && <button role="menuitem" type="button" onClick={() => setSheet('requests')}><UserCheck size={18} /> Demandes d’adhésion{conv.pendingRequests > 0 ? ` · ${conv.pendingRequests}` : ''}</button>}
             {conv.canPost && <button role="menuitem" type="button" onClick={() => publishIn(cid)}><PlusSquare size={18} /> Publier un contenu</button>}
             {conv.type !== 'dm' && conv.role && (conv.canModerate || conv.visibility === 'public') && <button role="menuitem" type="button" onClick={() => setSheet('invite')}><Share2 size={18} /> Inviter · parrainages <Gift size={15} className="ac-gift" aria-label="Premium offert" /></button>}
             {conv.role && <button role="menuitem" type="button" onClick={toggleMute}>{conv.muted ? <Bell size={18} /> : <BellOff size={18} />} {conv.muted ? 'Activer les notifications' : 'Couper les notifications'}</button>}
@@ -293,6 +294,14 @@ export default function ChatRoom({ cid, thread, onClose }: { cid: string; thread
           </div>
         )}
       </header>
+
+      {conv?.canModerate && conv.pendingRequests > 0 && (
+        <button type="button" className="ac-requests-bar" onClick={() => setSheet('requests')}>
+          <UserCheck size={17} aria-hidden="true" />
+          <span>{conv.pendingRequests === 1 ? '1 demande d’adhésion en attente' : `${conv.pendingRequests} demandes d’adhésion en attente`}</span>
+          <strong>Voir</strong>
+        </button>
+      )}
 
       <div className="ac-room-list" ref={listRef}
         onScroll={(e) => { const el = e.currentTarget; nearBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 160; }}>
@@ -354,6 +363,7 @@ export default function ChatRoom({ cid, thread, onClose }: { cid: string; thread
       {sheet === 'info' && conv && <InfoSheet conv={conv} onClose={() => setSheet(null)} onSaved={loadConv} onCopyInvite={copyInvite} />}
       {sheet === 'invite' && conv && <InviteSheet conv={conv} onClose={() => setSheet(null)} />}
       {sheet === 'members' && conv && <MembersSheet conv={conv} onClose={() => setSheet(null)} onChanged={loadConv} />}
+      {sheet === 'requests' && conv && <RequestsSheet conv={conv} onClose={() => setSheet(null)} onChanged={loadConv} />}
       {sheet === 'online' && online?.members && <OnlineSheet members={online.members} onClose={() => setSheet(null)} />}
       {threadFor && <ThreadSheet cid={cid} mid={threadFor} onClose={() => setThreadFor(null)} onChanged={loadMessages} />}
       {viewer && (
@@ -615,12 +625,13 @@ function InfoSheet({ conv, onClose, onSaved, onCopyInvite }: any) {
   const [title, setTitle] = useState(conv.title);
   const [about, setAbout] = useState(conv.about);
   const [visibility, setVisibility] = useState(conv.visibility);
+  const [approval, setApproval] = useState(!!conv.approval);
   const [photo, setPhoto] = useState(conv.photo || '');
   const [uploading, setUploading] = useState(false);
   const photoRef = useRef<HTMLInputElement>(null);
   const isOwner = conv.role === 'owner';
   const save = async (extra: any = {}) => {
-    try { await ac('conv.update', { cid: conv.id, title, about, visibility, ...extra }); notify('Enregistré.', 'success'); await onSaved(); onClose(); }
+    try { await ac('conv.update', { cid: conv.id, title, about, visibility, approval, ...extra }); notify('Enregistré.', 'success'); await onSaved(); onClose(); }
     catch (e: any) { notify(e.message, 'error'); }
   };
   // Photo enregistrée dès le choix (propriétaire uniquement, contrôlé aussi côté serveur).
@@ -659,6 +670,12 @@ function InfoSheet({ conv, onClose, onSaved, onCopyInvite }: any) {
           <label className="ac-field"><span>Visibilité</span>
             <select value={visibility} onChange={(e) => setVisibility(e.target.value)}><option value="public">Public (visible dans l’Explorer)</option><option value="private">Privé (sur invitation)</option></select>
           </label>
+          {visibility === 'private' && (
+            <label className="ac-check">
+              <input type="checkbox" checked={approval} onChange={(e) => setApproval(e.target.checked)} />
+              <span><strong>Approuver les nouveaux membres</strong><small>Le lien d’invitation envoie une demande ; un administrateur l’accepte ou la refuse.</small></span>
+            </label>
+          )}
           <button type="submit" className="ac-btn filled">Enregistrer</button>
           <div className="ac-row-actions">
             <button type="button" className="ac-btn tonal" onClick={onCopyInvite}><Link2 size={16} aria-hidden="true" /> Copier le lien</button>
@@ -783,6 +800,48 @@ function InviteSheet({ conv, onClose }: any) {
             </section>
           )}
         </div>
+      )}
+    </Sheet>
+  );
+}
+
+// Demandes d'adhésion d'un groupe privé avec approbation (administrateurs).
+function RequestsSheet({ conv, onClose, onChanged }: any) {
+  const { notify, openProfile } = useAc();
+  const [requests, setRequests] = useState<any[] | null>(null);
+  const [busy, setBusy] = useState('');
+  const load = useCallback(async () => {
+    try { setRequests((await ac('conv.requests', { cid: conv.id })).requests); } catch (e: any) { notify(e.message, 'error'); onClose(); }
+  }, [conv.id, notify, onClose]);
+  useEffect(() => { load(); }, [load]);
+  const decide = async (u: any, approve: boolean) => {
+    setBusy(u.uid);
+    try {
+      await ac('conv.decide', { cid: conv.id, uid: u.uid, approve });
+      notify(approve ? `${u.displayName} a rejoint le groupe.` : 'Demande refusée.', 'success');
+      setRequests((list) => (list || []).filter((x) => x.uid !== u.uid));
+      await onChanged();
+    } catch (e: any) { notify(e.message, 'error'); await load(); }
+    finally { setBusy(''); }
+  };
+  return (
+    <Sheet title="Demandes d’adhésion" onClose={onClose}>
+      {!conv.approval && <p className="ac-hint">L’approbation est désactivée : le lien d’invitation fait entrer directement. Les demandes ci-dessous restent à traiter.</p>}
+      {!requests ? <Loading /> : requests.length === 0 ? <p className="ac-room-empty">Aucune demande en attente.</p> : (
+        <ul className="ac-list">
+          {requests.map((u) => (
+            <li key={u.uid} className="ac-member">
+              <button type="button" className="ac-row" onClick={() => openProfile(u.uid)}>
+                <Avatar name={u.displayName} photo={u.photo} seed={u.uid} size={38} />
+                <span className="ac-row-main"><span className="ac-row-title">{u.displayName}</span><span className="ac-row-sub">@{u.handle}{u.at ? ' · ' + dayLabel(u.at, Date.now()).toLowerCase() : ''}</span></span>
+              </button>
+              <span className="ac-member-actions">
+                <button type="button" className="ac-btn tonal small" disabled={busy === u.uid} onClick={() => decide(u, true)} aria-label={`Accepter ${u.displayName}`}><Check size={15} aria-hidden="true" /> Accepter</button>
+                <button type="button" className="ac-icon-btn" disabled={busy === u.uid} onClick={() => decide(u, false)} aria-label={`Refuser ${u.displayName}`}><X size={18} /></button>
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </Sheet>
   );
