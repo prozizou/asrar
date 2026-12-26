@@ -295,6 +295,56 @@ describe('Messagerie', () => {
     expect((await call(db, U.buyer, 'conv.join', { inviteCode: conv.inviteCode })).code).toBe(403);
   });
 
+  it('groupe privé avec approbation : le lien envoie une demande, un administrateur accepte ou refuse', async () => {
+    const db = await setup();
+    const cid = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Cercle', visibility: 'private', approval: true })).id;
+    const { conv } = await ok(db, U.seller, 'conv.get', { cid });
+    expect(conv).toMatchObject({ approval: true, pendingRequests: 0 });
+    // Demande : pas encore membre, rien de lisible.
+    expect(await ok(db, U.buyer, 'conv.join', { inviteCode: conv.inviteCode, ref: 'vendeur' })).toEqual({ id: cid, pending: true });
+    expect(await ok(db, U.buyer, 'conv.join', { inviteCode: conv.inviteCode })).toEqual({ id: cid, pending: true });
+    expect((await call(db, U.buyer, 'msg.list', { cid })).code).toBe(403);
+    await ok(db, U.other, 'conv.join', { inviteCode: conv.inviteCode });
+    expect((await ok(db, U.seller, 'conv.get', { cid })).conv.pendingRequests).toBe(2);
+    // Liste réservée aux administrateurs ; profils publics, jamais d'e-mail.
+    expect((await call(db, U.buyer, 'conv.requests', { cid })).code).toBe(403);
+    const { requests } = await ok(db, U.seller, 'conv.requests', { cid });
+    expect(requests.map((r) => r.handle).sort()).toEqual(['acheteur', 'autre']);
+    expect(JSON.stringify(requests)).not.toMatch(/@/);
+    // Accepter : membre, demande effacée.
+    await ok(db, U.seller, 'conv.decide', { cid, uid: U.buyer.uid, approve: true });
+    await ok(db, U.buyer, 'msg.send', { cid, text: 'Salam' });
+    expect((await ok(db, U.seller, 'conv.get', { cid })).conv).toMatchObject({ membersCount: 2, pendingRequests: 1 });
+    // Un membre ordinaire ne décide pas.
+    expect((await call(db, U.buyer, 'conv.decide', { cid, uid: U.other.uid, approve: true })).code).toBe(403);
+    // Refuser : pas membre, demande effacée (peut redemander).
+    await ok(db, U.seller, 'conv.decide', { cid, uid: U.other.uid, approve: false });
+    expect((await call(db, U.other, 'msg.list', { cid })).code).toBe(403);
+    expect((await ok(db, U.seller, 'conv.requests', { cid })).requests).toEqual([]);
+    expect((await call(db, U.seller, 'conv.decide', { cid, uid: U.other.uid, approve: true })).code).toBe(404);
+    // Approbation désactivée : le lien fait de nouveau entrer directement.
+    await ok(db, U.seller, 'conv.update', { cid, title: 'Cercle', about: '', visibility: 'private', approval: false });
+    expect(await ok(db, U.other, 'conv.join', { inviteCode: conv.inviteCode })).toEqual({ id: cid });
+  });
+
+  it('bandeau de parrainage : groupes partageables, code privé réservé aux administrateurs', async () => {
+    const db = await setup();
+    const pub = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Public', visibility: 'public' })).id;
+    const priv = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Privé', visibility: 'private' })).id;
+    const { conv } = await ok(db, U.seller, 'conv.get', { cid: priv });
+    await ok(db, U.buyer, 'conv.join', { cid: pub });
+    await ok(db, U.buyer, 'conv.join', { inviteCode: conv.inviteCode });
+    const owner = await ok(db, U.seller, 'invites.mine');
+    expect(owner.ref).toBe('vendeur');
+    expect(owner.groups.map((g) => g.title).sort()).toEqual(['Privé', 'Public']);
+    expect(owner.reward).toMatchObject({ every: 100, toNext: 100 });
+    // Simple membre : seulement le groupe public (le code du privé reste caché).
+    const member = await ok(db, U.buyer, 'invites.mine');
+    expect(member.groups.map((g) => [g.title, g.inviteCode.length > 0])).toEqual([['Public', true]]);
+    expect(JSON.stringify(member)).not.toContain(conv.inviteCode);
+    expect((await ok(db, U.other, 'invites.mine')).groups).toEqual([]);
+  });
+
   it('notifications de groupe : chaque message notifié, titre avec le nombre de messages', async () => {
     const db = await setup();
     const cid = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Élèves', visibility: 'public' })).id;

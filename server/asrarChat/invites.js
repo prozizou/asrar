@@ -152,6 +152,31 @@ async function rewardProgress(db, uid) {
   };
 }
 
+/**
+ * Groupes dont le compte peut partager le lien (bandeau « Premium offert ») :
+ * son pseudonyme de parrain, sa progression et, pour chaque groupe, le code
+ * d'invitation. Code d'un groupe privé : administrateurs seulement (canInvite).
+ */
+async function mine(db, user) {
+  const cids = Object.entries((await read(db, `${P.userConvs}/${user.uid}`)) || {})
+    .sort(([, a], [, b]) => (Number(b) || 0) - (Number(a) || 0)).map(([cid]) => cid).slice(0, 200);
+  const [profile, reward, rows] = await Promise.all([
+    getProfile(db, user.uid),
+    rewardProgress(db, user.uid),
+    Promise.all(cids.map(async (cid) => {
+      const [c, m] = await Promise.all([read(db, `${P.convs}/${cid}`), read(db, `${P.members}/${cid}/${user.uid}`)]);
+      return c && !c.removed && canInvite(c, m) ? {
+        id: cid, type: c.type, title: c.title || "", photo: c.photo || "", visibility: c.visibility || "private",
+        membersCount: Number(c.membersCount) || 0, inviteCode: c.inviteCode,
+      } : null;
+    })),
+  ]);
+  const groups = rows.filter(Boolean).slice(0, 50)
+    // Les plus grands groupes d'abord : le lien le plus attrayant à partager.
+    .sort((a, b) => b.membersCount - a.membersCount);
+  return { ref: (profile && profile.handle) || "", reward, groups };
+}
+
 /** Statistiques : les siennes pour tout membre, le classement pour les administrateurs. */
 async function stats(db, user, body) {
   const cid = body.cid;
@@ -201,4 +226,4 @@ async function stats(db, user, body) {
   return out;
 }
 
-module.exports = { shared, stats, creditReferral, canInvite, REWARD_EVERY, REWARD_DAYS };
+module.exports = { shared, stats, mine, creditReferral, canInvite, REWARD_EVERY, REWARD_DAYS };

@@ -1,3 +1,17 @@
+## SW v47.74 — Asrar Chat : partager son lien de parrainage sur les réseaux sociaux
+
+- Le bandeau « 3 mois de Premium offerts » est cliquable (« Partager mon lien ») : il ouvre une feuille avec la progression vers la récompense, le choix du groupe (les plus grands d'abord) et le lien personnel (code du groupe + pseudonyme).
+- Partage direct sur **WhatsApp, Facebook, Telegram, X**, via « Autres applications » (feuille du téléphone) ou **Copier** ; chaque partage est compté dans « Inviter · parrainages ».
+- Sans groupe partageable : bouton « Créer un groupe ». Code d'un groupe privé : administrateurs seulement.
+- Serveur : action `invites.mine`.
+
+## SW v47.73 — Asrar Chat : approbation des membres dans les groupes privés
+
+- **Option « Approuver les nouveaux membres »** (groupe ou chaîne privé, à la création ou dans Infos) : le lien d'invitation n'ajoute plus directement, il envoie une **demande d'adhésion**.
+- Les administrateurs sont notifiés, voient un bandeau « N demandes d'adhésion en attente » et un écran **Demandes d'adhésion** (Accepter / Refuser). La personne acceptée est notifiée ; le parrainage du lien est crédité à l'acceptation.
+- Côté invité : « Demande envoyée. Un administrateur du groupe doit l'accepter ».
+- Serveur : `ac_join_requests/{cid}/{uid}`, actions `conv.requests` et `conv.decide` (réservées aux administrateurs).
+
 ## SW v47.72 — Diagnostic du 26/12 : une requête de moins à chaque ouverture
 
 - **Numéro WhatsApp** : un numéro déjà confirmé n'est revérifié auprès du serveur qu'une fois toutes les 6 h, au lieu de chaque ouverture (`contact-get` partait en même temps que check-access, notifications et push-subscribe : 1 à 5 s groupées en 3G). Un numéro retiré par l'administration est donc redemandé dans les 6 h.
