@@ -1,3 +1,7 @@
+## SW v47.72 — Diagnostic du 26/12 : une requête de moins à chaque ouverture
+
+- **Numéro WhatsApp** : un numéro déjà confirmé n'est revérifié auprès du serveur qu'une fois toutes les 6 h, au lieu de chaque ouverture (`contact-get` partait en même temps que check-access, notifications et push-subscribe : 1 à 5 s groupées en 3G). Un numéro retiré par l'administration est donc redemandé dans les 6 h.
+
 ## SW v47.71 — Secrets et Bibliothèque : j'aime et réponse sur les commentaires
 
 - **J'aime** sur chaque commentaire (cœur + nombre), affiché aussitôt et conservé (`comments/{cat}/{key}/{id}/likes`, `book_comments/{livre}/{id}/likes`).

@@ -15,7 +15,7 @@ import { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { apiPost } from '@/lib/api';
 import { useAuth } from './AuthProvider';
-import { readWhatsAppContact, writeWhatsAppContact } from '@/lib/whatsappContactCache';
+import { readWhatsAppContact, writeWhatsAppContact, contactNeedsCheck, markContactChecked } from '@/lib/whatsappContactCache';
 
 // Chargé à la demande : la validation par pays (libphonenumber-js) n'alourdit
 // pas l'app pour les membres qui ont déjà donné leur numéro.
@@ -41,19 +41,22 @@ export default function WhatsAppPhoneGate({ children }: { children: React.ReactN
 
   useEffect(() => {
     if (!uid) return;
+    // Numéro confirmé récemment : pas de requête à l'ouverture (voir lib/whatsappContactCache.js).
+    if (!contactNeedsCheck(uid)) { setState('ok'); return; }
     let alive = true;
     apiPost('account', { action: 'contact-get' })
       .then((res: { contact: Contact; revoked?: { at: number } }) => {
         if (!alive) return;
         setRevoked(!res.contact?.phone && !!res.revoked);
         writeCache(uid, res.contact?.phone || null);
+        if (res.contact?.phone) markContactChecked(uid);
         setState(res.contact?.phone ? 'ok' : 'needed');
       })
       .catch(() => { if (alive) setState((s) => (s === 'checking' ? 'ok' : s)); });
     return () => { alive = false; };
   }, [uid]);
 
-  const done = useCallback((phone: string) => { writeCache(uid, phone); setState('ok'); }, [uid]);
+  const done = useCallback((phone: string) => { writeCache(uid, phone); markContactChecked(uid); setState('ok'); }, [uid]);
 
   if (state === 'ok' || !uid) return <>{children}</>;
   if (state === 'checking') return <Loader />;
