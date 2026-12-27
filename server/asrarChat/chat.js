@@ -531,9 +531,11 @@ async function notifyRecipients(db, cid, c, sender, mid, mentioned = []) {
     read(db, `${P.members}/${cid}`).then((v) => v || {}),
     db.ref(P.messages + "/" + cid).limitToLast(UNREAD_WINDOW).once("value"),
   ]);
-  const signalled = c.type !== "channel" ? inboxSignal(db, Object.keys(members)) : null;
   // Membres cités : notifiés même s'ils ont coupé les notifications du groupe.
   const recipients = Object.entries(members).filter(([uid, v]) => uid !== sender.uid && v && (!v.muted || mentioned.includes(uid)));
+  // Bip dans l'application ouverte : les mêmes destinataires.
+  const rings = Object.fromEntries(recipients.map(([uid]) => [uid, { cid, mid, ...(mentioned.includes(uid) ? { mention: true } : {}) }]));
+  const signalled = c.type !== "channel" ? inboxSignal(db, Object.keys(members), rings) : null;
   if (!recipients.length) { await signalled; return; }
   const recent = [];
   snap.forEach((child) => { const v = child.val(); if (v && !v.deleted) recent.push({ ...v, id: child.key }); });

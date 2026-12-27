@@ -9,6 +9,8 @@ import Link from 'next/link';
 import { ArrowLeft, MessagesSquare, Compass, PlusSquare, ShoppingBag, UserRound, ShieldAlert } from 'lucide-react';
 import { useToast } from '@/components/useToast';
 import { ac } from '@/lib/asrarChat/client';
+import { subscribeRing } from '@/lib/asrarChat/live';
+import { ringBeep } from '@/lib/asrarChat/sound';
 import { Loading, ErrorState } from './ui';
 import { AcCtx, type AcContext, type Tab } from './context';
 import Chats from './Chats';
@@ -46,6 +48,9 @@ export default function AsrarChatPage() {
     catch (e: any) { setError(e.message || 'Connexion impossible.'); }
   }, []);
   useEffect(() => { reloadMe(); }, [reloadMe]);
+  // Bip quand un message arrive, application ouverte (groupes coupés : seulement si l'on est mentionné).
+  const uid = me?.profile ? me.uid : null;
+  useEffect(() => (uid ? subscribeRing(uid, (ring: { mention?: boolean }) => { ringBeep({ mention: !!ring.mention }); }) : undefined), [uid]);
 
   // Liens profonds : ?c= discussion, ?p= publication, ?o= commande,
   // ?u= pseudonyme, ?join= invitation (+ ?par= pseudonyme du parrain).

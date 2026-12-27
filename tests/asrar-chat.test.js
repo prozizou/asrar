@@ -403,6 +403,23 @@ describe('Messagerie', () => {
     expect((await ok(db, U.seller, 'conv.mentionables', { cid: dm })).members).toEqual([]);
   });
 
+  it('bip dans l’application : signal aux destinataires, groupes coupés seulement si mentionné', async () => {
+    const db = await setup();
+    const cid = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Élèves', visibility: 'public' })).id;
+    await ok(db, U.buyer, 'conv.join', { cid });
+    await ok(db, U.other, 'conv.join', { cid });
+    await ok(db, U.other, 'conv.mute', { cid, muted: true });
+    const ring = (u) => db.read(`ac_inbox_signals/${u.uid}`)?.ring || null;
+    const { id: m1 } = await ok(db, U.seller, 'msg.send', { cid, text: 'Bonsoir' });
+    expect(ring(U.buyer)).toEqual({ cid, mid: m1 });
+    expect(ring(U.other)).toBeNull(); // groupe coupé
+    expect(ring(U.seller)).toBeNull(); // jamais l'auteur
+    expect(db.read(`ac_inbox_signals/${U.other.uid}`)).toMatchObject({ at: expect.any(Number) }); // la liste se rafraîchit quand même
+    const { id: m2 } = await ok(db, U.seller, 'msg.send', { cid, text: 'Une question pour @autre' });
+    expect(ring(U.other)).toEqual({ cid, mid: m2, mention: true });
+    expect(ring(U.buyer)).toEqual({ cid, mid: m2 });
+  });
+
   it('mentions : repérage, découpage et saisie', () => {
     expect(mentionHandles('@Ali salut @bob_2, mail a@b.com @ab @ali')).toEqual(['ali', 'bob_2']);
     expect(mentionParts('Merci @Ali !', { ali: 'u1' })).toEqual([{ text: 'Merci ' }, { text: '@Ali', uid: 'u1', handle: 'ali' }, { text: ' !' }]);

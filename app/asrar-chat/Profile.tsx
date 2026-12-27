@@ -3,8 +3,9 @@
 // publications, ventes et revenus, confidentialité, administration.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Pencil, Share2, Store, Wallet, BarChart3, ShieldCheck, Ban, Gavel, Camera, ChevronRight, AlertTriangle, Info,
+  Pencil, Share2, Store, Wallet, BarChart3, ShieldCheck, Ban, Gavel, Camera, ChevronRight, AlertTriangle, Info, Volume2, VolumeX,
 } from 'lucide-react';
+import { soundEnabled, setSoundEnabled, ringBeep } from '@/lib/asrarChat/sound';
 import { ac } from '@/lib/asrarChat/client';
 import { uploadAsset } from '@/lib/asrarChat/upload';
 import { normalizeSellerInput, SELLER_ERRORS, fcfa, METHOD_LABELS, ORDER_LABELS } from '@/lib/asrarChat/logic';
@@ -50,6 +51,7 @@ export default function Profile() {
             <ChevronRight size={18} aria-hidden="true" />
           </button></li>
         ))}
+        <li><SoundSetting /></li>
       </ul>
       {sheet === 'edit' && <Sheet title="Modifier le profil" onClose={() => setSheet(null)}><ProfileForm initial={p} onSaved={async () => { await reloadMe(); setSheet(null); }} /></Sheet>}
       {sheet === 'seller' && <SellerSheet onClose={() => setSheet(null)} />}
@@ -58,6 +60,21 @@ export default function Profile() {
       {sheet === 'privacy' && <Privacy onClose={() => setSheet(null)} />}
       {sheet === 'admin' && <Admin onClose={() => setSheet(null)} />}
     </section>
+  );
+}
+
+// « Son des messages » : bip quand un message arrive, application ouverte.
+function SoundSetting() {
+  const [on, setOn] = useState(true);
+  useEffect(() => { setOn(soundEnabled()); }, []);
+  const toggle = () => { const next = !on; setOn(next); setSoundEnabled(next); if (next) ringBeep({ force: true }); };
+  const Icon = on ? Volume2 : VolumeX;
+  return (
+    <button type="button" className="ac-row" role="switch" aria-checked={on} onClick={toggle}>
+      <span className="ac-settings-icon" aria-hidden="true"><Icon size={20} /></span>
+      <span className="ac-row-main"><span className="ac-row-title">Son des messages</span><span className="ac-row-sub">Bip quand l’application est ouverte</span></span>
+      <span className={'ac-switch' + (on ? ' on' : '')} aria-hidden="true"><span /></span>
+    </button>
   );
 }
 

@@ -55,11 +55,13 @@ function nonce() {
 async function signal(db, cid) {
   try { await db.ref(P.signals + "/" + cid).set({ at: Date.now(), nonce: nonce() }); } catch {}
 }
-async function inboxSignal(db, uids) {
+// `rings` : { uid: { cid, mid, mention? } } — destinataires dont l'application
+// ouverte joue un bip (nouveau message reçu, discussion non coupée ou mention).
+async function inboxSignal(db, uids, rings = {}) {
   const list = [...new Set(uids)].filter(isValidKey);
   if (!list.length) return;
   const at = Date.now();
-  try { await db.ref().update(Object.fromEntries(list.map((uid) => [P.inbox + "/" + uid, { at, nonce: nonce() }]))); } catch {}
+  try { await db.ref().update(Object.fromEntries(list.map((uid) => [P.inbox + "/" + uid, { at, nonce: nonce(), ...(rings[uid] ? { ring: rings[uid] } : {}) }]))); } catch {}
 }
 
 // Journal des opérations sensibles (paiements, modération, litiges).
