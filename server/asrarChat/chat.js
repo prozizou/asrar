@@ -543,6 +543,10 @@ async function notifyRecipients(db, cid, c, sender, mid, mentioned = []) {
   const profiles = dm ? {} : await profilesByUid(db, recent.map((v) => v.uid).filter((uid) => uid !== sender.uid));
   const senderName = sender.profile.displayName || sender.profile.handle || "Asrar-chat";
   const nameOf = (uid) => (uid === sender.uid ? senderName : profiles[uid]?.displayName || profiles[uid]?.handle || "Membre");
+  // Photo affichée dans la notification (comme une messagerie) : celle de
+  // l'expéditeur en privé, celle du groupe/de la chaîne sinon.
+  const photo = String((dm ? sender.profile.photo : c.photo || sender.profile.photo) || "");
+  const chatRef = { cid, mid, ...(/^https:\/\//.test(photo) ? { icon: photo.slice(0, 500) } : {}) };
 
   // Les non-lus d'un membre forment la fin de `recent` : même nombre → même texte.
   const groups = new Map();
@@ -568,7 +572,7 @@ async function notifyRecipients(db, cid, c, sender, mid, mentioned = []) {
     senderName,
     excludeDevicesOf: sender.uid,
     targetUrl: "/asrar-chat?c=" + cid,
-    meta: { tagSuffix: cid },
+    meta: { tagSuffix: cid, chat: chatRef },
   }, { eventId: `ac-mention:${cid}:${mid}` }).catch((error) => reportError("asrar-chat-notify", error)) : null;
   await Promise.all([signalled, mentionNotice, ...[...groups.entries()].map(([k, g]) => {
     const unread = recent.filter((x) => x.uid !== g.uids[0]).slice(-g.count);
@@ -583,7 +587,7 @@ async function notifyRecipients(db, cid, c, sender, mid, mentioned = []) {
       senderName,
       excludeDevicesOf: sender.uid, // jamais sur le téléphone de l'auteur
       targetUrl: "/asrar-chat?c=" + cid,
-      meta: { tagSuffix: cid },
+      meta: { tagSuffix: cid, chat: chatRef },
       ...(g.first ? {} : { inApp: false, whatsapp: false }),
     }, { eventId: `ac-msg:${cid}:${mid}:${k}` }).catch((error) => reportError("asrar-chat-notify", error));
   })]);

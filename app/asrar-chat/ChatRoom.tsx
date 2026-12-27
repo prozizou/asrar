@@ -55,7 +55,7 @@ const mergeById = (prev: any[], incoming: any[]) => {
   return [...byId.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 };
 
-export default function ChatRoom({ cid, thread, onClose }: { cid: string; thread?: string | null; onClose: () => void }) {
+export default function ChatRoom({ cid, thread, replyMid, onClose }: { cid: string; thread?: string | null; replyMid?: string | null; onClose: () => void }) {
   const { me, notify, openProfile, openPost, publishIn } = useAc();
   const [conv, setConv] = useState<any>(null);
   const [error, setError] = useState('');
@@ -118,6 +118,14 @@ export default function ChatRoom({ cid, thread, onClose }: { cid: string; thread
   }, [cid, me.uid]);
 
   useEffect(() => { loadConv(); }, [loadConv]);
+  // Ouverte depuis « Répondre » d'une notification : message cité, saisie prête.
+  const replyApplied = useRef(false);
+  useEffect(() => {
+    if (!replyMid || replyApplied.current) return;
+    const target = messages.find((x) => x.id === replyMid && !x.deleted);
+    if (target) { replyApplied.current = true; setReplyTo(target); }
+    else if (loaded) replyApplied.current = true;
+  }, [replyMid, messages, loaded]);
   useEffect(() => startVisiblePolling(loadMessages, POLL_MS), [loadMessages]);
   // Signaux temps réel réservés aux membres (rules : ac_signals) ; un visiteur
   // d'une discussion publique se contente du sondage, sans refus de règles.

@@ -42,6 +42,8 @@ export default function AsrarChatPage() {
   const [order, setOrder] = useState<string | null>(null);
   const [profile, setProfile] = useState<string | null>(null);
   const [publishCid, setPublishCid] = useState<string | null>(null);
+  // « Répondre » d'une notification (public/sw.js) : message à citer.
+  const [replyMid, setReplyMid] = useState<string | null>(null);
 
   const reloadMe = useCallback(async () => {
     try { setMe(await ac('me')); setError(''); }
@@ -53,10 +55,11 @@ export default function AsrarChatPage() {
   useEffect(() => (uid ? subscribeRing(uid, (ring: { mention?: boolean }) => { ringBeep({ mention: !!ring.mention }); }) : undefined), [uid]);
 
   // Liens profonds : ?c= discussion, ?p= publication, ?o= commande,
-  // ?u= pseudonyme, ?join= invitation (+ ?par= pseudonyme du parrain).
+  // ?u= pseudonyme, ?join= invitation (+ ?par= pseudonyme du parrain),
+  // ?rep= message à citer (bouton « Répondre » d'une notification).
   const handleParams = useCallback((params: URLSearchParams) => {
-    const c = params.get('c'), p = params.get('p'), o = params.get('o'), u = params.get('u'), join = params.get('join'), t = params.get('t'), par = params.get('par');
-    if (c) { setPost(null); setOrder(null); setProfile(null); setChat(c); setThread(t || null); }
+    const c = params.get('c'), rep = params.get('rep'), p = params.get('p'), o = params.get('o'), u = params.get('u'), join = params.get('join'), t = params.get('t'), par = params.get('par');
+    if (c) { setPost(null); setOrder(null); setProfile(null); setChat(c); setThread(t || null); setReplyMid(rep || null); }
     if (p) setPost({ pid: p, moderation: false });
     if (o) setOrder(o);
     if (u) ac('profile.get', { handle: u }).then((r) => setProfile(r.profile.uid)).catch((e) => notify(e.message, 'error'));
@@ -78,7 +81,7 @@ export default function AsrarChatPage() {
 
   const value: AcContext = {
     me, reloadMe, notify,
-    openChat: (cid) => { setPost(null); setOrder(null); setProfile(null); setThread(null); setChat(cid); },
+    openChat: (cid) => { setPost(null); setOrder(null); setProfile(null); setThread(null); setReplyMid(null); setChat(cid); },
     openPost: (pid, moderation = false) => setPost({ pid, moderation }),
     openOrder: (oid) => setOrder(oid),
     openProfile: (uid) => setProfile(uid),
@@ -128,7 +131,7 @@ export default function AsrarChatPage() {
           </button>
         ))}
       </nav>
-      {chat && <ChatRoom cid={chat} thread={thread} onClose={() => { setChat(null); setThread(null); }} />}
+      {chat && <ChatRoom key={chat + ':' + (replyMid || '')} cid={chat} thread={thread} replyMid={replyMid} onClose={() => { setChat(null); setThread(null); setReplyMid(null); }} />}
       {profile && <Storefront uid={profile} onClose={() => setProfile(null)} />}
       {post && <PostSheet key={post.pid} pid={post.pid} moderation={post.moderation} onClose={() => setPost(null)} />}
       {order && <OrderSheet oid={order} onClose={() => setOrder(null)} />}
