@@ -25,6 +25,9 @@ module.exports = async function setup() {
     // les comptes de test l'ont déjà donné, sauf « nophone ».
     user_contacts: Object.fromEntries(Object.entries(accounts).filter(([role]) => role !== 'nophone').map(([, a]) => [a.uid,
       { uid: a.uid, email: a.email, phone: '+221771234567', display: '+221 77 123 45 67', country: 'SN', createdAt: now, updatedAt: now }])),
+    // Fenêtre « Partagez ASRAR PRO » (components/ReferralNudge.tsx) : objectif
+    // déjà atteint pour tous les comptes sauf « sharer », pour ne pas gêner les autres scénarios.
+    referrals: Object.fromEntries(Object.entries(accounts).filter(([role]) => role !== 'sharer').map(([, a]) => [a.uid, { invited: 100 }])),
     user_sessions: Object.fromEntries(Object.values(accounts).map((a) => [a.uid, { email: a.email, lastLoginAt: now }])),
     det_produits: { product1: { produit: 'Produit de test', Prix: 1000, devise: 'FCFA', uid: 'fixture-seller',
       email: accounts.seller.email, number: '00000000', description: 'Description publique' } },

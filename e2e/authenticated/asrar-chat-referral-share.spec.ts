@@ -22,8 +22,10 @@ test('bandeau de parrainage : partage du lien sur les réseaux sociaux', async (
   await banner.getByRole('button', { name: /Partager mon lien/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Partager mon lien' });
   await expect(sheet.getByRole('region', { name: 'Récompense de parrainage' })).toBeVisible();
-  // Plusieurs groupes : choix du groupe ; le lien porte le pseudonyme du parrain.
-  await sheet.getByRole('radio', { name: /Cercle à partager/ }).check({ force: true });
+  // Plusieurs groupes (selon les scénarios déjà joués) : choix du groupe ;
+  // le lien porte le pseudonyme du parrain.
+  const radio = sheet.getByRole('radio', { name: /Cercle à partager/ });
+  if (await radio.count()) await radio.check({ force: true });
   const url = `/asrar-chat?join=${conv.inviteCode}&par=${handles.basic}`;
   await expect(sheet.locator('.ac-refshare-url')).toContainText(url);
   const nets = sheet.getByRole('group', { name: 'Partager sur les réseaux sociaux' });

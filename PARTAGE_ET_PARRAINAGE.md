@@ -116,6 +116,19 @@ referred/{uidFilleul} = { by, at, credited, points?, reason? }
 
 ---
 
+### Fenêtre « Partagez ASRAR PRO » (components/ReferralNudge.tsx)
+
+Tant que le lien d'un membre n'a pas amené 100 filleuls (`goal` =
+POINTS_FOR_REWARD / POINTS_PER_INVITE, renvoyé par `/api/referral` action
+`me` avec `nudge`), une fenêtre l'invite à partager son lien (WhatsApp,
+Facebook, Telegram, X, autres applications, copier) :
+
+- à chaque ouverture de l'app (après ~8 s), puis toutes les 10 minutes
+  d'utilisation ;
+- « Plus tard » n'apparaît qu'après un compte à rebours de 10 s ;
+- jamais pour l'administration, ni sur la page Parrainage, ni par-dessus
+  une autre fenêtre ouverte.
+
 ## 3. Déploiement
 
 1. Fusionner les nouvelles règles de `rules/purchases.rules.json` (bloc

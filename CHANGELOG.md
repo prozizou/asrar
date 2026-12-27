@@ -1,3 +1,10 @@
+## SW v47.78 — Parrainage : fenêtre « Partagez ASRAR PRO » jusqu'à 100 filleuls
+
+- Fenêtre de partage du lien de parrainage (WhatsApp, Facebook, Telegram, X, autres applications, copier le lien) avec la progression « 37 / 100 ».
+- S'ouvre à chaque ouverture de l'app puis toutes les 10 minutes d'utilisation ; « Plus tard » n'apparaît qu'après 10 secondes (retour et Échap sans effet avant).
+- Pour tous les membres, abonnés compris, tant que leur lien n'a pas amené 100 filleuls ; jamais pour l'administration, ni sur la page Parrainage, ni par-dessus une autre fenêtre.
+- Serveur : `/api/referral` (me) renvoie `goal` et `nudge`. Liens de partage communs dans `lib/socialShare.js`.
+
 ## SW v47.77 — Asrar Chat : bip des messages, application ouverte
 
 - Un bip court sonne quand un message arrive alors qu'Asrar Chat est ouvert (au premier plan), quelle que soit la page d'Asrar Chat affichée ; deux bips pour une mention.

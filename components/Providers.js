@@ -12,6 +12,7 @@ import DiagnosticMonitor from './DiagnosticMonitor';
 import NoCopyGuard from './NoCopyGuard';
 import WhatsAppPhoneGate from './WhatsAppPhoneGate';
 import PushPermissionBanner from './PushPermissionBanner';
+import ReferralNudge from './ReferralNudge';
 import { usePathname } from 'next/navigation';
 import { isPublicPath } from '@/lib/publicPages';
 
@@ -31,6 +32,8 @@ export default function Providers({ children }) {
         <AccessProvider>
             <PendingDeepLink />
             <PushPermissionBanner />
+            {/* Partage du lien de parrainage, jusqu'à 100 filleuls. */}
+            <ReferralNudge />
             {children}
         </AccessProvider>
       </WhatsAppPhoneGate>

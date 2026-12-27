@@ -3,6 +3,7 @@
 // du pseudonyme du parrain, partage par le téléphone ou copie, progression
 // vers la récompense, et feuille « Partager mon lien » ouverte depuis le
 // bandeau « Premium offert » (réseaux sociaux).
+import { socialShareLinks as shareLinks } from '@/lib/socialShare';
 import { useEffect, useRef, useState } from 'react';
 import { Gift, Copy, Share2, MessageCircle, Send, Check, Megaphone, Users, Lock } from 'lucide-react';
 import { ac } from '@/lib/asrarChat/client';
@@ -49,14 +50,7 @@ type ShareGroup = { id: string; type: string; title: string; photo: string; visi
 
 /** Adresses de partage des réseaux sociaux (texte + lien). */
 export function socialShareLinks(url: string, title: string) {
-  const text = `Rejoignez « ${title} » sur ASRAR PRO`;
-  const e = encodeURIComponent;
-  return [
-    { id: 'whatsapp', label: 'WhatsApp', href: `https://api.whatsapp.com/send?text=${e(text + ' : ' + url)}` },
-    { id: 'facebook', label: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${e(url)}` },
-    { id: 'telegram', label: 'Telegram', href: `https://t.me/share/url?url=${e(url)}&text=${e(text)}` },
-    { id: 'x', label: 'X (Twitter)', href: `https://twitter.com/intent/tweet?text=${e(text)}&url=${e(url)}` },
-  ];
+  return shareLinks(url, `Rejoignez « ${title} » sur ASRAR PRO`);
 }
 
 function NetworkIcon({ id }: { id: string }) {
