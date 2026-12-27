@@ -1,3 +1,10 @@
+## SW v47.81 — Asrar Chat : photo de l'expéditeur dans la notification
+
+- La notification web d'un message affiche, à la place du logo ASRAR PRO :
+  - en privé, la photo de profil de l'expéditeur ;
+  - dans un groupe ou une chaîne, la photo du groupe (à défaut, celle de l'expéditeur).
+- Présentation proche d'une messagerie (`meta.chat.icon` → `icon` du push).
+
 ## SW v47.80 — Asrar Chat : répondre depuis la notification
 
 - Les notifications web d'un message Asrar Chat ont deux boutons : « Répondre » et « Marquer comme lu ».

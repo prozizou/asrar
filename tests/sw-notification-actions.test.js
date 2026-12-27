@@ -33,11 +33,13 @@ describe('Notifications Asrar Chat du service worker', () => {
   it('affiche « Répondre » et « Marquer comme lu » pour un message', async () => {
     const sw = loadSw();
     const push = (data) => ({ data: { json: () => data } });
-    await sw.fire('push', push({ title: 'Wassi', body: 'Salam', url: '/asrar-chat?c=c1', tag: 'asrar_chat:c1', chat }));
+    await sw.fire('push', push({ title: 'Wassi', body: 'Salam', url: '/asrar-chat?c=c1', tag: 'asrar_chat:c1', chat, icon: 'https://img.test/a.jpg' }));
+    expect(sw.shown[0].options.icon).toBe('https://img.test/a.jpg');
     expect(sw.shown[0].options.actions.map((a) => a.action)).toEqual(['reply', 'read']);
     expect(sw.shown[0].options.actions[0].type).toBe('text');
     await sw.fire('push', push({ title: 'Doc', body: 'x', url: '/', tag: 'document' }));
     expect(sw.shown[1].options.actions).toBeUndefined();
+    expect(sw.shown[1].options.icon).toBe('/assets/icon-192.png');
   });
 
   it('« Marquer comme lu » n’ouvre pas l’app ; « Répondre » envoie ou ouvre la discussion', async () => {

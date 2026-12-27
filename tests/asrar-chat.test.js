@@ -804,6 +804,11 @@ describe('Répondre / marquer comme lu depuis la notification', () => {
     // La notification porte la discussion et le message à citer.
     const job = Object.values(db.read('notification_jobs') || {}).find((j) => j.uid === U.seller.uid && j.notification?.type === 'asrar_chat');
     expect(job.notification.meta.chat).toEqual({ cid, mid });
+    // Photo de l'expéditeur affichée dans la notification.
+    await db.ref('ac_profiles/' + U.buyer.uid + '/photo').set('https://res.cloudinary.com/asrarpro/image/upload/p.jpg');
+    const mid2 = (await ok(db, U.buyer, 'msg.send', { cid, text: 'Avec photo' })).id;
+    const job2 = Object.values(db.read('notification_jobs') || {}).find((j) => j.notification?.meta?.chat?.mid === mid2);
+    expect(job2.notification.meta.chat.icon).toBe('https://res.cloudinary.com/asrarpro/image/upload/p.jpg');
 
     const load = runtime(db);
     const { makeNotifToken, readNotifToken } = load('server/asrarChat/notifToken.js');
@@ -816,7 +821,7 @@ describe('Répondre / marquer comme lu depuis la notification', () => {
     expect((await invoke(handler, { token: 'x.y.z.w', op: 'read' })).code).toBe(401);
     expect((await invoke(handler, { token: makeNotifToken(U.other.uid, cid), op: 'read' })).code).toBe(403);
 
-    expect((await ok(db, U.seller, 'conv.list')).convs[0].unread).toBe(1);
+    expect((await ok(db, U.seller, 'conv.list')).convs[0].unread).toBe(2);
     expect((await invoke(handler, { token, op: 'read' })).code).toBe(200);
     expect((await ok(db, U.seller, 'conv.list')).convs[0].unread).toBe(0);
 

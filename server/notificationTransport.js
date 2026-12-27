@@ -82,7 +82,8 @@ async function deliverNotification(db, job, { now = Date.now } = {}) {
   const chatRef = notif.meta?.chat;
   const chatToken = chatRef?.cid ? makeNotifToken(job.uid, chatRef.cid) : "";
   const payload = JSON.stringify({ title: notif.title, body: notif.body, url: notif.targetUrl, tag,
-    ...(chatToken ? { chat: { cid: chatRef.cid, mid: chatRef.mid || "", token: chatToken } } : {}) });
+    ...(chatToken ? { chat: { cid: chatRef.cid, mid: chatRef.mid || "", token: chatToken } } : {}),
+    ...(chatRef?.icon ? { icon: chatRef.icon } : {}) });
   // Limiter aussi le stockage chez le fournisseur lorsqu'un appareil est hors ligne.
   const ttlMs = Math.max(0, Math.min(86400000, notif.expiresAt == null ? 86400000 : notif.expiresAt - now()));
   const channelId = channelIdForNotifType(notif.type);

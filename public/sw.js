@@ -23,7 +23,7 @@
 // components/PwaGate.js écoute 'controllerchange' et recharge la page une
 // fois pour que le JS déjà chargé en mémoire reparte du nouveau build.
 
-const SW_VERSION = 'v47.80';
+const SW_VERSION = 'v47.81';
 
 // Répond à une demande de version depuis la page (voir components/AppDrawer.js
 // « Version de l'app » — reflète la version du SW réellement actif sur
@@ -106,6 +106,8 @@ self.addEventListener('push', (event) => {
   // Message Asrar Chat : « Répondre » (zone de saisie là où le navigateur
   // l'offre, sinon ouverture de la discussion, message cité, clavier ouvert)
   // et « Marquer comme lu » (sans ouvrir l'app). Jeton : pages/api/asrar-chat-notify.js.
+  // Photo de l'expéditeur (ou du groupe) à la place du logo, comme une messagerie.
+  if (typeof data.icon === 'string' && data.icon.startsWith('https://')) options.icon = data.icon;
   if (data.chat && data.chat.token) {
     options.data.chat = data.chat;
     options.actions = [
