@@ -1,3 +1,9 @@
+## SW v47.79 — Asrar Chat : nouvelle tentative après une coupure réseau
+
+- Diagnostic du 27/12/2026 : au retour dans l'app (réseau mobile qui se réveille), les lectures d'Asrar Chat (msg.list, conv.online) échouaient en « Erreur de communication » puis réussissaient au sondage suivant.
+- Les lectures d'Asrar Chat (discussions, messages, profils, explorer, commandes…) et l'accusé de lecture sont désormais relancés une fois après 0,7 s en cas de coupure ; délai d'attente normal (15 s) conservé pour ces pages plus lourdes.
+- Même chose pour la lecture des J'aime et commentaires (`social` get).
+
 ## SW v47.78 — Parrainage : fenêtre « Partagez ASRAR PRO » jusqu'à 100 filleuls
 
 - Fenêtre de partage du lien de parrainage (WhatsApp, Facebook, Telegram, X, autres applications, copier le lien) avec la progression « 37 / 100 ».
