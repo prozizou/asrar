@@ -21,6 +21,7 @@ test('répondre depuis la notification : discussion ouverte, message cité', asy
   await page.screenshot({ path: '/tmp/claude-0/s/882462427185/scratchpad/notif-reply.png' });
   await room.getByRole('textbox', { name: 'Message' }).fill('Malikoum salam');
   await room.getByRole('button', { name: 'Envoyer' }).click();
-  const sent = room.locator('.ac-msg.mine').filter({ hasText: 'Malikoum salam' });
+  // Message confirmé (hors bulle provisoire « .pending »), avec la citation.
+  const sent = room.locator('.ac-msg.mine:not(.pending)').filter({ hasText: 'Malikoum salam' });
   await expect(sent).toContainText('Salam enleïkoum');
 });

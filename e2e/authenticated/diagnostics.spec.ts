@@ -35,7 +35,10 @@ test('une erreur navigateur est transmise automatiquement avec sa version et la 
   await page.evaluate(() => {
     const error = new TypeError('private text');
     error.stack = 'TypeError: private text\n at fn (' + location.origin + '/_next/static/chunks/diagnostic-fixture.js?token=private:7:9)';
-    window.dispatchEvent(new ErrorEvent('error', { error, message: error.message }));
+    // Erreur d'un de nos scripts : le navigateur renseigne toujours le fichier
+    // (lib/diagnostics.js ignore les erreurs sans fichier, comme « Script error. »).
+    window.dispatchEvent(new ErrorEvent('error', { error, message: error.message,
+      filename: location.origin + '/_next/static/chunks/diagnostic-fixture.js', lineno: 7, colno: 9 }));
   });
   await expect.poll(async () => {
     const snap = await app().database().ref('app_diagnostics').once('value');
