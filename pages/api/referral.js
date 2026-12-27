@@ -19,7 +19,7 @@
 //   referred/{uidFilleul} = { by, at, credited }     (dédoublonnage)
 //   purchased_user/{cléEmail}                        (récompense = accès 3 mois)
 
-const { verifyUser } = require("../../server/access");
+const { verifyUser, isAdmin } = require("../../server/access");
 const { app } = require("../../server/grant");
 const { setCors, parseBody } = require("../../server/http");
 const { rateLimit } = require("../../lib/rateLimit");
@@ -62,6 +62,10 @@ export default async function handler(req, res) {
         const code = await getOrCreateCode(db, user.uid, user.email);
         const v = (await db.ref("referrals/" + user.uid).once("value")).val() || {};
         const points = v.points || 0;
+        // Fenêtre « Partagez votre lien » (components/ReferralNudge.tsx) :
+        // jusqu'au nombre de filleuls d'une récompense, jamais pour l'administration.
+        const goal = Math.ceil(POINTS_FOR_REWARD / POINTS_PER_INVITE);
+        const nudge = (v.invited || 0) < goal && !(await isAdmin(user).catch(() => false));
         return res.status(200).json({
           code,
           link: siteUrl(req) + "/s?r=" + code,
@@ -72,7 +76,9 @@ export default async function handler(req, res) {
           canRedeem: points >= POINTS_FOR_REWARD,
           pointsPerInvite: POINTS_PER_INVITE,
           pointsForReward: POINTS_FOR_REWARD,
-          rewardDays: REWARD_DAYS
+          rewardDays: REWARD_DAYS,
+          goal,
+          nudge
         });
       }
 
