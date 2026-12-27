@@ -671,3 +671,14 @@ html.kb-open .ac-composer-wrap { padding-bottom: 0; }
 .ac-thread-media .ac-media-img { display: block; width: 100%; max-height: 38vh; padding: 0; margin: 0; border: 0; background: none; transform: none; box-shadow: none; }
 .ac-thread-media .ac-media-img img, .ac-thread-media .ac-media-wait { display: block; width: 100%; max-height: 38vh; object-fit: contain; }
 video.ac-thread-media { width: 100%; max-height: 38vh; background: #000; }
+
+/* Mentions « @pseudo » : liste au-dessus de la saisie, pseudo dans la bulle */
+.ac-mention-list { list-style: none; margin: 8px 8px 0; padding: 6px; border-radius: 16px; background: var(--ac-surface, var(--ac-container)); border: 1px solid var(--ac-outline); box-shadow: 0 8px 24px rgba(0, 0, 0, .28); max-height: 264px; overflow-y: auto; }
+.ac-mention-list button { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; min-height: 44px; padding: 6px 8px; border: 0; border-radius: 10px; background: transparent; color: var(--text-main); font: inherit; text-align: start; cursor: pointer; }
+.ac-mention-list button.on, .ac-mention-list button:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.ac-mention-list span { display: flex; flex-direction: column; min-width: 0; }
+.ac-mention-list strong { font-size: .92rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ac-mention-list small { font-size: .8rem; color: var(--text-muted); }
+.ac-mention { display: inline; width: auto; margin: 0; padding: 0 2px; border: 0; border-radius: 4px; background: transparent; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; unicode-bidi: isolate; }
+.ac-mention.me { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.ac-msg.mine .ac-mention { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

@@ -3,7 +3,8 @@
 //
 // Messages : ac_messages/{cid}/{mid} = { uid, at, text?, asset?, replyTo?,
 // forwarded?, editedAt?, deleted?, reactions?, postId?, poll?, sticker?,
-// comments? }. Sondage : { q, opts, multi, endsAt } (votes dans
+// comments?, mentions? }. Mentions (groupes) : { pseudo: uid } des membres
+// cités par « @pseudo » ; ils sont notifiés même en sourdine. Sondage : { q, opts, multi, endsAt } (votes dans
 // ac_poll_votes) ; commentaires (discussion parallèle) dans ac_threads. Les pièces jointes
 // sont privées (dossier ac/{uid}/private) et servies par lien signé
 // temporaire, uniquement à qui peut lire la discussion.
@@ -20,7 +21,7 @@ const { reportError } = require("../log");
 const {
   normalizeConvInput, CONV_ERRORS, dmId, canPost, canModerate, cleanParagraph, cleanLine, normalizeAsset,
   MESSAGE_MAX, REACTIONS, GROUP_MEMBERS_MAX, assetKind, normalizeHandle,
-  isOnline, normalizePoll, POLL_ERRORS, normalizeVote, pollResults, stickerById, COMMENT_MAX,
+  isOnline, normalizePoll, POLL_ERRORS, normalizeVote, pollResults, stickerById, COMMENT_MAX, mentionHandles,
 } = require("../../lib/asrarChat/logic");
 const { NOTIF_TYPES } = require("../../lib/notifyTemplates");
 
@@ -431,6 +432,7 @@ async function messageOut(db, cid, id, v, viewerUid, postCard) {
   if (v.forwarded) out.forwarded = true;
   if (v.editedAt) out.editedAt = v.editedAt;
   if (v.reactions) out.reactions = v.reactions;
+  if (v.mentions) out.mentions = v.mentions;
   if (v.replyTo) {
     const parent = await read(db, `${P.messages}/${cid}/${v.replyTo}`);
     out.reply = parent && !parent.deleted
@@ -523,14 +525,15 @@ async function messageInfo(db, user, body) {
 // (et part sur WhatsApp si activé) ; les suivants ne sont que des push.
 const UNREAD_WINDOW = 10;
 
-async function notifyRecipients(db, cid, c, sender, mid) {
+async function notifyRecipients(db, cid, c, sender, mid, mentioned = []) {
   // Membres et derniers messages lus en parallèle.
   const [members, snap] = await Promise.all([
     read(db, `${P.members}/${cid}`).then((v) => v || {}),
     db.ref(P.messages + "/" + cid).limitToLast(UNREAD_WINDOW).once("value"),
   ]);
   const signalled = c.type !== "channel" ? inboxSignal(db, Object.keys(members)) : null;
-  const recipients = Object.entries(members).filter(([uid, v]) => uid !== sender.uid && v && !v.muted);
+  // Membres cités : notifiés même s'ils ont coupé les notifications du groupe.
+  const recipients = Object.entries(members).filter(([uid, v]) => uid !== sender.uid && v && (!v.muted || mentioned.includes(uid)));
   if (!recipients.length) { await signalled; return; }
   const recent = [];
   snap.forEach((child) => { const v = child.val(); if (v && !v.deleted) recent.push({ ...v, id: child.key }); });
@@ -541,7 +544,9 @@ async function notifyRecipients(db, cid, c, sender, mid) {
 
   // Les non-lus d'un membre forment la fin de `recent` : même nombre → même texte.
   const groups = new Map();
+  const tagged = [];
   for (const [uid, v] of recipients) {
+    if (mentioned.includes(uid)) { tagged.push(uid); continue; }
     const lastRead = Number(v.lastReadAt) || 0;
     // Clés push triées dans le temps ; sans message lu, l'heure d'arrivée suffit.
     const isUnread = (x) => (v.lastReadMid ? x.id > v.lastReadMid : x.at >= lastRead);
@@ -553,7 +558,17 @@ async function notifyRecipients(db, cid, c, sender, mid) {
     if (!groups.has(k)) groups.set(k, { count, first, uids: [] });
     groups.get(k).uids.push(uid);
   }
-  await Promise.all([signalled, ...[...groups.entries()].map(([k, g]) => {
+  const self = recent.find((x) => x.id === mid);
+  const mentionNotice = tagged.length && self ? notifyUsersNow(db, tagged, {
+    type: NOTIF_TYPES.ASRAR_CHAT,
+    title: `${senderName} vous a mentionné`,
+    body: `${c.title || "Groupe"} : ${preview(self)}`,
+    senderName,
+    excludeDevicesOf: sender.uid,
+    targetUrl: "/asrar-chat?c=" + cid,
+    meta: { tagSuffix: cid },
+  }, { eventId: `ac-mention:${cid}:${mid}` }).catch((error) => reportError("asrar-chat-notify", error)) : null;
+  await Promise.all([signalled, mentionNotice, ...[...groups.entries()].map(([k, g]) => {
     const unread = recent.filter((x) => x.uid !== g.uids[0]).slice(-g.count);
     const more = g.count >= UNREAD_WINDOW;
     const label = g.count > 1 ? ` (${g.count}${more ? "+" : ""} nouveaux messages)` : "";
@@ -570,6 +585,36 @@ async function notifyRecipients(db, cid, c, sender, mid) {
       ...(g.first ? {} : { inApp: false, whatsapp: false }),
     }, { eventId: `ac-msg:${cid}:${mid}:${k}` }).catch((error) => reportError("asrar-chat-notify", error));
   })]);
+}
+
+// « @pseudo » d'un message de groupe → { pseudo: uid } des membres cités
+// (jamais l'auteur ; pseudonymes inconnus ou non membres ignorés).
+async function resolveMentions(db, cid, c, text, authorUid) {
+  if (c.type !== "group" || !text) return null;
+  const handles = mentionHandles(text);
+  if (!handles.length) return null;
+  const pairs = await Promise.all(handles.map(async (h) => {
+    const uid = await read(db, P.handles + "/" + h);
+    if (!uid || uid === authorUid || !(await membership(db, cid, uid))) return null;
+    return [h, uid];
+  }));
+  const found = pairs.filter(Boolean);
+  return found.length ? Object.fromEntries(found) : null;
+}
+
+// Membres d'un groupe proposés après « @ » (pseudonyme, nom, photo).
+async function listMentionables(db, user, body) {
+  const cid = key(body.cid, "Discussion");
+  const { c } = await requireMember(db, cid, user.uid);
+  if (c.type !== "group") return { members: [] };
+  const members = (await read(db, `${P.members}/${cid}`)) || {};
+  const uids = Object.keys(members).filter((u) => u !== user.uid && members[u]).slice(0, 500);
+  const profiles = await profilesByUid(db, uids);
+  return {
+    members: uids.filter((u) => profiles[u]?.handle)
+      .map((u) => ({ uid: u, handle: profiles[u].handle, displayName: profiles[u].displayName || profiles[u].handle, photo: profiles[u].photo || "" }))
+      .sort((a, b) => a.displayName.localeCompare(b.displayName, "fr")),
+  };
 }
 
 async function sendMessage(db, user, body) {
@@ -611,6 +656,8 @@ async function sendMessage(db, user, body) {
     delete msg.asset;
   }
   if (!msg.text && !msg.asset && !msg.postId && !msg.poll && !msg.sticker) fail(400, "Message vide.");
+  const mentions = await resolveMentions(db, cid, c, msg.text, user.uid);
+  if (mentions) msg.mentions = mentions;
   if (body.replyTo && isValidKey(body.replyTo) && (await read(db, `${P.messages}/${cid}/${body.replyTo}`))) msg.replyTo = body.replyTo;
   const ref = db.ref(P.messages + "/" + cid).push();
   await db.ref().update({
@@ -622,7 +669,7 @@ async function sendMessage(db, user, body) {
   });
   await signal(db, cid);
   // Sur Vercel : notifications après la réponse, l'expéditeur n'attend pas.
-  await afterResponse(notifyRecipients(db, cid, c, { uid: user.uid, profile }, ref.key)
+  await afterResponse(notifyRecipients(db, cid, c, { uid: user.uid, profile }, ref.key, mentions ? Object.values(mentions) : [])
     .catch((error) => reportError("asrar-chat-notify", error)));
   return { id: ref.key, at: msg.at };
 }
@@ -639,7 +686,8 @@ async function mutateMessage(db, user, body, kind) {
     if (current.postId) fail(400, "Modifiez la publication elle-même.");
     const text = cleanParagraph(body.text, MESSAGE_MAX);
     if (!text && !current.asset) fail(400, "Message vide.");
-    await ref.update({ text, editedAt: Date.now() });
+    // Mentions recalculées (sans nouvelle notification).
+    await ref.update({ text, editedAt: Date.now(), mentions: await resolveMentions(db, cid, c, text, user.uid) });
   } else if (kind === "delete") {
     if (current.uid !== user.uid && !canModerate(m)) fail(403, "Seul l'auteur ou un administrateur peut supprimer ce message.");
     await db.ref().update({
@@ -887,6 +935,6 @@ async function markRead(db, user, body) {
 module.exports = {
   listConvs, openDm, createConv, getConv, joinConv, leaveConv, updateConv, listMembers, setMemberRole,
   listJoinRequests, decideJoinRequest,
-  removeMember, setMuted, listMessages, sendMessage, mutateMessage, forwardMessage, markRead, messageInfo,
+  removeMember, setMuted, listMessages, listMentionables, sendMessage, mutateMessage, forwardMessage, markRead, messageInfo,
   requireReader, membership, onlineStatus, votePoll, listThread, sendComment, deleteComment, likeComment,
 };

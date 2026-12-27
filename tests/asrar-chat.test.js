@@ -3,6 +3,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { database, runtime, invoke } from './support/runtime';
 import {
+  mentionHandles, mentionParts, activeMention, insertMention,
   normalizeHandle, normalizeWaveLink, normalizeSellerInput, normalizePostInput, normalizeAsset, canTransition,
   commissionOf, orderRef, entitlementActive, dmId,
 } from '../lib/asrarChat/logic';
@@ -367,6 +368,51 @@ describe('Messagerie', () => {
     await ok(db, U.buyer, 'conv.mute', { cid, muted: true });
     await ok(db, U.seller, 'msg.send', { cid, text: 'Quatrième' });
     expect(jobs()).toHaveLength(3);
+  });
+
+  it('mentions @pseudo : membres cités enregistrés et notifiés, même en sourdine', async () => {
+    const db = await setup();
+    const cid = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Élèves', visibility: 'public' })).id;
+    await ok(db, U.buyer, 'conv.join', { cid });
+    await ok(db, U.other, 'conv.join', { cid });
+    // Liste proposée après « @ » : les autres membres, jamais soi-même.
+    const { members } = await ok(db, U.seller, 'conv.mentionables', { cid });
+    expect(members.map((p) => p.handle).sort()).toEqual(['acheteur', 'autre']);
+    await ok(db, U.buyer, 'conv.mute', { cid, muted: true });
+    const jobs = () => Object.values(db.read('notification_jobs') || {}).map((j) => ({ uid: j.uid, ...j.notification })).filter((n) => n.type === 'asrar_chat');
+    // @Acheteur (casse libre) membre ; @moderation_team non membre ; @vendeur = l'auteur ; @inconnu.
+    const { id: mid } = await ok(db, U.seller, 'msg.send', { cid, text: 'Wlksalam @Acheteur, @moderation_team @vendeur @inconnu et vendeur@mail.com' });
+    expect(db.read(`ac_messages/${cid}/${mid}/mentions`)).toEqual({ acheteur: U.buyer.uid });
+    const mention = jobs().filter((n) => n.title === 'Vendeur vous a mentionné');
+    expect(mention).toHaveLength(1);
+    expect(mention[0]).toMatchObject({ uid: U.buyer.uid, body: 'Élèves : Wlksalam @Acheteur, @moderation_team @vendeur @inconnu et vendeur@mail.com' });
+    // Les autres membres reçoivent la notification habituelle, pas de doublon pour la personne citée.
+    expect(jobs().filter((n) => n.uid === U.other.uid).map((n) => n.title)).toEqual(['Élèves']);
+    expect(jobs().filter((n) => n.uid === U.buyer.uid)).toHaveLength(1);
+    // Message renvoyé avec ses mentions ; modification : mentions recalculées.
+    const list = await ok(db, U.other, 'msg.list', { cid });
+    expect(list.messages.find((m) => m.id === mid).mentions).toEqual({ acheteur: U.buyer.uid });
+    await ok(db, U.seller, 'msg.edit', { cid, mid, text: 'Merci @autre' });
+    expect(db.read(`ac_messages/${cid}/${mid}/mentions`)).toEqual({ autre: U.other.uid });
+    await ok(db, U.seller, 'msg.edit', { cid, mid, text: 'Merci à tous' });
+    expect(db.read(`ac_messages/${cid}/${mid}/mentions`)).toBeNull();
+    // Discussion privée : pas de mentions.
+    const dm = (await ok(db, U.seller, 'conv.dm', { handle: 'acheteur' })).id;
+    const r = await ok(db, U.seller, 'msg.send', { cid: dm, text: 'Salut @acheteur' });
+    expect(db.read(`ac_messages/${dm}/${r.id}/mentions`)).toBeNull();
+    expect((await ok(db, U.seller, 'conv.mentionables', { cid: dm })).members).toEqual([]);
+  });
+
+  it('mentions : repérage, découpage et saisie', () => {
+    expect(mentionHandles('@Ali salut @bob_2, mail a@b.com @ab @ali')).toEqual(['ali', 'bob_2']);
+    expect(mentionParts('Merci @Ali !', { ali: 'u1' })).toEqual([{ text: 'Merci ' }, { text: '@Ali', uid: 'u1', handle: 'ali' }, { text: ' !' }]);
+    expect(mentionParts('Merci @bob', { ali: 'u1' })).toEqual([{ text: 'Merci @bob' }]);
+    expect(activeMention('Wlksalam @ama', 13)).toEqual({ start: 9, query: 'ama' });
+    expect(activeMention('Wlksalam @', 10)).toEqual({ start: 9, query: '' });
+    expect(activeMention('mail a@b', 8)).toBeNull();
+    expect(activeMention('@ama fini', 9)).toBeNull();
+    expect(insertMention('Wlksalam @ama', 13, 'amadou_sow')).toEqual({ text: 'Wlksalam @amadou_sow ', caret: 21 });
+    expect(insertMention('Salut @am et merci', 9, 'amadou')).toEqual({ text: 'Salut @amadou et merci', caret: 14 });
   });
 
   it('infos du message : lu par / pas encore lu, citation avec son auteur', async () => {

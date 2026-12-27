@@ -46,6 +46,7 @@ const ACTIONS = {
   "conv.leave": ["write", (db, u, b) => chat.leaveConv(db, u, b)],
   "conv.update": ["write", (db, u, b) => chat.updateConv(db, u, b)],
   "conv.members": ["read", (db, u, b) => chat.listMembers(db, u, b)],
+  "conv.mentionables": ["read", (db, u, b) => chat.listMentionables(db, u, b)],
   "conv.requests": ["read", (db, u, b) => chat.listJoinRequests(db, u, b)],
   "conv.decide": ["write", (db, u, b) => chat.decideJoinRequest(db, u, b)],
   "conv.role": ["write", (db, u, b) => chat.setMemberRole(db, u, b)],

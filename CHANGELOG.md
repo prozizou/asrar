@@ -1,3 +1,11 @@
+## SW v47.76 — Asrar Chat : mentionner un membre avec @
+
+- Dans un groupe, taper « @ » affiche la liste des membres (nom, pseudonyme, photo), filtrée au fil de la saisie ; un appui insère « @pseudo ». Clavier : flèches, Entrée ou Tab.
+- Dans la bulle, la mention est mise en valeur et ouvre le profil ; sa propre mention est surlignée.
+- La personne citée reçoit une notification « X vous a mentionné », même si elle a coupé les notifications du groupe (sans doublon avec la notification habituelle).
+- Seuls les membres du groupe sont reconnus (pas l'auteur, pas d'adresse e-mail) ; mentions recalculées si le message est modifié.
+- Serveur : champ `mentions` des messages, action `conv.mentionables`.
+
 ## SW v47.75 — Asrar Chat : discussions classées par onglets
 
 - Liste des discussions en onglets **Toutes · Privées · Groupes · Chaînes** (Chaînes seulement si l'on en suit une), du plus récent au plus ancien.

@@ -4,6 +4,8 @@
 //    le propriétaire / les administrateurs d'un groupe ou d'une chaîne,
 //    Message gratuit ou payant.
 //  • Emoji : panneau d'emojis (insérés dans le texte) et de stickers (envoyés).
+//  • « @ » dans un groupe : liste des membres à mentionner (pseudonyme
+//    inséré, la personne citée est notifiée).
 //  • Micro : enregistrement avec pause / reprise, écoute avant envoi.
 //  • Chaque envoi passe par la file de la discussion (`queue`) : bulle « en
 //    cours d'envoi » immédiate, coche à la confirmation, « Réessayer » en cas
@@ -18,11 +20,13 @@ import { VOICE_BITRATE, VOICE_CONSTRAINTS } from '@/lib/asrarChat/compress';
 import { uploadAsset } from '@/lib/asrarChat/upload';
 import { sendTyping } from '@/lib/asrarChat/live';
 import { formatClock } from '@/lib/asrarChat/conversation';
+import { activeMention, insertMention } from '@/lib/asrarChat/logic';
 import { useAc } from './context';
 import EmojiPanel from './EmojiPanel';
 import { PollSheet } from './Poll';
 import PaidMessageSheet from './PaidMessageSheet';
 import AttachConfirm from './AttachConfirm';
+import { Avatar } from './ui';
 
 export type QueueItem = { kind: 'text' | 'voice' | 'file' | 'sticker' | 'poll'; label: string; text?: string; sticker?: string; replyTo?: string };
 export type Queue = (item: QueueItem, job: (progress: (n: number) => void) => Promise<void>) => void;
@@ -76,6 +80,30 @@ export default function Composer({ cid, conv, replyTo, editing, quoteName, onCan
   const galleryRef = useRef<HTMLInputElement>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
   const canSell = conv?.type !== 'dm' && !!conv?.canModerate;
+
+  // ── Mentions « @ » (groupes) ────────────────────────────────────────────
+  const [caret, setCaret] = useState(0);
+  const [people, setPeople] = useState<any[] | null>(null);
+  const [pick, setPick] = useState(0);
+  const loadingPeople = useRef(false);
+  const mention = conv?.type === 'group' ? activeMention(text, caret) : null;
+  useEffect(() => { setPeople(null); loadingPeople.current = false; }, [cid]);
+  useEffect(() => {
+    if (!mention || people || loadingPeople.current) return;
+    loadingPeople.current = true;
+    ac('conv.mentionables', { cid }).then((r) => setPeople(r.members || [])).catch(() => { loadingPeople.current = false; });
+  }, [mention, people, cid]);
+  const q = mention?.query || '';
+  const matches = mention && people ? people.filter((p) => !q || p.handle.includes(q) || String(p.displayName).toLowerCase().includes(q))
+    .sort((a, b) => Number(!a.handle.startsWith(q)) - Number(!b.handle.startsWith(q))).slice(0, 6) : [];
+  useEffect(() => { setPick(0); }, [q]);
+  const chooseMention = (handle: string) => {
+    const next = insertMention(text, caret, handle);
+    setText(next.text);
+    setCaret(next.caret);
+    requestAnimationFrame(() => { const el = areaRef.current; if (el) { el.focus(); el.setSelectionRange(next.caret, next.caret); } });
+  };
+  const syncCaret = (el: HTMLTextAreaElement) => setCaret(el.selectionStart ?? el.value.length);
 
   useEffect(() => { if (editing) { setText(editing.text || ''); areaRef.current?.focus(); } }, [editing]);
   useEffect(() => { if (replyTo) areaRef.current?.focus(); }, [replyTo]);
@@ -239,6 +267,18 @@ export default function Composer({ cid, conv, replyTo, editing, quoteName, onCan
           <button type="button" className="ac-icon-btn" aria-label="Annuler" onClick={() => { if (editing) { setText(''); onCancelEdit(); } else onCancelReply(); }}><X size={18} /></button>
         </div>
       )}
+      {mention && matches.length > 0 && !recording && (
+        <ul className="ac-mention-list" role="listbox" aria-label="Mentionner un membre">
+          {matches.map((p, i) => (
+            <li key={p.uid} role="option" aria-selected={i === pick}>
+              <button type="button" className={i === pick ? 'on' : ''} onMouseDown={(e) => e.preventDefault()} onClick={() => chooseMention(p.handle)}>
+                <Avatar name={p.displayName} photo={p.photo} seed={p.uid} size={32} />
+                <span><strong dir="auto">{p.displayName}</strong><small>@{p.handle}</small></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {menu && !recording && (
         <div className="ac-attach-menu" role="menu" aria-label="Joindre">
           <button type="button" role="menuitem" onClick={() => docRef.current?.click()}><span className="i doc"><FileText size={22} /></span>Document</button>
@@ -282,8 +322,14 @@ export default function Composer({ cid, conv, replyTo, editing, quoteName, onCan
               </button>
               <textarea ref={areaRef} value={text} rows={1} placeholder="Message" aria-label="Message" maxLength={4000} dir="auto"
                 onFocus={() => { setEmoji(false); setMenu(false); }}
-                onChange={(e) => { setText(e.target.value); if (e.target.value) sendTyping(cid, me.uid); }}
-                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(); } }} />
+                onChange={(e) => { setText(e.target.value); syncCaret(e.target); if (e.target.value) sendTyping(cid, me.uid); }}
+                onSelect={(e) => syncCaret(e.currentTarget)}
+                onKeyDown={(e) => {
+                  if (matches.length) {
+                    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setPick((i) => (i + (e.key === 'ArrowDown' ? 1 : matches.length - 1)) % matches.length); return; }
+                    if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey)) { e.preventDefault(); chooseMention(matches[Math.min(pick, matches.length - 1)].handle); return; }
+                  }
+                  if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(); } }} />
             </div>
             {text.trim() || editing ? (
               <button type="submit" className="ac-send" aria-label={editing ? 'Enregistrer' : 'Envoyer'} disabled={busy}>{busy ? <Loader2 size={20} className="ac-spin" /> : editing ? <Check size={20} /> : <Send size={20} />}</button>
