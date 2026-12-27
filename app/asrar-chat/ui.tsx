@@ -9,6 +9,7 @@ import {
 import ModalUntyped from '@/components/Modal';
 import { fcfa, POST_KIND_LABELS } from '@/lib/asrarChat/logic';
 import { linkParts, internalPath } from '@/lib/asrarChat/links';
+import { mentionParts } from '@/lib/asrarChat/logic';
 import { useAc } from './context';
 
 export const Modal = ModalUntyped as any;
@@ -162,12 +163,19 @@ export function useNow(ms = 30000) {
  * Texte d'un message avec ses liens cliquables. Lien vers ASRAR PRO
  * (invitation, publication…) : ouvert sur place ; autre site : nouvel onglet.
  */
-export function LinkText({ text }: { text: string }) {
-  const { openLink } = useAc();
+/** Texte d'un message : liens cliquables et mentions « @pseudo » (vers le profil). */
+export function LinkText({ text, mentions }: { text: string; mentions?: Record<string, string> }) {
+  const { openLink, openProfile, me } = useAc();
   return (
     <>
       {linkParts(text).map((part: { text: string; href?: string }, i: number) => {
-        if (!part.href) return part.text;
+        if (!part.href) {
+          if (!mentions) return part.text;
+          return mentionParts(part.text, mentions).map((p: { text: string; uid?: string }, j: number) => (p.uid ? (
+            <button key={i + '-' + j} type="button" className={'ac-mention' + (p.uid === me?.uid ? ' me' : '')} dir="ltr"
+              onClick={(e) => { e.stopPropagation(); openProfile(p.uid!); }}>{p.text}</button>
+          ) : p.text));
+        }
         const inner = typeof window !== 'undefined' ? internalPath(part.href, window.location.origin) : null;
         return (
           <a

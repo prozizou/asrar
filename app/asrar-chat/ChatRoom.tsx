@@ -466,7 +466,7 @@ function Bubble({ m, mine, author, first, last, flash, showAuthor, quoteName, st
             )}
           </div>
         )}
-        {m.text && <p className="ac-text" dir="auto"><LinkText text={m.text} /></p>}
+        {m.text && <p className="ac-text" dir="auto"><LinkText text={m.text} mentions={m.mentions} /></p>}
         {meta}
         <button type="button" className="ac-msg-chev" aria-label="Actions sur le message" onClick={onMenu}><ChevronDown size={16} /></button>
       </div>

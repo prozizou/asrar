@@ -1,3 +1,19 @@
+## SW v47.77 — Asrar Chat : bip des messages, application ouverte
+
+- Un bip court sonne quand un message arrive alors qu'Asrar Chat est ouvert (au premier plan), quelle que soit la page d'Asrar Chat affichée ; deux bips pour une mention.
+- Groupes coupés : pas de bip, sauf si l'on est mentionné. Jamais pour ses propres messages ; une rafale de messages ne donne qu'un bip.
+- Application fermée ou en arrière-plan : inchangé, c'est la notification push qui sonne (pas de double son).
+- Réglage « Son des messages » dans Profil (activé par défaut, mémorisé sur l'appareil).
+- Serveur : le signal de boîte de réception porte `ring` pour les destinataires concernés.
+
+## SW v47.76 — Asrar Chat : mentionner un membre avec @
+
+- Dans un groupe, taper « @ » affiche la liste des membres (nom, pseudonyme, photo), filtrée au fil de la saisie ; un appui insère « @pseudo ». Clavier : flèches, Entrée ou Tab.
+- Dans la bulle, la mention est mise en valeur et ouvre le profil ; sa propre mention est surlignée.
+- La personne citée reçoit une notification « X vous a mentionné », même si elle a coupé les notifications du groupe (sans doublon avec la notification habituelle).
+- Seuls les membres du groupe sont reconnus (pas l'auteur, pas d'adresse e-mail) ; mentions recalculées si le message est modifié.
+- Serveur : champ `mentions` des messages, action `conv.mentionables`.
+
 ## SW v47.75 — Asrar Chat : discussions classées par onglets
 
 - Liste des discussions en onglets **Toutes · Privées · Groupes · Chaînes** (Chaînes seulement si l'on en suit une), du plus récent au plus ancien.
