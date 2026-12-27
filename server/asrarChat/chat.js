@@ -568,7 +568,7 @@ async function notifyRecipients(db, cid, c, sender, mid, mentioned = []) {
     senderName,
     excludeDevicesOf: sender.uid,
     targetUrl: "/asrar-chat?c=" + cid,
-    meta: { tagSuffix: cid },
+    meta: { tagSuffix: cid, chat: { cid, mid } },
   }, { eventId: `ac-mention:${cid}:${mid}` }).catch((error) => reportError("asrar-chat-notify", error)) : null;
   await Promise.all([signalled, mentionNotice, ...[...groups.entries()].map(([k, g]) => {
     const unread = recent.filter((x) => x.uid !== g.uids[0]).slice(-g.count);
@@ -583,7 +583,7 @@ async function notifyRecipients(db, cid, c, sender, mid, mentioned = []) {
       senderName,
       excludeDevicesOf: sender.uid, // jamais sur le téléphone de l'auteur
       targetUrl: "/asrar-chat?c=" + cid,
-      meta: { tagSuffix: cid },
+      meta: { tagSuffix: cid, chat: { cid, mid } },
       ...(g.first ? {} : { inApp: false, whatsapp: false }),
     }, { eventId: `ac-msg:${cid}:${mid}:${k}` }).catch((error) => reportError("asrar-chat-notify", error));
   })]);

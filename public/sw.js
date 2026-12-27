@@ -23,7 +23,7 @@
 // components/PwaGate.js écoute 'controllerchange' et recharge la page une
 // fois pour que le JS déjà chargé en mémoire reparte du nouveau build.
 
-const SW_VERSION = 'v47.79';
+const SW_VERSION = 'v47.80';
 
 // Répond à une demande de version depuis la page (voir components/AppDrawer.js
 // « Version de l'app » — reflète la version du SW réellement actif sur
@@ -103,6 +103,16 @@ self.addEventListener('push', (event) => {
   // Messages Asrar-chat : une notification par discussion, remplacée à chaque
   // nouveau message et qui ressonne (comme une messagerie).
   if (String(data.tag || '').startsWith('asrar_chat:')) options.renotify = true;
+  // Message Asrar Chat : « Répondre » (zone de saisie là où le navigateur
+  // l'offre, sinon ouverture de la discussion, message cité, clavier ouvert)
+  // et « Marquer comme lu » (sans ouvrir l'app). Jeton : pages/api/asrar-chat-notify.js.
+  if (data.chat && data.chat.token) {
+    options.data.chat = data.chat;
+    options.actions = [
+      { action: 'reply', type: 'text', title: 'Répondre', placeholder: 'Votre message…' },
+      { action: 'read', title: 'Marquer comme lu' },
+    ];
+  }
 
   if (data.alarm) {
     options.requireInteraction = true;
@@ -136,19 +146,44 @@ self.addEventListener('push', (event) => {
 
 // Clic sur la notification : ramène au premier onglet déjà ouvert s'il y en
 // a un (évite de multiplier les fenêtres), sinon en ouvre un nouveau.
+// Ouvre (ou ramène au premier plan) l'application sur `url`.
+function openApp(url) {
+  return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+    for (const client of clients) {
+      if ('focus' in client) {
+        client.navigate(url).catch(() => {});
+        return client.focus();
+      }
+    }
+    return self.clients.openWindow(url);
+  });
+}
+
+function chatNotifyAction(chat, body) {
+  return fetch('/api/asrar-chat-notify', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+    body: JSON.stringify({ token: chat.token, ...body }),
+  }).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r; });
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || '/';
+  const data = event.notification.data || {};
+  const url = data.url || '/';
+  const chat = data.chat;
+  if (chat && event.action === 'read') {
+    event.waitUntil(chatNotifyAction(chat, { op: 'read' }).catch(() => openApp(url)));
+    return;
+  }
+  if (chat && event.action === 'reply') {
+    // Discussion ouverte avec le message cité (?rep=) et la saisie prête.
+    const replyUrl = url + (url.includes('?') ? '&' : '?') + 'rep=' + encodeURIComponent(chat.mid || '');
+    const text = typeof event.reply === 'string' ? event.reply.trim() : '';
+    if (!text) { event.waitUntil(openApp(replyUrl)); return; }
+    event.waitUntil(chatNotifyAction(chat, { op: 'reply', text, replyTo: chat.mid || undefined })
+      .catch(() => openApp(replyUrl)));
+    return;
+  }
 
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-      for (const client of clients) {
-        if ('focus' in client) {
-          client.navigate(url).catch(() => {});
-          return client.focus();
-        }
-      }
-      return self.clients.openWindow(url);
-    })
-  );
+  event.waitUntil(openApp(url));
 });

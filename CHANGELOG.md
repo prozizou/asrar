@@ -1,3 +1,15 @@
+## SW v47.80 — Asrar Chat : répondre depuis la notification
+
+- Les notifications web d'un message Asrar Chat ont deux boutons : « Répondre » et « Marquer comme lu ».
+- « Répondre » :
+  - là où le navigateur propose une zone de saisie dans la notification (Chrome sur ordinateur), le message part directement, en réponse au message reçu ;
+  - sinon (Chrome sur Android), la discussion s'ouvre avec le message cité et le clavier prêt (`?rep=`).
+- « Marquer comme lu » : la discussion est marquée lue sans ouvrir l'application.
+- Le service worker n'a pas de session : chaque notification porte un jeton signé (HMAC, 7 jours), limité au destinataire et à la discussion.
+  - Fichiers : `server/asrarChat/notifToken.js` et `pages/api/asrar-chat-notify.js`.
+  - Les règles habituelles s'appliquent : membre, suspension, blocage, limite de débit.
+  - Clé : `CHAT_NOTIF_SECRET`, sinon dérivée des secrets serveur existants.
+
 ## SW v47.79 — Asrar Chat : nouvelle tentative après une coupure réseau
 
 - Diagnostic du 27/12/2026 : au retour dans l'app (réseau mobile qui se réveille), les lectures d'Asrar Chat (msg.list, conv.online) échouaient en « Erreur de communication » puis réussissaient au sondage suivant.

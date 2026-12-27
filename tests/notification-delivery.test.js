@@ -114,3 +114,15 @@ describe('Chemin rapide des messages de discussion', () => {
     for (const id of direct.ids) expect(db.read(`notification_jobs/${id}/status`)).toBe('completed');
   });
 });
+
+describe('Notification web Asrar Chat', () => {
+  it('porte un jeton de réponse propre au destinataire', async () => {
+    vi.stubEnv('CHAT_NOTIF_SECRET', 'secret-test');
+    const payloads = [];
+    const { db, worker } = fixture({ web: { a: { endpoint: 'a' } }, sendWeb: async (_sub, payload) => { payloads.push(JSON.parse(payload)); } });
+    await db.ref('notification_jobs/delivery/notification').update({ type: 'asrar_chat', meta: { tagSuffix: 'c1', chat: { cid: 'c1', mid: 'm1' } } });
+    await worker.processNotificationQueue(db);
+    expect(payloads[0].chat).toMatchObject({ cid: 'c1', mid: 'm1' });
+    expect(payloads[0].chat.token.startsWith('tester.c1.')).toBe(true);
+  });
+});

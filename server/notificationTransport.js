@@ -1,6 +1,7 @@
 const webpush = require("web-push");
 const { app } = require("./grant");
 const { sendWebPush } = require("./webPush");
+const { makeNotifToken } = require("./asrarChat/notifToken");
 const { storeNotification } = require("./notificationStore");
 const { updateOwned, MAX_ATTEMPTS } = require("./notificationQueue");
 const { channelIdForNotifType, channelById } = require("../lib/pushChannels");
@@ -76,7 +77,12 @@ async function deliverNotification(db, job, { now = Date.now } = {}) {
     });
   }
   const tag = notif.type + (notif.meta?.tagSuffix ? ":" + notif.meta.tagSuffix : "");
-  const payload = JSON.stringify({ title: notif.title, body: notif.body, url: notif.targetUrl, tag });
+  // Message Asrar Chat : boutons « Répondre » / « Marquer comme lu » (public/sw.js),
+  // avec un jeton propre à CE destinataire et à cette discussion.
+  const chatRef = notif.meta?.chat;
+  const chatToken = chatRef?.cid ? makeNotifToken(job.uid, chatRef.cid) : "";
+  const payload = JSON.stringify({ title: notif.title, body: notif.body, url: notif.targetUrl, tag,
+    ...(chatToken ? { chat: { cid: chatRef.cid, mid: chatRef.mid || "", token: chatToken } } : {}) });
   // Limiter aussi le stockage chez le fournisseur lorsqu'un appareil est hors ligne.
   const ttlMs = Math.max(0, Math.min(86400000, notif.expiresAt == null ? 86400000 : notif.expiresAt - now()));
   const channelId = channelIdForNotifType(notif.type);

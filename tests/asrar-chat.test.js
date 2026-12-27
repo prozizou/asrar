@@ -794,3 +794,37 @@ describe('Parrainages : 3 mois de Premium toutes les 100 personnes amenées', ()
     expect(Object.keys(db.read('purchased_user/buyer@example,test').chatReferralRewards)).toEqual(['1']);
   });
 });
+
+describe('Répondre / marquer comme lu depuis la notification', () => {
+  it('jeton signé limité au membre et à la discussion ; lu et réponse sans ouvrir l’app', async () => {
+    vi.stubEnv('CHAT_NOTIF_SECRET', 'secret-test');
+    const db = await setup();
+    const cid = (await ok(db, U.buyer, 'conv.dm', { handle: 'vendeur' })).id;
+    const mid = (await ok(db, U.buyer, 'msg.send', { cid, text: 'Salam enleïkoum' })).id;
+    // La notification porte la discussion et le message à citer.
+    const job = Object.values(db.read('notification_jobs') || {}).find((j) => j.uid === U.seller.uid && j.notification?.type === 'asrar_chat');
+    expect(job.notification.meta.chat).toEqual({ cid, mid });
+
+    const load = runtime(db);
+    const { makeNotifToken, readNotifToken } = load('server/asrarChat/notifToken.js');
+    const handler = load('pages/api/asrar-chat-notify.js').default;
+    const token = makeNotifToken(U.seller.uid, cid);
+    expect(readNotifToken(token)).toEqual({ uid: U.seller.uid, cid });
+    // Falsifié, expiré, ou autre discussion : refusé.
+    expect(readNotifToken(token.replace(U.seller.uid, U.other.uid))).toBeNull();
+    expect(readNotifToken(makeNotifToken(U.seller.uid, cid, Date.now() - 8 * 86400000))).toBeNull();
+    expect((await invoke(handler, { token: 'x.y.z.w', op: 'read' })).code).toBe(401);
+    expect((await invoke(handler, { token: makeNotifToken(U.other.uid, cid), op: 'read' })).code).toBe(403);
+
+    expect((await ok(db, U.seller, 'conv.list')).convs[0].unread).toBe(1);
+    expect((await invoke(handler, { token, op: 'read' })).code).toBe(200);
+    expect((await ok(db, U.seller, 'conv.list')).convs[0].unread).toBe(0);
+
+    const r = await invoke(handler, { token, op: 'reply', text: 'Malikoum salam', replyTo: mid });
+    expect(r.code).toBe(200);
+    const msgs = (await ok(db, U.buyer, 'msg.list', { cid })).messages;
+    expect(msgs.at(-1)).toMatchObject({ uid: U.seller.uid, text: 'Malikoum salam' });
+    expect(msgs.at(-1).reply).toMatchObject({ id: mid, text: 'Salam enleïkoum' });
+    expect((await invoke(handler, { token, op: 'reply', text: '' })).code).toBe(400);
+  });
+});
