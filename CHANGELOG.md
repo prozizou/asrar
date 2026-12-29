@@ -1,3 +1,16 @@
+## SW v47.82 — Diagnostics : temps passé côté serveur
+
+- Contexte : le diagnostic du 29/12/2026 montrait 1,1 à 2,2 s d'attente même en 4G ou wifi, sans pouvoir séparer réseau, démarrage à froid et traitement.
+- Chaque API renvoie l'en-tête standard `Server-Timing` (`server/serverTiming.js`, posé par `setCors`) avec trois mesures :
+  - `app` : traitement complet par la fonction ;
+  - `auth` : vérification du jeton Firebase ;
+  - `cold` : première requête de l'instance (démarrage à froid).
+- `lib/api.js` lit cet en-tête et l'ajoute aux diagnostics de lenteur :
+  - `timings.server` et `timings.serverAuth` ;
+  - `timings.boot` et `cold: true` lors d'un démarrage à froid.
+- Lecture : `headers − server` ≈ réseau, plus le chargement de la fonction lors d'un démarrage à froid.
+- Seules des durées sont transmises.
+
 ## SW v47.81 — Asrar Chat : photo de l'expéditeur dans la notification
 
 - La notification web d'un message affiche, à la place du logo ASRAR PRO :
