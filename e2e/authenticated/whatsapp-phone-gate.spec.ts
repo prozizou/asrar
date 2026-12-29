@@ -44,10 +44,15 @@ test('sans numéro WhatsApp, l’app reste bloquée jusqu’à la saisie d’un 
   await input.fill('77 123 45 67');
   await save.click();
   await expect(page.getByText('Ce numéro a été refusé par l’administration')).toBeVisible();
-  await input.fill('78 123 45 67');
+  // Côte d'Ivoire : 10 chiffres, le 0 fait partie du numéro (retour
+  // utilisateurs du 29/12/2026 : ce numéro était refusé).
+  await page.getByLabel('Indicatif du pays').selectOption('CI');
+  await input.fill('07 07 99 89 88');
+  await expect(page.getByText('Numéro reconnu : +225 07 07 99 8988')).toBeVisible();
+  await page.screenshot({ path: '/tmp/claude-0/s/882462427185/scratchpad/wa-ci.png' });
   await save.click();
   await expect(page.getByRole('heading', { name: 'Votre numéro WhatsApp' })).toHaveCount(0);
-  expect((await app().database().ref('user_contacts/fixture-nophone').once('value')).val()).toMatchObject({ phone: '+221781234567', previousPhone: '+221771234567' });
+  expect((await app().database().ref('user_contacts/fixture-nophone').once('value')).val()).toMatchObject({ phone: '+2250707998988', previousPhone: '+221771234567' });
 });
 
 test('les numéros ne sont jamais lisibles ni modifiables directement par un client', async ({ request, postAs }) => {

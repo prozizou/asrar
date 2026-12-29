@@ -1,3 +1,13 @@
+## SW v47.83 — Numéro WhatsApp : Côte d'Ivoire, Bénin et Congo acceptés
+
+- Retour utilisateurs du 29/12/2026 : « 07 07 99 89 88 » (+225) était refusé (« Numéro invalide pour ce pays »), ce qui bloquait l'étape obligatoire du numéro WhatsApp.
+- Cause : le 0 de tête du numéro local était toujours retiré (comme en France), sauf en Italie. Dans les pays suivants, il fait partie du numéro :
+  - Côte d'Ivoire, avec des numéros à 10 chiffres depuis 2021 ;
+  - Bénin, avec « 01… » depuis 2024 ;
+  - Congo, avec 06… et 05….
+- `lib/whatsappPhone.js` lit désormais le numéro local selon les règles de chaque pays (libphonenumber), avec repli sur l'ancienne composition.
+- `lib/phoneCountries.js` (`composePhone`, aussi utilisé pour le Zikr) garde le 0 pour CI, BJ, CG et VA.
+
 ## SW v47.82 — Diagnostics : temps passé côté serveur
 
 - Contexte : le diagnostic du 29/12/2026 montrait 1,1 à 2,2 s d'attente même en 4G ou wifi, sans pouvoir séparer réseau, démarrage à froid et traitement.
