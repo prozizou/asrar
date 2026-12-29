@@ -1,6 +1,7 @@
 // api/_lib/http.js — utilitaires HTTP communs aux fonctions Vercel.
 
 const { normalizeSiteUrl } = require("../lib/site");
+const { startServerTiming } = require("./serverTiming");
 
 // CORS : origine fixe via SITE_URL ; à défaut, on renvoie l'origine appelante
 // (évite le "*" passe-partout). Pas de cookies → sûr. normalizeSiteUrl()
@@ -8,6 +9,8 @@ const { normalizeSiteUrl } = require("../lib/site");
 // — sinon un en-tête Access-Control-Allow-Origin sans schéma est invalide et
 // silencieusement rejeté par les navigateurs (CORS cassé, sans erreur claire).
 function setCors(req, res, methods = "POST, OPTIONS") {
+  // Appelé en tête de chaque API : point de départ de la mesure Server-Timing.
+  startServerTiming(res);
   const origin = normalizeSiteUrl(process.env.SITE_URL) || (req && req.headers && req.headers.origin) || "*";
   res.setHeader("Access-Control-Allow-Origin", origin);
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");

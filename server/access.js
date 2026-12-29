@@ -4,6 +4,7 @@
 // Réutilise l'app Firebase Admin initialisée dans grant.js (même compte de service).
 
 const { app } = require("./grant");
+const { addServerTiming } = require("./serverTiming");
 // Source unique (partagée avec lib/access.js côté client) : SUPER_ADMIN_EMAIL,
 // PREMIUM_LEVEL et parseAllowed() ne sont plus dupliqués ni à resynchroniser
 // manuellement entre client et serveur — voir lib/plans.js.
@@ -37,11 +38,12 @@ function httpError(status, message) {
 async function verifyUser(idToken, checkRevoked = false) {
   if (!idToken) throw httpError(401, "Authentification requise.");
   let decoded;
+  const authStart = Date.now();
   try {
     decoded = await app().auth().verifyIdToken(idToken, checkRevoked);
   } catch (e) {
     throw httpError(401, "Session invalide ou expirée. Reconnecte-toi.");
-  }
+  } finally { addServerTiming("auth", Date.now() - authStart); }
   if (!decoded.email) throw httpError(401, "Compte sans adresse e-mail.");
   if (decoded.email_verified !== true) throw httpError(403, "Vérifiez votre adresse e-mail avant de continuer.");
   return { uid: decoded.uid, email: decoded.email, picture: decoded.picture || "", name: decoded.name || "" };
