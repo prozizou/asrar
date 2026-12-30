@@ -703,3 +703,12 @@ video.ac-thread-media { width: 100%; max-height: 38vh; background: #000; }
 .ac-switch span { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s; }
 .ac-switch.on { background: var(--accent); }
 .ac-switch.on span { transform: translateX(18px); }
+/* Partager un message hors de l'application. */
+.ac-share-msg { display: flex; flex-direction: column; gap: 12px; }
+.ac-share-preview { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--ac-mine); }
+.ac-share-preview p { margin: 0; font-size: .9rem; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.ac-share-kind { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: var(--text-on-accent, #fff); }
+.ac-share-msg .ac-hint { display: block; margin: 0; }
+.ac-share-msg .ac-hint .ac-spin { vertical-align: -2px; }
+.ac-share-go { width: 100%; }
+.ac-share-msg > .ac-btn.tonal { width: 100%; }

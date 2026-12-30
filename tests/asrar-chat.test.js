@@ -716,6 +716,24 @@ describe('Liens cliquables dans les messages', () => {
 });
 
 describe('Parrainages : partages du lien et personnes amenées', () => {
+  it('partage d’un message hors de l’application : lien personnel compté, sinon lien général', async () => {
+    const db = await setup();
+    const cid = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Élèves', visibility: 'public' })).id;
+    await ok(db, U.buyer, 'conv.join', { cid });
+    const { id: mid } = await ok(db, U.seller, 'msg.send', { cid, text: 'Leçon du jour' });
+    const r = await ok(db, U.buyer, 'msg.share', { cid, mid });
+    expect(r.invite).toMatchObject({ ref: 'acheteur', title: 'Élèves' });
+    expect((await ok(db, U.buyer, 'conv.invites', { cid })).mine.shares).toBe(1);
+    // Non-membre ou sondage : refusés.
+    expect((await call(db, U.other, 'msg.share', { cid, mid })).code).toBe(403);
+    const { id: poll } = await ok(db, U.seller, 'msg.send', { cid, poll: { question: 'Jour ?', options: ['Jeudi', 'Vendredi'], endsAt: Date.now() + 86_400_000 } });
+    expect((await call(db, U.buyer, 'msg.share', { cid, mid: poll })).code).toBe(400);
+    // Discussion privée : pas de lien d'invitation, l'application joint le lien général.
+    const dm = (await ok(db, U.buyer, 'conv.dm', { handle: 'vendeur' })).id;
+    const { id: dmMid } = await ok(db, U.buyer, 'msg.send', { cid: dm, text: 'Salam' });
+    expect(await ok(db, U.seller, 'msg.share', { cid: dm, mid: dmMid })).toEqual({ invite: null });
+  });
+
   it('compte les partages et attribue chaque arrivée au membre qui a partagé', async () => {
     const db = await setup();
     const cid = (await ok(db, U.seller, 'conv.create', { type: 'group', title: 'Élèves', visibility: 'public' })).id;

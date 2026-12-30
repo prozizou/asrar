@@ -1,3 +1,15 @@
+## SW v47.87 — Asrar Chat : vitesse des vocaux retenue, partage des messages sur les réseaux sociaux
+
+- Vitesse de lecture des vocaux, comme WhatsApp :
+  - bouton 1× → 1,5× → 2× à la place de la photo dès que l'écoute commence (et en pause au milieu) ;
+  - vitesse retenue pour tous les vocaux, et à la prochaine visite (`ac-voice-rate`).
+- Nouvelle action « Partager (WhatsApp, Facebook…) » sur un message (texte, vocal, photo, vidéo, document) :
+  - le fichier est joint via la feuille de partage du téléphone, avec un texte et un lien vers ASRAR PRO ;
+  - le lien est le lien d'invitation personnel au groupe quand le membre peut inviter (partage compté, arrivées attribuées au parrainage), sinon son lien de parrainage général ;
+  - boutons WhatsApp, Facebook, Telegram et X (texte + lien), et « Copier le texte et le lien » ;
+  - les sondages, publications et stickers ne sortent pas.
+- Serveur : action `msg.share` (membre uniquement).
+
 ## SW v47.86 — Asrar Chat : messages vocaux compacts, comme WhatsApp
 
 - Bulle de vocal environ 35 % moins haute :

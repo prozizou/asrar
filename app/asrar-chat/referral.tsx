@@ -53,7 +53,7 @@ export function socialShareLinks(url: string, title: string) {
   return shareLinks(url, `Rejoignez « ${title} » sur ASRAR PRO`);
 }
 
-function NetworkIcon({ id }: { id: string }) {
+export function NetworkIcon({ id }: { id: string }) {
   if (id === 'whatsapp') return <MessageCircle size={22} aria-hidden="true" />;
   if (id === 'telegram') return <Send size={20} aria-hidden="true" />;
   return <span className="ac-net-glyph" aria-hidden="true">{id === 'facebook' ? 'f' : '𝕏'}</span>;

@@ -20,6 +20,8 @@ import { useAc } from './context';
 import { Avatar, Loading, ErrorState, Sheet, Modal, presence, bytes, PostCard, useNow, dateTime, LinkText } from './ui';
 import ReportSheet from './ReportSheet';
 import VoiceNote from './VoiceNote';
+import ShareMessage from './ShareMessage';
+import { canShareOut } from '@/lib/asrarChat/shareMessage';
 import Composer, { type QueueItem } from './Composer';
 import ThreadSheet from './ThreadSheet';
 import { inviteUrl, shareInviteLink, RewardCard, plural } from './referral';
@@ -73,6 +75,7 @@ export default function ChatRoom({ cid, thread, replyMid, onClose }: { cid: stri
   const [replyTo, setReplyTo] = useState<any>(null);
   const [editing, setEditing] = useState<any>(null);
   const [forwarding, setForwarding] = useState<any>(null);
+  const [sharing, setSharing] = useState<any>(null);
   const [reporting, setReporting] = useState<any>(null);
   const [viewer, setViewer] = useState<string | null>(null);
   const [flash, setFlash] = useState('');
@@ -363,11 +366,13 @@ export default function ChatRoom({ cid, thread, replyMid, onClose }: { cid: stri
           onInfo={() => { setInfoFor(selected); setSelected(null); }}
           onDelete={() => { if (window.confirm('Supprimer ce message pour tout le monde ?')) act('msg.delete', { mid: selected.id }, 'Message supprimé.'); setSelected(null); }}
           onForward={() => { setForwarding(selected); setSelected(null); }}
+          onShare={() => { setSharing(selected); setSelected(null); }}
           onReport={() => { setReporting({ target: 'message', cid, mid: selected.id }); setSelected(null); }}
           onCopy={async () => { try { await navigator.clipboard.writeText(selected.text || ''); notify('Texte copié.', 'success'); } catch {} setSelected(null); }} />
       )}
       {infoFor && conv && <MessageInfoSheet cid={cid} m={infoFor} convType={conv.type} status={readStatus({ m: infoFor, convType: conv.type, meta, membersCount: conv.membersCount })} onClose={() => setInfoFor(null)} />}
       {forwarding && <ForwardSheet cid={cid} m={forwarding} onClose={() => setForwarding(null)} />}
+      {sharing && <ShareMessage cid={cid} m={sharing} onClose={() => setSharing(null)} />}
       {reporting && <ReportSheet target={reporting} onClose={() => setReporting(null)} />}
       {sheet === 'info' && conv && <InfoSheet conv={conv} onClose={() => setSheet(null)} onSaved={loadConv} onCopyInvite={copyInvite} />}
       {sheet === 'invite' && conv && <InviteSheet conv={conv} onClose={() => setSheet(null)} />}
@@ -535,7 +540,7 @@ function OnlineSheet({ members, onClose }: { members: any[]; onClose: () => void
   );
 }
 
-function MessageActions({ m, mine, myUid, canModerate, canPost, onClose, onReply, onComment, onReact, onEdit, onInfo, onDelete, onForward, onReport, onCopy }: any) {
+function MessageActions({ m, mine, myUid, canModerate, canPost, onClose, onReply, onComment, onReact, onEdit, onInfo, onDelete, onForward, onShare, onReport, onCopy }: any) {
   const myReaction = m.reactions?.[myUid];
   return (
     <Sheet title="Message" onClose={onClose} compact>
@@ -548,6 +553,7 @@ function MessageActions({ m, mine, myUid, canModerate, canPost, onClose, onReply
         <button type="button" onClick={onComment}><MessagesSquare size={18} aria-hidden="true" /> Commenter{m.comments ? ` · ${m.comments}` : ''}</button>
         {m.text && <button type="button" onClick={onCopy}><Copy size={18} aria-hidden="true" /> Copier le texte</button>}
         {!m.poll && <button type="button" onClick={onForward}><Forward size={18} aria-hidden="true" /> Transférer</button>}
+        {canShareOut(m) && <button type="button" onClick={onShare}><Share2 size={18} aria-hidden="true" /> Partager (WhatsApp, Facebook…)</button>}
         {mine && <button type="button" onClick={onInfo}><Info size={18} aria-hidden="true" /> Infos du message</button>}
         {mine && !m.post && !!m.text && <button type="button" onClick={onEdit}><Pencil size={18} aria-hidden="true" /> Modifier</button>}
         {(mine || canModerate) && <button type="button" className="danger" onClick={onDelete}><Trash2 size={18} aria-hidden="true" /> Supprimer pour tous</button>}

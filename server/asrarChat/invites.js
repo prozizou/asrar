@@ -74,6 +74,26 @@ async function shared(db, user, body) {
 }
 
 /**
+ * Partage d'un message hors de l'application (WhatsApp, Facebook…) : le lien
+ * qui l'accompagne mène à ASRAR PRO. Dans un groupe où le membre peut inviter,
+ * c'est son lien d'invitation personnel (partage compté, arrivées attribuées) ;
+ * sinon `invite` est nul et l'application joint son lien de parrainage général.
+ * Les sondages et publications (parfois payantes) ne sortent pas ainsi.
+ */
+async function shareMessage(db, user, body) {
+  const cid = key(body.cid, "Discussion");
+  const mid = key(body.mid, "Message");
+  const [c, m, msg] = await Promise.all([read(db, `${P.convs}/${cid}`), read(db, `${P.members}/${cid}/${user.uid}`), read(db, `${P.messages}/${cid}/${mid}`)]);
+  if (!c || c.removed) fail(404, "Discussion introuvable.");
+  if (!m) fail(403, "Rejoignez d'abord cette discussion.");
+  if (!msg || msg.deleted) fail(404, "Message introuvable.");
+  if (msg.poll || msg.postId) fail(400, "Ce message ne peut pas être partagé hors de l'application.");
+  if (!canInvite(c, m)) return { invite: null };
+  const { inviteCode, ref } = await shared(db, user, { cid });
+  return { invite: { inviteCode, ref, title: c.title || "" } };
+}
+
+/**
  * Attribue une arrivée au membre dont le lien a servi. Appelé par joinConv
  * après l'ajout du membre ; ne fait jamais échouer l'adhésion.
  */
@@ -226,4 +246,4 @@ async function stats(db, user, body) {
   return out;
 }
 
-module.exports = { shared, stats, mine, creditReferral, canInvite, REWARD_EVERY, REWARD_DAYS };
+module.exports = { shared, shareMessage, stats, mine, creditReferral, canInvite, REWARD_EVERY, REWARD_DAYS };
