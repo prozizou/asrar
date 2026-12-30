@@ -19,6 +19,7 @@
     "android:aab": "cap sync android && cd android && ./gradlew bundleRelease"
   },
   "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
     "@capacitor/android": "^8.5.2",
     "@capacitor/core": "^8.5.2",
     "@capacitor/local-notifications": "^8.3.1",
