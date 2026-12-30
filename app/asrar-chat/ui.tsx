@@ -138,9 +138,15 @@ export function PostCard({ post, onOpen, compact = false }: { post: any; onOpen:
  * réel — feuille du bas sur téléphone, centrée sur grand écran. `compact` :
  * petit dialogue centré (menus d'actions, choix rapides).
  */
-export function Sheet({ title, onClose, children, wide = false, compact = false }: { title: string; onClose: () => void; children: any; wide?: boolean; compact?: boolean }) {
+/**
+ * `backdrop={false}` : un appui sur le fond ne ferme pas la fenêtre.
+ * `keep` : saisie à ne pas perdre — ni le fond ni le bouton retour ne ferment
+ * la fenêtre, seulement « Fermer » / « Annuler ».
+ */
+export function Sheet({ title, onClose, children, wide = false, compact = false, backdrop = true, keep = false }: { title: string; onClose: () => void; children: any; wide?: boolean; compact?: boolean; backdrop?: boolean; keep?: boolean }) {
   return (
-    <Modal className={'ac-overlay' + (compact ? ' compact' : '')} label={title} onClose={onClose}>
+    <Modal className={'ac-overlay' + (compact ? ' compact' : '')} label={title} onClose={keep ? undefined : onClose}
+      backdropClose={backdrop && !keep}>
       <div className={'ac-sheet' + (wide ? ' wide' : '') + (compact ? ' compact' : '')}>
         <div className="ac-sheet-head">
           <h2>{title}</h2>

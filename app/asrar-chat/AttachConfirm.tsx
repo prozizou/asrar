@@ -26,7 +26,9 @@ export default function AttachConfirm({ file, to, onCancel, onConfirm }: {
   const sendRef = useRef<HTMLButtonElement>(null);
   useEffect(() => { sendRef.current?.focus(); }, []);
   return (
-    <Sheet title={TITLE[kind]} onClose={onCancel} compact>
+    // Ni le fond ni le bouton retour ne font perdre une légende saisie (sur
+    // téléphone, toucher hors du clavier pour le fermer annulait l'envoi).
+    <Sheet title={TITLE[kind]} onClose={onCancel} compact backdrop={false} keep={!!caption.trim()}>
       <div className="ac-attach-confirm">
         <div className={'ac-attach-preview ' + kind}>
           {/* eslint-disable-next-line @next/next/no-img-element -- aperçu local (blob:) avant l'envoi */}

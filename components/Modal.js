@@ -9,8 +9,14 @@ let locks = 0, previousOverflow = '';
 // application installée) ferme un <dialog> modal sans passer par un
 // « cancel » annulable dès le second appui (protection anti-piège du
 // navigateur) : on la rouvre aussitôt tant que le composant la veut ouverte.
-export default function Modal({ children, className = '', label = undefined, labelledBy = undefined, onClose = undefined, open = true, role = 'dialog', persistent = false }) {
+// `backdropClose` : un appui hors de la fenêtre la ferme — seulement si l'appui
+// a COMMENCÉ hors de la fenêtre. Sur téléphone, le clavier qui se referme
+// décale la mise en page entre l'appui et le relâchement : le « click » finit
+// sur le fond et fermait la fenêtre (photo + légende perdues dans Asrar Chat,
+// 30/12/2026).
+export default function Modal({ children, className = '', label = undefined, labelledBy = undefined, onClose = undefined, open = true, role = 'dialog', persistent = false, backdropClose = true }) {
   const ref = useRef(null);
+  const pressedBackdrop = useRef(false);
   const close = useRef(onClose); close.current = onClose;
   useEffect(() => {
     if (!open || !ref.current) return undefined;
@@ -18,7 +24,14 @@ export default function Modal({ children, className = '', label = undefined, lab
     if (!locks++) { previousOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden'; }
     node.showModal();
     let active = true;
-    const reopen = () => { if (active && persistent && node.isConnected && !node.open) node.showModal(); };
+    // Fermeture imposée par le navigateur (bouton retour d'Android au second
+    // appui, sans « cancel ») : fenêtre obligatoire ou sans onClose → rouverte ;
+    // sinon le composant est prévenu (au lieu de rester monté mais invisible).
+    const reopen = () => {
+      if (!active || !node.isConnected || node.open) return;
+      if (persistent || !close.current) node.showModal();
+      else close.current();
+    };
     node.addEventListener('close', reopen);
     return () => {
       active = false;
@@ -44,7 +57,12 @@ export default function Modal({ children, className = '', label = undefined, lab
       else if (!event.shiftKey && (document.activeElement === last || document.activeElement === node)) { event.preventDefault(); first.focus(); }
     }}
     onCancel={(event) => { event.preventDefault(); close.current?.(); }}
-    onClick={(event) => { if (event.target === event.currentTarget) close.current?.(); }}>
+    onPointerDown={(event) => { pressedBackdrop.current = event.target === event.currentTarget; }}
+    onClick={(event) => {
+      const fromBackdrop = pressedBackdrop.current;
+      pressedBackdrop.current = false;
+      if (backdropClose && fromBackdrop && event.target === event.currentTarget) close.current?.();
+    }}>
     {children}
   </dialog>;
 }
