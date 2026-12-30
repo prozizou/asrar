@@ -12,3 +12,11 @@ describe('Volume des exports Al-Qalam', () => {
     expect(() => checkExportBudget([{ unitText: 'م', totalMultiplier: 1.5 }])).toThrow(/répétitions/);
   });
 });
+
+describe('Export PDF Al-Qalam sans texte', () => {
+  it('refuse proprement (code EXPORT_EMPTY, message lisible) au lieu d’une erreur JavaScript', async () => {
+    const { generatePdf } = await import('../lib/alqalam');
+    await expect(generatePdf({ useOuv: false, useFerm: false, blocks: [{ texte: '', totalMultiplier: 1 }] }))
+      .rejects.toMatchObject({ code: 'EXPORT_EMPTY', message: expect.stringMatching(/Aucun texte/) });
+  });
+});

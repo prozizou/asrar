@@ -711,6 +711,11 @@ export default function AlQalamPage() {
       ? accumulatedBlocks
       : [{ texte: formaterTexteIntercale(baseText, intercalatedPhrase), totalMultiplier, isRasmMode }];
 
+  // Refus attendus (document vide, trop volumineux) : message clair pour
+  // l'utilisateur, et pas d'« Erreur JavaScript » dans les diagnostics
+  // (diagnostic du 30/12/2026 : export PDF en échec au bout de 44 ms).
+  const exportRefusal = (e: unknown) => e instanceof Error && ['EXPORT_TOO_LARGE', 'EXPORT_EMPTY'].includes((e as any).code);
+
   const triggerDocx = async (useOuv: boolean, useFerm: boolean) => {
     setPopupOpen(false);
     setProgress({ pct: 0, text: 'Préparation...' });
@@ -727,8 +732,8 @@ export default function AlQalamPage() {
       });
       showToast('Document Word généré (compatible WPS Office).', 'info');
     } catch (e) {
-      taskError = e;
-      showToast(e instanceof Error && (e as any).code === 'EXPORT_TOO_LARGE' ? e.message : 'Échec de la génération Word.', 'error');
+      taskError = exportRefusal(e) ? null : e;
+      showToast(exportRefusal(e) ? (e as Error).message : 'Échec de la génération Word.', 'error');
     } finally {
       finishTask(taskError);
       setProgress(null);
@@ -754,8 +759,8 @@ export default function AlQalamPage() {
         7000
       );
     } catch (e) {
-      taskError = e;
-      showToast(e instanceof Error && (e as any).code === 'EXPORT_TOO_LARGE' ? e.message : 'Échec de la préparation du PDF.', 'error');
+      taskError = exportRefusal(e) ? null : e;
+      showToast(exportRefusal(e) ? (e as Error).message : 'Échec de la préparation du PDF.', 'error');
     } finally {
       finishTask(taskError);
       setProgress(null);
