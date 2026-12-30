@@ -241,6 +241,12 @@ test('photo convertie en WebP réduit avant l’envoi', async ({ browser, login 
   expect(await page.evaluate(() => (window as any).__sent || null)).toBeNull();
   await page.screenshot({ path: test.info().outputPath('features-confirmation-photo.png') });
   await confirm.getByLabel(/Légende/).fill('Belle lumière');
+  // Toucher le fond (ex. pour fermer le clavier) ou « retour » ne fait pas
+  // perdre la photo et sa légende (retour utilisateurs du 30/12/2026).
+  await page.mouse.click(8, 8);
+  await page.keyboard.press('Escape');
+  await expect(confirm).toBeVisible();
+  await expect(confirm.getByLabel(/Légende/)).toHaveValue('Belle lumière');
   await confirm.getByRole('button', { name: 'Envoyer' }).click();
   await expect(confirm).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => (window as any).__sent || null), { timeout: 20_000 }).not.toBeNull();
@@ -249,6 +255,12 @@ test('photo convertie en WebP réduit avant l’envoi', async ({ browser, login 
   expect([sent!.w, sent!.h]).toEqual([2048, 1365]);
   expect(sent!.size).toBeLessThan(png.length / 2);
   console.log(`photo : PNG ${Math.round(png.length / 1024)} Ko → WebP ${Math.round(sent!.size / 1024)} Ko`);
+  // La photo et sa légende restent affichées une fois l'envoi confirmé.
+  const bubble = room.locator('.ac-msg.mine:not(.pending)').filter({ hasText: 'Belle lumière' });
+  await expect(bubble).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(6000);
+  await expect(bubble).toBeVisible();
+  await page.screenshot({ path: '/tmp/claude-0/s/882462427185/scratchpad/photo-legende.png' });
   await context.close();
 });
 

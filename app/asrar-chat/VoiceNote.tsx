@@ -13,7 +13,8 @@
 // détecté), conservé en mémoire, puis lu localement ; lien stabilisé par
 // ChatRoom (keepMediaUrls) et renouvelé sur échec (onStale).
 import { useEffect, useRef, useState } from 'react';
-import { Play, Pause, Loader2, RotateCw } from 'lucide-react';
+import { Play, Pause, Loader2, RotateCw, Mic } from 'lucide-react';
+import { Avatar } from './ui';
 import { formatClock, pseudoPeaks, peaksFromSamples } from '@/lib/asrarChat/conversation';
 import { readMedia, saveMedia, forgetMedia } from '@/lib/asrarChat/mediaStore';
 
@@ -150,8 +151,8 @@ async function analyse(blob: Blob) {
 
 type Status = 'idle' | 'loading' | 'ready' | 'playing' | 'error';
 
-export default function VoiceNote({ id, media, mine, onStale }: {
-  id: string; media: any; mine?: boolean; onStale?: (url: string) => Promise<void> | void;
+export default function VoiceNote({ id, media, mine, author, onStale }: {
+  id: string; media: any; mine?: boolean; author?: any; onStale?: (url: string) => Promise<void> | void;
 }) {
   const hit = cache.get(id);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -382,13 +383,26 @@ export default function VoiceNote({ id, media, mine, onStale }: {
 
   const label = status === 'playing' ? 'Mettre en pause' : status === 'error' ? 'Réessayer' : status === 'loading' ? 'Annuler le téléchargement' : 'Lire le message vocal';
   const shown = drag !== null || status === 'playing' || time > 0 ? pos : known;
+  // Présentation WhatsApp : photo de l'expéditeur (pastille micro) côté
+  // extérieur — à gauche pour mes vocaux, à droite pour les autres —,
+  // remplacée par la vitesse de lecture pendant l'écoute ; durée sous l'onde,
+  // l'heure du message sur la même ligne (à droite, posée par la bulle).
+  const speed = status === 'playing' || rate !== 1;
+  const side = (
+    <span className="ac-voice-side">
+      {speed
+        ? <button type="button" className="ac-voice-rate" onClick={cycleRate} aria-label={`Vitesse de lecture ${rate}×`}>{String(rate).replace('.', ',')}×</button>
+        : <><Avatar name={author?.displayName} photo={author?.photo} seed={author?.uid} size={44} /><Mic size={16} className="ac-voice-mic" aria-hidden="true" /></>}
+    </span>
+  );
   return (
     <div ref={rootRef} className={'ac-voice' + (mine ? ' mine' : '') + (status === 'error' ? ' error' : '')} dir="ltr">
+      {mine && side}
       <button type="button" className="ac-voice-btn" aria-label={label} onClick={toggle}>
-        {status === 'loading' ? <Loader2 size={22} className="ac-spin" aria-hidden="true" />
-          : status === 'playing' ? <Pause size={22} fill="currentColor" aria-hidden="true" />
-          : status === 'error' ? <RotateCw size={21} aria-hidden="true" />
-          : <Play size={22} fill="currentColor" aria-hidden="true" />}
+        {status === 'loading' ? <Loader2 size={26} className="ac-spin" aria-hidden="true" />
+          : status === 'playing' ? <Pause size={28} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+          : status === 'error' ? <RotateCw size={24} aria-hidden="true" />
+          : <Play size={30} fill="currentColor" strokeWidth={0} aria-hidden="true" />}
       </button>
       <div className="ac-voice-main">
         <div className={'ac-voice-wave' + (drag !== null ? ' scrubbing' : '')} role="slider" tabIndex={0}
@@ -406,17 +420,16 @@ export default function VoiceNote({ id, media, mine, onStale }: {
           {peaks.map((p, i) => (
             <span key={i} className={(i + 0.5) / peaks.length <= frac ? 'on' : ''} style={{ height: `${Math.round(p * 100)}%` }} />
           ))}
-          {(drag !== null || status === 'playing' || time > 0) && <i className="ac-voice-knob" style={{ left: `${frac * 100}%` }} aria-hidden="true" />}
+          <i className="ac-voice-knob" style={{ left: `${frac * 100}%` }} aria-hidden="true" />
+        </div>
+        <div className="ac-voice-sub" aria-live="polite">
+          <span className="ac-voice-time">{known || time ? formatClock(shown) : '–:––'}</span>
+          {status === 'error' ? <span className="ac-voice-err">{error}</span>
+            : status === 'loading' ? <span className="ac-voice-load">{pct !== null && pct > 0 ? `Téléchargement ${pct} %` : 'Chargement…'}</span>
+            : null}
         </div>
       </div>
-      <span className="ac-voice-time">{known || time ? formatClock(shown) : '–:––'}</span>
-      {(status === 'error' || status === 'loading' || status === 'playing' || rate !== 1) && (
-        <div className="ac-voice-info" aria-live="polite">
-          {status === 'error' ? <span className="ac-voice-err">{error}</span>
-            : status === 'loading' ? <span>{pct !== null && pct > 0 ? `Téléchargement ${pct} %` : 'Chargement…'}</span>
-            : <button type="button" className="ac-voice-rate" onClick={cycleRate} aria-label={`Vitesse de lecture ${rate}×`}>{String(rate).replace('.', ',')}×</button>}
-        </div>
-      )}
+      {!mine && side}
       <audio ref={audioRef} preload="none" hidden
         onPlay={() => setStatus('playing')}
         onPause={() => setStatus((s) => (s === 'playing' ? 'ready' : s))}

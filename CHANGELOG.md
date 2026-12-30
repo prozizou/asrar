@@ -1,3 +1,26 @@
+## SW v47.86 — Asrar Chat : messages vocaux compacts, comme WhatsApp
+
+- Bulle de vocal environ 35 % moins haute :
+  - photo de l'expéditeur avec pastille micro (à gauche pour mes vocaux, à droite pour les autres) ;
+  - bouton lecture sans gros rond orange ;
+  - forme d'onde plus fine, avec le point de lecture toujours visible ;
+  - durée sous l'onde, à gauche ; heure et coches sur la même ligne, à droite.
+- Pendant l'écoute, la vitesse (1× / 1,5× / 2×) remplace la photo, comme sur WhatsApp.
+- Téléchargement et erreurs affichés à côté de la durée.
+
+## SW v47.85 — Asrar Chat : la photo et sa légende ne disparaissent plus avant l'envoi
+
+- Retour utilisateurs du 30/12/2026 : une photo avec légende disparaissait au moment d'envoyer.
+- Cause : sur téléphone, le clavier ouvert pour la légende poussait « Envoyer » hors de l'écran. Toucher le fond pour fermer le clavier, ou appuyer sur « retour », fermait la fenêtre d'envoi. Quand le clavier se refermait pendant l'appui, celui-ci finissait aussi sur le fond.
+- Fenêtre d'envoi d'un fichier (`AttachConfirm`) :
+  - jamais fermée par un appui sur le fond ;
+  - le bouton retour ne la ferme plus une fois une légende saisie (seuls « Fermer » et « Annuler ») ;
+  - boutons « Annuler / Envoyer » toujours visibles ;
+  - aperçu réduit quand le clavier est ouvert.
+- `components/Modal.js` :
+  - un appui sur le fond ne ferme une fenêtre que s'il a commencé sur le fond ;
+  - une fermeture imposée par le navigateur prévient le composant au lieu de le laisser invisible.
+
 ## SW v47.84 — Diagnostics : mesure réseau précise (Resource Timing)
 
 - Contexte : le diagnostic du 29/12/2026 montrait un serveur qui répond en 30 à 100 ms (Server-Timing), mais une attente de 1 à 5,6 s côté membre.
