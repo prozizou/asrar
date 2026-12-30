@@ -246,7 +246,9 @@ export default function ChatRoom({ cid, thread, replyMid, onClose }: { cid: stri
     }
     if (conv.type === 'dm') return conv.blockedMe ? '' : presence(online?.peerLastSeenAt || conv.peer?.lastSeenAt || 0);
     const members = `${conv.membersCount} ${conv.type === 'channel' ? 'abonné' : 'membre'}${conv.membersCount > 1 ? 's' : ''}`;
-    return online && online.count > 0 ? `${members} · ${online.count} en ligne` : members;
+    // Autres membres en ligne (sans soi), comme dans la liste des discussions.
+    const others = online ? Math.max(0, online.count - (conv.role ? 1 : 0)) : 0;
+    return others > 0 ? `${members} · ${others} en ligne` : members;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `now` rafraîchit la présence
   }, [conv, typing, authors, now, online]);
 
@@ -847,7 +849,7 @@ function MembersSheet({ conv, onClose, onChanged }: any) {
             <li key={u.uid} className="ac-member">
               <button type="button" className="ac-row" onClick={() => openProfile(u.uid)}>
                 <span className="ac-avatar-wrap"><Avatar name={u.displayName} photo={u.photo} seed={u.uid} size={38} />{u.online && <span className="ac-online-dot on-avatar" aria-label="En ligne" />}</span>
-                <span className="ac-row-main"><span className="ac-row-title">{u.displayName}{u.uid === me.uid ? ' (vous)' : ''}</span><span className="ac-row-sub">@{u.handle}{ROLE[u.role] ? ' · ' + ROLE[u.role] : ''}{u.online ? ' · en ligne' : ''}</span></span>
+                <span className="ac-row-main"><span className="ac-row-title">{u.displayName}{u.uid === me.uid ? ' (vous)' : ''}</span><span className="ac-row-sub">@{u.handle}{ROLE[u.role] ? ' · ' + ROLE[u.role] : ''}{u.uid !== me.uid && u.lastSeenAt ? <> · <span className={'ac-seen' + (u.online ? ' on' : '')}>{presence(u.lastSeenAt)}</span></> : null}</span></span>
               </button>
               {u.uid !== me.uid && u.role !== 'owner' && (
                 <span className="ac-member-actions">

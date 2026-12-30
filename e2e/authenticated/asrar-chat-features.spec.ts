@@ -37,7 +37,7 @@ test('en ligne, sondage, stickers, envoi confirmé, commentaires et suppression'
   await expect(room.getByText('Bienvenue à tous')).toBeVisible();
 
   // Présence : nombre dans l'en-tête, liste dans le menu.
-  await expect(room.getByText(/2 membres · 2 en ligne/)).toBeVisible();
+  await expect(room.getByText(/2 membres · 1 en ligne/)).toBeVisible(); // l'autre membre (sans soi)
   await room.getByRole('button', { name: 'Options de la discussion' }).click();
   await room.getByRole('menuitem', { name: /En ligne · 2/ }).click();
   const onlineSheet = page.getByRole('dialog', { name: 'En ligne · 2' });

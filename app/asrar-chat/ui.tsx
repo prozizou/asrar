@@ -6,6 +6,7 @@ import {
   Lock, Loader2, AlertCircle, RefreshCw, FileText, Image as ImageIcon, Video, Music, Briefcase, Newspaper, Images,
   Star, BadgeCheck, X,
 } from 'lucide-react';
+import { lastSeenLabel } from '@/lib/asrarChat/presence';
 import ModalUntyped from '@/components/Modal';
 import { fcfa, POST_KIND_LABELS } from '@/lib/asrarChat/logic';
 import { linkParts, internalPath } from '@/lib/asrarChat/links';
@@ -52,12 +53,9 @@ export function timeShort(at: number) {
 export function dateTime(at: number) {
   return at ? new Date(at).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }) : '';
 }
+/** « en ligne », « vu il y a 5 min », « vu aujourd’hui à 14:05 »… (lib/asrarChat/presence.js) */
 export function presence(lastSeenAt: number) {
-  if (!lastSeenAt) return '';
-  const min = (Date.now() - lastSeenAt) / 60000;
-  if (min < 2.5) return 'en ligne';
-  if (min < 60) return `vu il y a ${Math.round(min)} min`;
-  return 'vu ' + timeShort(lastSeenAt);
+  return lastSeenLabel(lastSeenAt);
 }
 export function bytes(n: number) {
   if (!n) return '';

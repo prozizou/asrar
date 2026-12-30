@@ -517,6 +517,24 @@ describe('Asrar Chat : présence, sondages, commentaires, stickers', () => {
     expect(sub.members).toBeUndefined();
   });
 
+  it('liste des discussions : membres en ligne des groupes, présence du correspondant', async () => {
+    const db = await setup();
+    const cid = await group(db);
+    const dm = (await ok(db, U.buyer, 'conv.dm', { handle: 'vendeur' })).id;
+    await ok(db, U.buyer, 'msg.send', { cid: dm, text: 'Salam' });
+    const now = Date.now();
+    await db.ref('ac_presence').update({ [U.buyer.uid]: now - 30_000, [U.other.uid]: now - 10 * 60_000 });
+    const { convs } = await ok(db, U.seller, 'conv.list');
+    // Groupe : les autres membres en ligne (pas soi-même).
+    expect(convs.find((c) => c.id === cid).online).toBe(1);
+    const row = convs.find((c) => c.id === dm);
+    expect(row.online).toBeUndefined();
+    expect(row.peer.lastSeenAt).toBe(now - 30_000);
+    // Bloqué par le correspondant : sa présence est cachée.
+    await ok(db, U.buyer, 'block.set', { uid: U.seller.uid, blocked: true });
+    expect((await ok(db, U.seller, 'conv.list')).convs.find((c) => c.id === dm).peer.lastSeenAt).toBe(0);
+  });
+
   it('sondage : échéance, un vote par membre, choix unique ou multiple, clos à la date', async () => {
     const db = await setup();
     const cid = await group(db);
