@@ -1,3 +1,13 @@
+## SW v47.90 — Asrar Chat : « écrit… » dans la liste des discussions
+
+- Liste des discussions : le dernier message est remplacé en direct par « écrit… » (en vert) pendant que le correspondant écrit.
+- Groupes : « Awa écrit… » ou « 2 personnes écrivent… ».
+- L'indicateur disparaît 6 s après la dernière frappe ; l'aperçu du dernier message revient.
+- Fonctionnement :
+  - écoute du signal temps réel `ac_typing/{cid}` (sans contenu, lisible par les seuls membres) des 40 discussions les plus récentes, hors chaînes ;
+  - nom de qui écrit lu une fois par personne.
+- `lib/asrarChat/live.js` : `freshTyping`, `typingLabel`, `subscribeTypingRaw`.
+
 ## SW v47.89 — Asrar Chat : présence dans la liste des discussions et des membres
 
 - Discussions privées, dans la liste :

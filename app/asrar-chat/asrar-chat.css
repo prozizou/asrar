@@ -718,3 +718,5 @@ video.ac-thread-media { width: 100%; max-height: 38vh; background: #000; }
 .ac-row-presence .ac-online-dot { width: 7px; height: 7px; }
 .ac-row .ac-avatar-wrap .ac-online-dot.on-avatar { right: 1px; bottom: 1px; }
 .ac-seen.on { color: #22c55e; font-weight: 600; }
+/* « écrit… » dans la liste des discussions. */
+.ac-row-sub.typing { color: #22c55e; font-weight: 600; font-style: italic; }

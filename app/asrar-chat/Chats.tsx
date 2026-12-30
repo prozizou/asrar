@@ -1,12 +1,12 @@
 'use client';
 // Onglet « Discussions » : liste (non-lus, dernier message), recherche
 // globale (comptes, groupes/chaînes publics, publications) et création.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Search, Users, Megaphone, UserPlus, Link2, MessagesSquare, Lock, Globe, BellOff, X, Gift, Share2 } from 'lucide-react';
 import { REFERRAL_REWARD_EVERY, REFERRAL_REWARD_DAYS, isOnline } from '@/lib/asrarChat/logic';
 import { lastSeenLabel } from '@/lib/asrarChat/presence';
 import { ac } from '@/lib/asrarChat/client';
-import { subscribeInbox } from '@/lib/asrarChat/live';
+import { subscribeInbox, subscribeTypingRaw, freshTyping, typingLabel } from '@/lib/asrarChat/live';
 import { startVisiblePolling } from '@/lib/visiblePolling';
 import { useAc } from './context';
 import { Avatar, Loading, ErrorState, Empty, Sheet, timeShort, PostCard } from './ui';
@@ -71,6 +71,7 @@ export default function Chats() {
   }, []);
   useEffect(() => startVisiblePolling(load, 30000), [load]);
   useEffect(() => subscribeInbox(me.uid, load), [me.uid, load]);
+  const typing = useInboxTyping(convs, me.uid);
 
   return (
     <section className="ac-tab" aria-label="Discussions">
@@ -117,7 +118,9 @@ export default function Chats() {
                     <span className={'ac-row-time' + (c.unread ? ' unread' : '')}>{timeShort(c.lastAt)}</span>
                   </span>
                   <span className="ac-row-bottom">
-                    <span className="ac-row-sub">{c.blocked ? 'Compte bloqué' : c.lastPreview || (c.type === 'dm' ? 'Nouvelle discussion' : `${c.membersCount} membre${c.membersCount > 1 ? 's' : ''}`)}</span>
+                    {typing[c.id] && !c.blocked
+                      ? <span className="ac-row-sub typing" aria-live="polite">{typing[c.id]}</span>
+                      : <span className="ac-row-sub">{c.blocked ? 'Compte bloqué' : c.lastPreview || (c.type === 'dm' ? 'Nouvelle discussion' : `${c.membersCount} membre${c.membersCount > 1 ? 's' : ''}`)}</span>}
                     {c.muted && <BellOff size={14} aria-label="Notifications coupées" />}
                     {c.unread > 0 && <span className="ac-badge" aria-label={`${c.unread} non lus`}>{c.unread > 99 ? '99+' : c.unread}</span>}
                   </span>
@@ -295,4 +298,47 @@ function RowPresence({ c }: { c: any }) {
   }
   if (!(c.online > 0)) return null;
   return <span className="ac-row-presence on" aria-label={`${c.online} membre${c.online > 1 ? 's' : ''} en ligne`}><span className="ac-online-dot" aria-hidden="true" />{c.online} en ligne</span>;
+}
+
+// ── « écrit… » dans la liste ──────────────────────────────────────────────
+// Écoute ac_typing/{cid} des discussions les plus récentes (signal sans
+// contenu, lisible par les seuls membres), et fait expirer l'indicateur à
+// l'écran 6 s après le dernier signal. Groupes : nom de qui écrit.
+const TYPING_WATCH = 40;
+const names = new Map<string, Promise<string>>();
+function nameOf(uid: string) {
+  if (!names.has(uid)) names.set(uid, ac('profile.get', { uid }).then((r: any) => r.profile?.displayName || r.profile?.handle || '').catch(() => ''));
+  return names.get(uid)!;
+}
+
+function useInboxTyping(convs: any[] | null, selfUid: string): Record<string, string> {
+  const ids = useMemo(() => (convs || []).filter((c) => c.type !== 'channel' && c.role)
+    .sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0)).slice(0, TYPING_WATCH).map((c) => c.id + (c.type === 'dm' ? ':dm' : '')).join(','), [convs]);
+  const [raw, setRaw] = useState<Record<string, Record<string, number> | null>>({});
+  const [who, setWho] = useState<Record<string, string>>({});
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!ids) return undefined;
+    const stops = ids.split(',').map((entry) => {
+      const cid = entry.replace(/:dm$/, '');
+      return subscribeTypingRaw(cid, (value: Record<string, number> | null) => { setNow(Date.now()); setRaw((r) => ({ ...r, [cid]: value })); });
+    });
+    return () => stops.forEach((stop) => stop());
+  }, [ids]);
+  // Expiration : relu chaque seconde tant qu'un indicateur est affiché.
+  const active = Object.entries(raw).some(([, v]) => freshTyping(v, selfUid, now).length > 0);
+  useEffect(() => {
+    if (!active) return undefined;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [active]);
+  const isDm = useMemo(() => new Set(ids.split(',').filter((e) => e.endsWith(':dm')).map((e) => e.slice(0, -3))), [ids]);
+  const current = Object.entries(raw).map(([cid, value]) => [cid, freshTyping(value, selfUid, now)] as const).filter(([, uids]) => uids.length > 0);
+  // Noms des membres qui écrivent dans un groupe (lus une fois par personne).
+  const missing = current.filter(([cid]) => !isDm.has(cid)).flatMap(([, uids]) => uids).filter((u) => !(u in who)).join(',');
+  useEffect(() => {
+    if (!missing) return;
+    missing.split(',').forEach((u) => nameOf(u).then((n) => setWho((w) => (u in w ? w : { ...w, [u]: n }))));
+  }, [missing]);
+  return Object.fromEntries(current.map(([cid, uids]) => [cid, typingLabel(uids.map((u) => who[u] || ''), isDm.has(cid))]));
 }
