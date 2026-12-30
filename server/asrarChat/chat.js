@@ -85,6 +85,39 @@ async function unreadCount(db, cid, m) {
   return n;
 }
 
+// Liste des discussions : membres en ligne de chaque groupe (comptés si le
+// groupe a au plus LIST_ONLINE_MAX membres, et au plus LIST_PRESENCE_BUDGET
+// présences lues par appel ; une même personne n'est lue qu'une fois).
+const LIST_ONLINE_MAX = 500;
+const LIST_PRESENCE_BUDGET = 2000;
+
+function presenceReader(db) {
+  const memo = new Map();
+  let budget = LIST_PRESENCE_BUDGET;
+  return {
+    /** Dernière présence (ms) ; null si le budget est épuisé. */
+    seen(uid) {
+      if (!memo.has(uid)) {
+        if (budget <= 0) return Promise.resolve(null);
+        budget--;
+        memo.set(uid, read(db, "ac_presence/" + uid).then((at) => Number(at) || 0).catch(() => 0));
+      }
+      return memo.get(uid);
+    },
+    left: () => budget,
+  };
+}
+
+/** Autres membres en ligne d'un groupe (null : non compté). */
+async function groupOnline(db, presence, cid, c, selfUid) {
+  if (c.type !== "group" || (Number(c.membersCount) || 0) > LIST_ONLINE_MAX) return null;
+  const uids = Object.keys((await read(db, `${P.members}/${cid}`)) || {}).filter((u) => u !== selfUid).slice(0, LIST_ONLINE_MAX);
+  if (uids.length > presence.left()) return null;
+  const now = Date.now();
+  const seen = await Promise.all(uids.map((u) => presence.seen(u)));
+  return seen.filter((at) => at && isOnline(at, now)).length;
+}
+
 // ── Liste et ouverture ─────────────────────────────────────────────────────
 async function listConvs(db, user) {
   // Lectures indépendantes en parallèle : chaque aller-retour RTDB coûte ~100 ms+.
@@ -95,20 +128,25 @@ async function listConvs(db, user) {
   ]);
   const index = indexVal || {};
   const blocked = blockedVal || {};
+  const presence = presenceReader(db);
   const rows = await Promise.all(Object.keys(index).filter(isValidKey).map(async (cid) => {
     const [c, m] = await Promise.all([read(db, P.convs + "/" + cid), membership(db, cid, user.uid)]);
     if (!c || c.removed || !m) return null;
     const other = c.type === "dm" ? (c.dmUids || []).find((u) => u !== user.uid) : null;
-    const [unread, profile, seenAt] = await Promise.all([
+    const [unread, profile, seenAt, blockedMe, online] = await Promise.all([
       unreadCount(db, cid, { ...m, uid: user.uid }),
       other ? getProfile(db, other) : null,
-      other ? read(db, "ac_presence/" + other) : null,
+      other ? presence.seen(other) : null,
+      other ? isBlocked(db, other, user.uid) : false,
+      other ? null : groupOnline(db, presence, cid, c, user.uid),
     ]);
     const extra = { unread };
+    if (online != null) extra.online = online;
     if (c.type === "dm") {
       const p = other ? publicProfile(other, profile) : null;
       if (!p) return null;
-      extra.peer = { ...p, lastSeenAt: Number(seenAt) || 0 };
+      // Présence cachée à qui a été bloqué (comme dans la discussion).
+      extra.peer = { ...p, lastSeenAt: blockedMe ? 0 : Number(seenAt) || 0 };
       extra.blocked = !!blocked[other];
       return convSummary(cid, { ...c, title: p.displayName, photo: p.photo }, m, extra);
     }

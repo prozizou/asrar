@@ -3,7 +3,8 @@
 // globale (comptes, groupes/chaînes publics, publications) et création.
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, Search, Users, Megaphone, UserPlus, Link2, MessagesSquare, Lock, Globe, BellOff, X, Gift, Share2 } from 'lucide-react';
-import { REFERRAL_REWARD_EVERY, REFERRAL_REWARD_DAYS } from '@/lib/asrarChat/logic';
+import { REFERRAL_REWARD_EVERY, REFERRAL_REWARD_DAYS, isOnline } from '@/lib/asrarChat/logic';
+import { lastSeenLabel } from '@/lib/asrarChat/presence';
 import { ac } from '@/lib/asrarChat/client';
 import { subscribeInbox } from '@/lib/asrarChat/live';
 import { startVisiblePolling } from '@/lib/visiblePolling';
@@ -101,7 +102,10 @@ export default function Chats() {
           {shown.map((c) => (
             <li key={c.id}>
               <button type="button" className="ac-row" onClick={() => openChat(c.id)}>
-                <Avatar name={c.title} photo={c.photo} seed={c.id} />
+                <span className="ac-avatar-wrap">
+                  <Avatar name={c.title} photo={c.photo} seed={c.id} />
+                  {isOnline(peerSeen(c), Date.now()) && <span className="ac-online-dot on-avatar" aria-hidden="true" />}
+                </span>
                 <span className="ac-row-main">
                   <span className="ac-row-top">
                     <span className="ac-row-title">
@@ -109,6 +113,7 @@ export default function Chats() {
                       {c.type === 'group' && <Users size={14} aria-label="Groupe" />}
                       {c.title}
                     </span>
+                    <RowPresence c={c} />
                     <span className={'ac-row-time' + (c.unread ? ' unread' : '')}>{timeShort(c.lastAt)}</span>
                   </span>
                   <span className="ac-row-bottom">
@@ -275,4 +280,19 @@ function JoinByLink({ onClose }: { onClose: () => void }) {
       </form>
     </Sheet>
   );
+}
+
+// Présence dans la liste : « en ligne » / « il y a 5 min » / « hier »… pour
+// une discussion privée, « 3 en ligne » pour un groupe (autres membres).
+const peerSeen = (c: any): number => (c.type === 'dm' && !c.blocked ? Number(c.peer?.lastSeenAt) || 0 : 0);
+function RowPresence({ c }: { c: any }) {
+  if (c.type === 'dm') {
+    const at = peerSeen(c);
+    if (!at) return null;
+    const on = isOnline(at, Date.now());
+    const label = lastSeenLabel(at, Date.now(), true);
+    return <span className={'ac-row-presence' + (on ? ' on' : '')} title={lastSeenLabel(at)} aria-label={on ? 'En ligne' : lastSeenLabel(at)}>{label}</span>;
+  }
+  if (!(c.online > 0)) return null;
+  return <span className="ac-row-presence on" aria-label={`${c.online} membre${c.online > 1 ? 's' : ''} en ligne`}><span className="ac-online-dot" aria-hidden="true" />{c.online} en ligne</span>;
 }

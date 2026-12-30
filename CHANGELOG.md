@@ -1,3 +1,16 @@
+## SW v47.89 — Asrar Chat : présence dans la liste des discussions et des membres
+
+- Discussions privées, dans la liste :
+  - point vert sur la photo quand le correspondant est en ligne ;
+  - « en ligne » (vert), ou la dernière fois en ligne : « il y a 12 min », « à 14:05 », « hier », « sam. », « 16 déc. ».
+- Groupes, dans la liste : « ● 3 en ligne », c'est-à-dire les autres membres en ligne (sans soi).
+- Membres d'un groupe : « en ligne » ou « vu il y a 12 min », « vu hier à 18:30 », « vu le 16 déc. »…
+- En-tête d'un groupe : nombre des autres membres en ligne, comme dans la liste.
+- Dernière présence plus précise partout (`lib/asrarChat/presence.js`) : « vu aujourd'hui à 14:05 », « vu hier à 23:50 ».
+- Serveur (`conv.list`) :
+  - un compte qui vous a bloqué ne montre pas sa présence ;
+  - comptage limité aux groupes de 500 membres au plus, et à 2000 présences lues par appel.
+
 ## SW v47.88 — Asrar Chat : vocal partagé en MP3, lisible sur WhatsApp et les réseaux
 
 - Retour du 30/12/2026 : un vocal partagé arrivait sur WhatsApp comme fichier « BIN » illisible (`Vocal ASRAR PRO.weba`, WebM/Opus).
