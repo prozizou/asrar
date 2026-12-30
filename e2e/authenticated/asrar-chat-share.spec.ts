@@ -22,7 +22,15 @@ test('partager un vocal et un texte sur les réseaux, avec le lien vers ASRAR PR
   await page.addInitScript(() => {
     (navigator as any).canShare = (d: any) => !!d;
     (navigator as any).share = async (d: any) => {
-      (window as any).__shared = { text: d.text, files: (d.files || []).map((f: File) => ({ name: f.name, type: f.type, size: f.size })) };
+      const files = d.files || [];
+      // Le fichier partagé est-il lisible ? Décodé comme le ferait un lecteur.
+      let duration = 0, head = '';
+      if (files[0]) {
+        const bytes = await files[0].arrayBuffer();
+        head = [...new Uint8Array(bytes.slice(0, 2))].map((b) => b.toString(16)).join(' ');
+        try { duration = (await new AudioContext().decodeAudioData(bytes.slice(0))).duration; } catch {}
+      }
+      (window as any).__shared = { text: d.text, files: files.map((f: File) => ({ name: f.name, type: f.type })), head, duration, size: files[0]?.size || 0 };
     };
   });
   await login('basic', page);
@@ -37,14 +45,19 @@ test('partager un vocal et un texte sur les réseaux, avec le lien vers ASRAR PR
   await page.getByRole('dialog', { name: 'Message' }).getByRole('button', { name: /Partager/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Partager hors d’ASRAR PRO' });
   await expect(sheet).toContainText('Message vocal partagé depuis ASRAR PRO');
-  await expect(sheet).toContainText('Le fichier est joint');
+  // Vocal WebM converti en MP3 : lisible sur WhatsApp, Facebook… (retour du 30/12/2026).
+  await expect(sheet).toContainText('Le vocal est joint en MP3', { timeout: 15_000 });
   await expect(sheet.locator('code')).toContainText('/asrar-chat?join=');
   await expect(sheet.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', /api\.whatsapp\.com\/send\?text=.*join%3D/);
   await page.screenshot({ path: test.info().outputPath('partage-vocal.png') });
   await sheet.getByRole('button', { name: 'Partager…' }).click();
   await expect(sheet).toHaveCount(0);
   const voice = await page.evaluate(() => (window as any).__shared);
-  expect(voice.files).toEqual([{ name: 'Vocal ASRAR PRO.weba', type: 'audio/webm', size: VOICE.length }]);
+  expect(voice.files).toEqual([{ name: 'Vocal ASRAR PRO.mp3', type: 'audio/mpeg' }]);
+  expect(voice.head).toMatch(/^ff f[23ab]$/); // trame MPEG
+  expect(voice.duration).toBeGreaterThan(3.5);
+  expect(voice.duration).toBeLessThan(4.6);
+  console.log(`vocal partagé : WebM ${Math.round(VOICE.length / 1024)} Ko → MP3 ${Math.round(voice.size / 1024)} Ko, ${voice.duration.toFixed(2)} s`);
   expect(voice.text).toMatch(/^🎙️ Message vocal partagé depuis ASRAR PRO\n\n👉 Rejoignez « Cercle du partage » sur ASRAR PRO : http.*\/asrar-chat\?join=[\w-]+&par=\w+$/);
 
   // Texte : texte + lien, sans fichier ; le partage est compté pour le parrainage.

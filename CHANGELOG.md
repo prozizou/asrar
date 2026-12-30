@@ -1,3 +1,14 @@
+## SW v47.88 — Asrar Chat : vocal partagé en MP3, lisible sur WhatsApp et les réseaux
+
+- Retour du 30/12/2026 : un vocal partagé arrivait sur WhatsApp comme fichier « BIN » illisible (`Vocal ASRAR PRO.weba`, WebM/Opus).
+- Le vocal est maintenant converti en MP3 sur le téléphone avant le partage :
+  - mono, 22 kHz, 64 kbit/s, environ 0,5 Mo par minute ;
+  - progression affichée (« Conversion du vocal en MP3… 40 % ») ;
+  - bibliothèque `@breezystack/lamejs`, chargée seulement au partage d'un vocal.
+- Les photos WebP sont jointes en JPEG.
+- Conversion impossible sur l'appareil : aucun fichier illisible n'est joint, le lien permet d'écouter le vocal dans ASRAR PRO.
+- Texte : « Rejoignez le groupe « ASRAR PRO » » au lieu de « Rejoignez « ASRAR PRO » sur ASRAR PRO ».
+
 ## SW v47.87 — Asrar Chat : vitesse des vocaux retenue, partage des messages sur les réseaux sociaux
 
 - Vitesse de lecture des vocaux, comme WhatsApp :

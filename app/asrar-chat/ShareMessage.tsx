@@ -11,7 +11,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, FileText, Image as ImageIcon, Loader2, Mic, Share2, Video } from 'lucide-react';
 import { ac } from '@/lib/asrarChat/client';
 import { link as referralLink } from '@/lib/share';
-import { readMedia } from '@/lib/asrarChat/mediaStore';
+import { readMedia, mediaMime } from '@/lib/asrarChat/mediaStore';
+import { audioToMp3, imageToJpeg, needsJpeg } from '@/lib/asrarChat/shareFile';
 import { socialShareLinks } from '@/lib/socialShare';
 import { shareFileName, shareFileType, shareKind, shareText } from '@/lib/asrarChat/shareMessage';
 import { handleExternalLinkClick } from '@/lib/externalWindow';
@@ -21,10 +22,14 @@ import { Sheet } from './ui';
 
 const MAX_FILE_BYTES = 50 * 1024 * 1024; // au-delà : lien seul
 
-async function messageFile(m: any): Promise<File | null> {
+// Vocal : converti en MP3 (le WebM/Opus d'origine arrive en « BIN » illisible
+// sur WhatsApp). Photo WebP : convertie en JPEG. Échec de conversion : aucun
+// fichier joint (jamais un fichier que le destinataire ne pourrait pas ouvrir).
+async function messageFile(m: any, onProgress: (f: number) => void): Promise<File | null> {
   const media = m.media;
   if (!media) return null;
   const name = shareFileName(m);
+  const kind = shareKind(m);
   let blob: Blob | null = null;
   try { blob = (await readMedia(m.id, media))?.blob || null; } catch {}
   if (!blob && media.url) {
@@ -33,6 +38,8 @@ async function messageFile(m: any): Promise<File | null> {
     blob = await res.blob();
   }
   if (!blob || !blob.size || blob.size > MAX_FILE_BYTES) return null;
+  if (kind === 'audio') blob = await audioToMp3(blob, onProgress);
+  else if (kind === 'image' && needsJpeg(blob.type || mediaMime(media)) && /\.jpg$/.test(name)) blob = await imageToJpeg(blob);
   return new File([blob], name, { type: shareFileType(name, blob.type) });
 }
 
@@ -44,6 +51,7 @@ export default function ShareMessage({ cid, m, onClose }: { cid: string; m: any;
   const [target, setTarget] = useState<{ url: string; group: string } | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [fileState, setFileState] = useState<'none' | 'loading' | 'ready' | 'failed'>(m.media ? 'loading' : 'none');
+  const [progress, setProgress] = useState(0);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
@@ -58,7 +66,7 @@ export default function ShareMessage({ cid, m, onClose }: { cid: string; m: any;
       })
       .catch((e: any) => { if (alive) { notify(e.message, 'error'); closeRef.current(); } });
     if (m.media) {
-      messageFile(m)
+      messageFile(m, (f) => { if (alive) setProgress(f); })
         .then((f) => { if (alive) { setFile(f); setFileState(f ? 'ready' : 'failed'); } })
         .catch(() => { if (alive) setFileState('failed'); });
     }
@@ -99,8 +107,9 @@ export default function ShareMessage({ cid, m, onClose }: { cid: string; m: any;
         </div>
         <p className="ac-hint">
           {kind === 'text' ? 'Le texte part avec un lien vers ASRAR PRO.'
-            : fileState === 'loading' ? <><Loader2 size={13} className="ac-spin" aria-hidden="true" /> Préparation du fichier…</>
-            : withFile ? 'Le fichier est joint, avec un lien vers ASRAR PRO.'
+            : fileState === 'loading' ? <><Loader2 size={13} className="ac-spin" aria-hidden="true" /> {kind === 'audio' ? `Conversion du vocal en MP3…${progress > 0 ? ` ${Math.round(progress * 100)} %` : ''}` : 'Préparation du fichier…'}</>
+            : withFile ? (kind === 'audio' ? 'Le vocal est joint en MP3 (lisible sur WhatsApp, Facebook…), avec un lien vers ASRAR PRO.' : 'Le fichier est joint, avec un lien vers ASRAR PRO.')
+            : kind === 'audio' ? 'Ce vocal ne peut pas être converti sur cet appareil : le lien permet de l’écouter dans ASRAR PRO.'
             : 'Le fichier ne peut pas être joint depuis cet appareil : le texte et le lien partent seuls.'}
           {target?.group ? <> Chaque personne qui rejoint « {target.group} » par ce lien compte pour votre parrainage.</> : null}
         </p>
