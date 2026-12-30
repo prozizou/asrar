@@ -1,3 +1,15 @@
+## SW v47.84 — Diagnostics : mesure réseau précise (Resource Timing)
+
+- Contexte : le diagnostic du 29/12/2026 montrait un serveur qui répond en 30 à 100 ms (Server-Timing), mais une attente de 1 à 5,6 s côté membre.
+- Les diagnostics de lenteur reçoivent désormais les durées mesurées par le navigateur (`lib/resourceTiming.js`) :
+  - `netQueue` : file d'attente et connexion avant l'envoi ;
+  - `netConnect` : ouverture TCP+TLS ;
+  - `netWait` : aller-retour jusqu'au premier octet ;
+  - `netDownload` : réception du corps ;
+  - `lag` : réponse déjà arrivée mais traitée en retard par une page trop occupée.
+- Elles permettent de distinguer un réseau lent d'un téléphone occupé.
+- Seules des durées sont transmises.
+
 ## SW v47.83 — Numéro WhatsApp : Côte d'Ivoire, Bénin et Congo acceptés
 
 - Retour utilisateurs du 29/12/2026 : « 07 07 99 89 88 » (+225) était refusé (« Numéro invalide pour ce pays »), ce qui bloquait l'étape obligatoire du numéro WhatsApp.
