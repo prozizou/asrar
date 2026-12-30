@@ -386,12 +386,12 @@ export default function ChatRoom({ cid, thread, replyMid, onClose }: { cid: stri
   );
 }
 
-function Media({ m, mine, onView, onStale }: { m: any; mine: boolean; onView: (url: string) => void; onStale: (url: string) => void }) {
+function Media({ m, mine, author, onView, onStale }: { m: any; mine: boolean; author?: any; onView: (url: string) => void; onStale: (url: string) => void }) {
   const media = m.media;
   if (!media) return null;
   if (media.kind === 'image') return <StoredImage id={m.id} media={media} onView={onView} onStale={onStale} />;
   if (media.kind === 'video') return <video className="ac-media-video" src={media.url} controls preload="metadata" playsInline controlsList="nodownload" onError={() => onStale(media.url)} onContextMenu={(e) => e.preventDefault()} />;
-  if (media.kind === 'audio') return <VoiceNote id={m.id} media={media} mine={mine} onStale={onStale} />;
+  if (media.kind === 'audio') return <VoiceNote id={m.id} media={media} mine={mine} author={author} onStale={onStale} />;
   return <StoredDocument id={m.id} media={media} onStale={onStale} />;
 }
 
@@ -463,7 +463,7 @@ function Bubble({ m, mine, author, first, last, flash, showAuthor, quoteName, st
               </button>
             )
         )}
-        <Media m={m} mine={mine} onView={onView} onStale={onStale} />
+        <Media m={m} mine={mine} author={author} onView={onView} onStale={onStale} />
         {m.sticker && <Sticker id={m.sticker} />}
         {m.poll && <PollCard cid={cid} mid={m.id} poll={m.poll} canVote={canVote} onVoted={onVoted} />}
         {m.post && (

@@ -1,3 +1,13 @@
+## SW v47.86 — Asrar Chat : messages vocaux compacts, comme WhatsApp
+
+- Bulle de vocal environ 35 % moins haute :
+  - photo de l'expéditeur avec pastille micro (à gauche pour mes vocaux, à droite pour les autres) ;
+  - bouton lecture sans gros rond orange ;
+  - forme d'onde plus fine, avec le point de lecture toujours visible ;
+  - durée sous l'onde, à gauche ; heure et coches sur la même ligne, à droite.
+- Pendant l'écoute, la vitesse (1× / 1,5× / 2×) remplace la photo, comme sur WhatsApp.
+- Téléchargement et erreurs affichés à côté de la durée.
+
 ## SW v47.85 — Asrar Chat : la photo et sa légende ne disparaissent plus avant l'envoi
 
 - Retour utilisateurs du 30/12/2026 : une photo avec légende disparaissait au moment d'envoyer.

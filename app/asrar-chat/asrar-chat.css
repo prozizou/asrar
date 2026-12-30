@@ -342,7 +342,6 @@ button.ac-row:hover { background: var(--ac-container); }
 .ac-msg.mine { align-self: flex-end; align-items: flex-end; }
 .ac-msg.has-post { max-width: 92%; width: 340px; }
 .ac-msg.has-media { width: 280px; max-width: 84%; }
-.ac-msg.has-voice { width: 330px; max-width: 86%; }
 .ac-msg-author { margin: 0 0 8px 8px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: .84rem; font-weight: 600; cursor: pointer; width: auto; max-width: 100%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Bulles arrondies, contenu aéré ; l'heure sur sa propre ligne, à droite. */
@@ -404,24 +403,38 @@ html[data-theme='light'] .ac-msg.mine .ac-link { color: #8a4b00; }
 .ac-msg-post .ac-post, .ac-msg-post > :first-child { box-shadow: none; }
 .ac-unlock { width: 100%; }
 .ac-media-audio { width: 100%; max-width: 320px; height: 40px; }
-/* Message vocal intégré : [lecture] [forme d'onde] [durée], heure dessous. */
-.ac-voice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 4px 0 0; min-width: 230px; }
-.ac-voice-btn { width: 46px; height: 46px; min-width: 46px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: #fff;
+/* Message vocal, compact comme WhatsApp :
+   mine  → [photo+micro] [▶] [onde / durée]           heure ✓✓
+   reçu  → [▶] [onde / durée] [photo+micro]           heure
+   La durée est sous l'onde à gauche, l'heure sur la même ligne à droite. */
+.ac-msg.has-voice { width: 300px; max-width: 84%; }
+.ac-msg.has-voice .ac-bubble { padding: 7px 10px 7px 8px; gap: 4px; }
+.ac-voice { display: flex; align-items: center; gap: 6px; min-width: 220px; }
+.ac-voice-side { position: relative; flex: none; width: 44px; height: 44px; display: grid; place-items: center; }
+.ac-voice-side .ac-avatar { width: 44px; height: 44px; }
+.ac-voice-mic { position: absolute; right: -3px; bottom: -2px; color: var(--accent); filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, .7)); }
+html[data-theme='light'] .ac-voice-mic { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1px #fff); }
+.ac-voice-btn { flex: none; width: 34px; height: 40px; min-width: 34px; margin: 0; padding: 0; border: 0; background: none; color: var(--text-dim);
   display: grid; place-items: center; cursor: pointer; }
-.ac-voice-btn svg:not(.ac-spin) { transform: translateX(1px); }
-.ac-voice-btn svg[class*="pause"] { transform: none; }
-.ac-voice.error .ac-voice-btn { background: #d9485f; }
-.ac-voice-main { flex: 1; min-width: 0; }
-.ac-voice-wave { position: relative; height: 34px; display: flex; align-items: center; justify-content: space-between; gap: 2px; cursor: pointer; touch-action: none; outline: none; border-radius: 4px; }
+.ac-msg.mine .ac-voice-btn { color: var(--text-main); }
+.ac-voice.error .ac-voice-btn { color: #e0607a; }
+.ac-voice-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding-top: 10px; }
+.ac-voice-wave { position: relative; height: 24px; display: flex; align-items: center; justify-content: space-between; gap: 1.5px; margin-left: 6px; cursor: pointer; touch-action: none; outline: none; border-radius: 4px; }
 .ac-voice-wave:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
-.ac-voice-wave span { flex: 1; min-width: 2px; max-width: 3px; border-radius: 2px; background: color-mix(in srgb, var(--text-main) 40%, transparent); transition: background .1s; }
+.ac-voice-wave span { flex: 1; min-width: 1.5px; max-width: 2.5px; min-height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--text-main) 38%, transparent); transition: background .1s; }
 .ac-voice-wave span.on { background: var(--accent); }
 .ac-voice-knob { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--accent); pointer-events: none; }
-.ac-voice-time { min-width: 36px; text-align: right; font-size: .94rem; color: var(--text-main); font-variant-numeric: tabular-nums; }
-.ac-voice-info { flex-basis: 100%; display: flex; align-items: center; gap: 8px; min-height: 18px; margin: 2px 0 -18px 60px; font-size: .72rem; color: var(--text-dim); padding-right: 56px; }
+.ac-voice-sub { display: flex; align-items: center; gap: 8px; min-height: 14px; padding-right: 62px; font-size: .72rem; line-height: 1; color: var(--text-dim); white-space: nowrap; overflow: hidden; }
+.ac-voice-time { flex: none; font-variant-numeric: tabular-nums; }
+.ac-voice-load, .ac-voice-err { overflow: hidden; text-overflow: ellipsis; }
 .ac-voice-err { color: #e0607a; }
-.ac-voice-rate { width: auto; flex: none; margin: 0; padding: 1px 8px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--text-main) 14%, transparent); color: var(--text-main); font: inherit; font-size: .7rem; font-weight: 700; cursor: pointer; }
-.ac-msg.has-voice .ac-bubble > .ac-meta { margin-top: 2px; }
+.ac-voice-rate { width: 40px; height: 26px; flex: none; margin: 0; padding: 0; border: 0; border-radius: 13px; background: color-mix(in srgb, var(--text-main) 16%, transparent); color: var(--text-main); font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
+/* Heure + coches sur la ligne de la durée, à droite. */
+.ac-msg.has-voice .ac-bubble > .ac-meta { position: absolute; right: 10px; bottom: 8px; margin: 0; }
+.ac-msg.has-voice .ac-bubble:has(> .ac-text) > .ac-meta { position: static; }
+/* Vocal reçu : photo à droite, l'heure se place à sa gauche, sous l'onde. */
+.ac-msg:not(.mine).has-voice .ac-bubble > .ac-meta { right: 60px; }
+.ac-voice:not(.mine) .ac-voice-sub { padding-right: 44px; }
 /* Infos du message. */
 .ac-msginfo-preview { padding: 10px 12px; border-radius: 12px; background: var(--ac-mine); margin-bottom: 12px; }
 .ac-msginfo-preview p { margin: 0; font-size: .9rem; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
