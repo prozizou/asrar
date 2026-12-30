@@ -21,6 +21,18 @@ import { readMedia, saveMedia, forgetMedia } from '@/lib/asrarChat/mediaStore';
 const BARS = 44;
 const STALL_MS = 20_000; // aucun octet reçu pendant 20 s : connexion jugée bloquée
 const RATES = [1, 1.5, 2];
+// Vitesse de lecture commune à tous les vocaux et retenue (comme WhatsApp) :
+// choisie une fois, elle s'applique aux vocaux suivants et à la prochaine visite.
+const RATE_KEY = 'ac-voice-rate';
+const rateListeners = new Set<(r: number) => void>();
+export function voiceRate(): number {
+  try { const r = Number(localStorage.getItem(RATE_KEY)); return RATES.includes(r) ? r : 1; } catch { return 1; }
+}
+export function nextVoiceRate(r: number) { return RATES[(RATES.indexOf(r) + 1) % RATES.length]; }
+function setVoiceRate(r: number) {
+  try { localStorage.setItem(RATE_KEY, String(r)); } catch {}
+  rateListeners.forEach((fn) => fn(r));
+}
 const MIME: Record<string, string> = { webm: 'audio/webm', ogg: 'audio/ogg', opus: 'audio/ogg', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac', mp3: 'audio/mpeg', wav: 'audio/wav' };
 
 type Cached = { src: string; peaks?: number[]; duration?: number };
@@ -182,6 +194,12 @@ export default function VoiceNote({ id, media, mine, author, onStale }: {
   const bufferTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [peaks, setPeaks] = useState<number[]>(() => hit?.peaks || pseudoPeaks(id, BARS));
   const [rate, setRate] = useState(1);
+  useEffect(() => {
+    setRate(voiceRate());
+    const fn = (r: number) => { setRate(r); if (audioRef.current) audioRef.current.playbackRate = r; };
+    rateListeners.add(fn);
+    return () => { rateListeners.delete(fn); };
+  }, []);
 
   // Vocal déjà présent sur l'appareil : forme d'onde et durée réelles dès
   // l'affichage, et lecture sans téléchargement.
@@ -308,7 +326,7 @@ export default function VoiceNote({ id, media, mine, author, onStale }: {
       srcRef.current = src;
       a.src = src;
     }
-    a.playbackRate = rate;
+    a.playbackRate = voiceRate();
     if (pendingSeek.current !== null) {
       const t = pendingSeek.current;
       pendingSeek.current = null;
@@ -376,9 +394,7 @@ export default function VoiceNote({ id, media, mine, author, onStale }: {
   };
 
   const cycleRate = () => {
-    const next = RATES[(RATES.indexOf(rate) + 1) % RATES.length];
-    setRate(next);
-    if (audioRef.current) audioRef.current.playbackRate = next;
+    setVoiceRate(nextVoiceRate(rate));
   };
 
   const label = status === 'playing' ? 'Mettre en pause' : status === 'error' ? 'Réessayer' : status === 'loading' ? 'Annuler le téléchargement' : 'Lire le message vocal';
@@ -387,7 +403,8 @@ export default function VoiceNote({ id, media, mine, author, onStale }: {
   // extérieur — à gauche pour mes vocaux, à droite pour les autres —,
   // remplacée par la vitesse de lecture pendant l'écoute ; durée sous l'onde,
   // l'heure du message sur la même ligne (à droite, posée par la bulle).
-  const speed = status === 'playing' || rate !== 1;
+  // Pendant l'écoute (ou en pause au milieu) : bouton de vitesse 1× → 1,5× → 2×.
+  const speed = status === 'playing' || time > 0;
   const side = (
     <span className="ac-voice-side">
       {speed
@@ -431,7 +448,7 @@ export default function VoiceNote({ id, media, mine, author, onStale }: {
       </div>
       {!mine && side}
       <audio ref={audioRef} preload="none" hidden
-        onPlay={() => setStatus('playing')}
+        onPlay={(e) => { if (e.currentTarget.playbackRate !== rate) e.currentTarget.playbackRate = rate; setStatus('playing'); }}
         onPause={() => setStatus((s) => (s === 'playing' ? 'ready' : s))}
         onWaiting={() => {
           // Attente brève (déplacement dans le fichier) : pas d'indicateur de chargement.

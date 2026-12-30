@@ -241,6 +241,22 @@ test('téléchargement automatique des vocaux, lecture immédiate', async ({ bro
   const resumed = await page.evaluate(() => [...document.querySelectorAll('audio')].find((a) => !a.paused)?.currentTime ?? -1);
   expect(resumed).toBeGreaterThanOrEqual(2.7);
   await v.getByRole('button', { name: 'Mettre en pause' }).click();
+  // Vitesse de lecture, comme WhatsApp : bouton à la place de la photo une
+  // fois l'écoute commencée, 1× → 1,5× → 2× → 1×, retenue pour tous les vocaux.
+  await page.mouse.click(box.x + box.width * 0.05, y);
+  const speed = v.getByRole('button', { name: /Vitesse de lecture/ });
+  await expect(speed).toHaveText('1×');
+  await speed.click();
+  await expect(speed).toHaveText('1,5×');
+  await speed.click();
+  await expect(speed).toHaveText('2×');
+  expect(await page.evaluate(() => localStorage.getItem('ac-voice-rate'))).toBe('2');
+  await v.getByRole('button', { name: 'Lire le message vocal' }).click();
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('audio')].find((a) => !a.paused)?.playbackRate ?? 0)).toBe(2);
+  await v.getByRole('button', { name: 'Mettre en pause' }).click();
+  await speed.click();
+  await expect(speed).toHaveText('1×');
+  expect(await page.evaluate(() => localStorage.getItem('ac-voice-rate'))).toBe('1');
   // Fin d'un vocal : le suivant démarre seul.
   const first = voices.nth(0), second = voices.nth(1);
   await first.getByRole('button', { name: 'Lire le message vocal' }).click();
