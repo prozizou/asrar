@@ -1,3 +1,9 @@
+## SW v47.91 — Diagnostics du 30/12 : Combinaisons fluide, export PDF vide, bruit en arrière-plan
+
+- Combinaisons : la recherche rend la main à l’écran au plus toutes les 40 ms (avant : jusqu’à 0,7 s sur ordinateur et plus de 1 s sur téléphone pour k ≥ 5, car les pauses ne comptaient que les combinaisons complètes). « Arrêter » répond aussitôt ; la recherche est même un peu plus rapide.
+- Al-Qalam : exporter en PDF ou en Word sans texte affiche « Aucun texte à exporter : écrivez ou générez d’abord un texte. » ; ce refus attendu (comme « trop volumineux ») n’est plus remonté comme une erreur JavaScript.
+- Diagnostics : un script interrompu pendant que l’app est en arrière-plan (le téléphone coupe le réseau) n’est plus compté comme « Ressource indisponible ».
+
 ## SW v47.90 — Asrar Chat : « écrit… » dans la liste des discussions
 
 - Liste des discussions : le dernier message est remplacé en direct par « écrit… » (en vert) pendant que le correspondant écrit.

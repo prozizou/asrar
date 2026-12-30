@@ -137,6 +137,13 @@ describe('Collecteur navigateur et APIs', () => {
     await b.monitor.flushDiagnostics();
     expect(JSON.parse(b.fetch.mock.calls[0][1].body).events[0].kind).toBe('resource'); b.stop();
   });
+  it('ignore un script interrompu pendant que l’app est en arrière-plan', async () => {
+    const b = browser();
+    b.doc.visibilityState = 'hidden';
+    b.listeners.error({ target: { tagName: 'SCRIPT', src: 'https://www.asrarpro.com/_next/static/chunks/app/asrar-chat/page-697fb3340920858d.js' } });
+    await b.monitor.flushDiagnostics();
+    expect(b.fetch).not.toHaveBeenCalled(); b.stop();
+  });
   it('détecte un blocage visible mais ignore arrière-plan et longue mise en veille', async () => {
     const b = browser();
     for (let t = 1000; t <= 6000; t += 1000) b.tick(t);
